@@ -31,6 +31,9 @@ Code/Back/target/
 Code/Back/.idea/
 Code/Back/*.iml
 
+# ===== Nginx 运行时（二进制与日志不入库，配置在 Code/Front/nginx/） =====
+/Nginx/
+
 # ===== 系统临时文件 =====
 *.tmp
 *.bak

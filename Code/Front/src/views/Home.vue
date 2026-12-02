@@ -1,11 +1,7 @@
 <template>
-  <div class="home">
-    <!-- 背景装饰：网格与柔光圆 -->
-    <div class="bg-grid" aria-hidden="true"></div>
-    <div class="blob blob-1" aria-hidden="true"></div>
-    <div class="blob blob-2" aria-hidden="true"></div>
-    <div class="blob blob-3" aria-hidden="true"></div>
-    <div class="blob blob-4" aria-hidden="true"></div>
+  <div ref="homeRef" class="home">
+    <!-- 背景光：极光光斑 + 椭圆轨道 + 浮空图标 -->
+    <AmbientBackground />
 
     <!-- 顶栏 -->
     <header class="topbar">
@@ -14,7 +10,7 @@
           <img class="brand-logo" :src="logoUrl" alt="STO logo" />
           <span class="brand-text">
             <span class="brand-name">STO</span>
-            <span class="brand-sub">AI CLASSROOM</span>
+            <span class="brand-sub">Smart Teacher Online</span>
           </span>
         </a>
 
@@ -187,17 +183,20 @@
     <footer class="footer">
       <div class="container footer-inner">
         <span>STO · AI 数字虚拟教师在线教学平台</span>
-        <span>© 2026 STO · 毕业设计原型</span>
+        <span>© 2026 STO · 20230144022宁永前 · 毕业设计</span>
       </div>
     </footer>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
+import gsap from 'gsap'
 import logoUrl from '@/assets/logo.png'
+import AmbientBackground from '@/components/AmbientBackground.vue'
 
+const homeRef = ref(null)
 const prompt = ref('')
 const mode = ref('lecture')
 
@@ -250,6 +249,35 @@ function onSubmit() {
   ElMessage.success(`已接收主题：${text}`)
   prompt.value = ''
 }
+
+// 首屏入场：元素自下而上依次浮现，与背景光照应
+let introCtx = null
+
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  introCtx = gsap.context(() => {
+    // clearProps：动画结束后清掉 GSAP 写入的行内样式，
+    // 否则行内 transform 会压过 CSS 的 :hover 放大效果
+    const tl = gsap.timeline({
+      defaults: { ease: 'power3.out', clearProps: 'transform,opacity' }
+    })
+
+    tl.from('.topbar-inner', { y: -18, opacity: 0, duration: 0.6 })
+      .from('.announce', { y: 14, opacity: 0, duration: 0.55 }, '-=0.3')
+      .from('.hero-title', { y: 26, opacity: 0, duration: 0.8 }, '-=0.35')
+      .from('.hero-subtitle', { y: 16, opacity: 0, duration: 0.6 }, '-=0.5')
+      .from('.composer', { y: 32, opacity: 0, scale: 0.985, duration: 0.75 }, '-=0.45')
+      .from('.support-pills .pill', { y: 14, opacity: 0, duration: 0.5, stagger: 0.06 }, '-=0.4')
+      .from('.recommend-head', { y: 14, opacity: 0, duration: 0.5 }, '-=0.3')
+      .from('.cards .card', { y: 28, opacity: 0, duration: 0.65, stagger: 0.1 }, '-=0.3')
+      .from('.footer-inner', { opacity: 0, duration: 0.5 }, '-=0.25')
+  }, homeRef.value)
+})
+
+onBeforeUnmount(() => {
+  introCtx?.revert()
+})
 </script>
 
 <style scoped>
@@ -260,50 +288,12 @@ function onSubmit() {
   background: var(--sto-bg);
 }
 
-/* 背景网格 */
-.bg-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, rgba(43, 74, 122, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(43, 74, 122, 0.04) 1px, transparent 1px);
-  background-size: 160px 160px;
-  pointer-events: none;
-}
-
-/* 柔光圆 */
-.blob {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.blob-1 {
-  width: 500px;
-  height: 500px;
-  left: -80px;
-  top: -120px;
-  background: rgba(255, 255, 255, 0.5);
-}
-.blob-2 {
-  width: 460px;
-  height: 460px;
-  right: -60px;
-  top: -80px;
-  background: rgba(198, 217, 240, 0.48);
-}
-.blob-3 {
-  width: 520px;
-  height: 520px;
-  left: 40px;
-  bottom: -220px;
-  background: rgba(255, 255, 255, 0.4);
-}
-.blob-4 {
-  width: 400px;
-  height: 400px;
-  right: 60px;
-  bottom: -100px;
-  background: rgba(216, 230, 247, 0.48);
+/* 背景光层由 AmbientBackground 组件负责，内容整体压在光层之上 */
+.topbar,
+.hero,
+.recommend,
+.footer {
+  z-index: 1;
 }
 
 .container {
@@ -332,10 +322,9 @@ function onSubmit() {
   color: inherit;
 }
 .brand-logo {
-  width: 40px;
+  width: 44px;
   height: 40px;
-  border-radius: 12px;
-  object-fit: cover;
+  object-fit: contain;
 }
 .brand-text {
   display: flex;
@@ -720,12 +709,54 @@ function onSubmit() {
   gap: 20px;
 }
 .card {
+  position: relative;
+  isolation: isolate;
   padding: 24px 24px 20px;
   background: var(--sto-card);
   border-radius: var(--sto-radius-md);
   box-shadow: var(--sto-shadow-card);
   display: flex;
   flex-direction: column;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.3s ease,
+              background 0.3s ease;
+}
+/* 卡片 hover：整体抬升 + 边框泛紫 + 底部光晕 */
+.card::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -10px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(109, 74, 255, 0.3) 0%,
+    rgba(109, 74, 255, 0.1) 45%,
+    rgba(109, 74, 255, 0) 75%
+  );
+  opacity: 0;
+  filter: blur(3px);
+  transition: opacity 0.3s ease;
+  z-index: -1;
+  pointer-events: none;
+}
+.card:hover {
+  transform: translateY(-8px) scale(1.015);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 20px 44px rgba(22, 35, 59, 0.13),
+              0 0 0 1px rgba(109, 74, 255, 0.16);
+}
+.card:hover::after {
+  opacity: 1;
+}
+.card:hover .card-title {
+  color: var(--sto-primary);
+  transition: color 0.25s ease;
+}
+.card:hover .card-tag {
+  background: rgba(109, 74, 255, 0.18);
 }
 .card-tag {
   align-self: flex-start;
@@ -920,6 +951,7 @@ function onSubmit() {
 @media (prefers-reduced-motion: reduce) {
   .pill, .pill::after, .chip, .chip::after,
   .send-btn, .send-btn::before, .send-btn::after,
+  .card, .card::after,
   .pill .icon, .chip .icon, .send-btn .icon {
     transition: none !important;
     transform: none !important;
