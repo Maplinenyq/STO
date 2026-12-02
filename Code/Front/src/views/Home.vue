@@ -361,8 +361,10 @@ function onSubmit() {
   gap: 12px;
 }
 
-/* 通用 pill */
+/* 通用 pill（加强动效：hover 放大 + 底部紫色光晕） */
 .pill {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -373,25 +375,85 @@ function onSubmit() {
   font-family: var(--sto-font);
   font-size: 13.5px;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  /* 过渡：放大、上浮、阴影、背景、底部光晕（伪元素 opacity） */
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.22s ease,
+              background 0.22s ease;
+}
+.pill::after {
+  /* 底部光晕：用伪元素画一条贴近按钮底部的紫色模糊光带 */
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -8px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(109, 74, 255, 0.45) 0%,
+    rgba(109, 74, 255, 0.18) 45%,
+    rgba(109, 74, 255, 0) 75%
+  );
+  opacity: 0;
+  filter: blur(2px);
+  transform: scaleX(0.6);
+  transform-origin: center;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  z-index: -1;
+  pointer-events: none;
 }
 .pill:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px) scale(1.04);
+}
+.pill:hover::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.pill:active {
+  transform: translateY(0) scale(0.97);
 }
 .pill .icon {
   width: 15px;
   height: 15px;
+  transition: transform 0.2s ease;
 }
+.pill:hover .icon {
+  transform: translateY(-1px);
+}
+
 .ghost-pill {
   background: var(--sto-glass);
   color: var(--sto-text);
   box-shadow: 0 4px 12px rgba(22, 35, 59, 0.05);
 }
+.ghost-pill:hover {
+  box-shadow: 0 10px 24px rgba(22, 35, 59, 0.1),
+              0 0 0 1px rgba(109, 74, 255, 0.08);
+  color: var(--sto-primary);
+}
+
 .login-pill {
   background: var(--sto-primary);
   color: #fff;
   font-weight: 500;
   box-shadow: var(--sto-shadow-pop);
+}
+.login-pill:hover {
+  box-shadow: 0 14px 32px rgba(109, 74, 255, 0.35),
+              0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  background: var(--sto-primary-dark);
+}
+.login-pill::after {
+  /* 主按钮光晕比 ghost 更亮更大 */
+  bottom: -10px;
+  height: 14px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(109, 74, 255, 0.7) 0%,
+    rgba(109, 74, 255, 0.28) 45%,
+    rgba(109, 74, 255, 0) 75%
+  );
 }
 
 /* Hero */
@@ -463,7 +525,10 @@ function onSubmit() {
   align-items: center;
   gap: 12px;
 }
+/* chip（模式切换）：hover 放大 + 底部光效 */
 .chip {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -476,17 +541,71 @@ function onSubmit() {
   font-family: var(--sto-font);
   font-size: 12.5px;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+              background 0.22s ease,
+              color 0.22s ease,
+              box-shadow 0.22s ease;
+}
+.chip::after {
+  content: '';
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: -6px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(109, 74, 255, 0.35) 0%,
+    rgba(109, 74, 255, 0) 70%
+  );
+  opacity: 0;
+  filter: blur(2px);
+  transform: scaleX(0.6);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  z-index: -1;
+  pointer-events: none;
+}
+.chip:hover {
+  transform: translateY(-2px) scale(1.05);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 18px rgba(22, 35, 59, 0.08);
+}
+.chip:hover::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.chip:active {
+  transform: translateY(0) scale(0.97);
 }
 .chip .icon {
   width: 15px;
   height: 15px;
+  transition: transform 0.2s ease;
+}
+.chip:hover .icon {
+  transform: rotate(-8deg) scale(1.05);
 }
 .chip.active {
   background: var(--sto-primary-soft);
   color: var(--sto-primary);
+  box-shadow: 0 6px 16px rgba(109, 74, 255, 0.15);
 }
+.chip.active:hover {
+  box-shadow: 0 12px 26px rgba(109, 74, 255, 0.25);
+}
+.chip.active::after {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(109, 74, 255, 0.55) 0%,
+    rgba(109, 74, 255, 0) 70%
+  );
+}
+
+/* send-btn（圆形发送）：hover 放大 + 脉冲光环 + 底部光效 */
 .send-btn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -498,14 +617,66 @@ function onSubmit() {
   color: #fff;
   cursor: pointer;
   box-shadow: var(--sto-shadow-pop);
-  transition: transform 0.15s ease;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.22s ease;
+}
+/* 脉冲环：默认隐藏，hover 时扩散 */
+.send-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--sto-primary);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+/* 底部光效 */
+.send-btn::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: -12px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(109, 74, 255, 0.55) 0%,
+    rgba(109, 74, 255, 0.2) 40%,
+    rgba(109, 74, 255, 0) 75%
+  );
+  opacity: 0;
+  filter: blur(2px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  z-index: -1;
+  pointer-events: none;
 }
 .send-btn:hover {
-  transform: translateY(-1px);
+  transform: translateY(-3px) scale(1.1);
+  box-shadow: 0 18px 36px rgba(109, 74, 255, 0.45);
+}
+.send-btn:hover::before {
+  opacity: 0.45;
+  transform: scale(1.5);
+}
+.send-btn:hover::after {
+  opacity: 1;
+  transform: scale(1.1);
+}
+.send-btn:active {
+  transform: translateY(0) scale(0.92);
+}
+.send-btn:active::before {
+  opacity: 0;
 }
 .send-btn .icon {
   width: 20px;
   height: 20px;
+  transition: transform 0.2s ease;
+}
+.send-btn:hover .icon {
+  transform: translateY(-2px);
 }
 
 /* 支持入口 */
@@ -742,6 +913,17 @@ function onSubmit() {
   .support-pills {
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+/* 无障碍：用户开启了「减少动效」时降级为静态 */
+@media (prefers-reduced-motion: reduce) {
+  .pill, .pill::after, .chip, .chip::after,
+  .send-btn, .send-btn::before, .send-btn::after,
+  .pill .icon, .chip .icon, .send-btn .icon {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
 }
 </style>
