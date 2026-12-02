@@ -29,6 +29,17 @@ request.interceptors.response.use(
     return res
   },
   (error) => {
+    const status = error.response?.status
+    if (status === 401) {
+      const userStore = useUserStore()
+      userStore.logout()
+      // 登录接口本身的 401 交给页面提示，避免刷新造成循环
+      if (!window.location.pathname.startsWith('/login')) {
+        const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+        window.location.href = `/login?redirect=${redirect}`
+        return Promise.reject(error)
+      }
+    }
     ElMessage.error(error.response?.data?.message || '网络异常，请稍后重试')
     return Promise.reject(error)
   }

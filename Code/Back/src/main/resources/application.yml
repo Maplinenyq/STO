@@ -1,0 +1,116 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: sto-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:sto}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:sto}
+    password: ${MYSQL_PASSWORD:sto123456}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+    mongodb:
+      uri: mongodb://${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DATABASE:sto}?serverSelectionTimeoutMS=2000&connectTimeoutMS=2000
+      auto-index-creation: false
+  elasticsearch:
+    uris: http://${ES_HOST:localhost}:${ES_PORT:9200}
+    connection-timeout: 3s
+    socket-timeout: 10s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:sto}
+    password: ${RABBITMQ_PASSWORD:sto123456}
+    listener:
+      simple:
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2s
+          multiplier: 2
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  mvc:
+    async:
+      request-timeout: 300000
+  jackson:
+    time-zone: Asia/Shanghai
+  ai:
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY:sk-not-configured}
+      chat:
+        options:
+          model: ${DASHSCOPE_CHAT_MODEL:qwen-plus}
+      embedding:
+        options:
+          model: ${DASHSCOPE_EMBEDDING_MODEL:text-embedding-v3}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+sto:
+  jwt:
+    secret: ${JWT_SECRET:sto-graduation-project-jwt-secret-key-change-me-2026}
+    expire-minutes: ${JWT_EXPIRE_MINUTES:720}
+  storage:
+    root: ${STORAGE_ROOT:./data/uploads}
+  libreoffice:
+    enabled: ${LIBREOFFICE_ENABLED:true}
+    soffice-path: ${SOFFICE_PATH:soffice}
+    timeout-seconds: ${LIBREOFFICE_TIMEOUT_SECONDS:120}
+  slide:
+    dpi: ${SLIDE_DPI:120}
+  vector:
+    collection: courseware_chunk
+    embedding-dims: ${EMBEDDING_DIMS:1024}
+    top-k: ${VECTOR_TOP_K:10}
+    similarity-threshold: ${VECTOR_THRESHOLD:0.5}
+  retrieval:
+    index: ${ES_INDEX:courseware_chunk}
+    top-k: ${RETRIEVAL_TOP_K:10}
+    fusion-k: ${RETRIEVAL_FUSION_K:5}
+
+xxl:
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN:http://localhost:8088/xxl-job-admin}
+    access-token: ${XXL_JOB_TOKEN:default_token}
+    executor:
+      appname: ${XXL_JOB_APPNAME:sto-executor}
+      address:
+      ip:
+      port: ${XXL_JOB_EXECUTOR_PORT:9999}
+      logpath: ${XXL_JOB_LOG_PATH:./data/xxl-job-logs}
+      logretentiondays: 7
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  level:
+    com.sto: info
+    org.springframework.ai: info

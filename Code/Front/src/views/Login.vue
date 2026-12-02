@@ -94,7 +94,7 @@
               </div>
 
               <p class="mode-hint">
-                {{ mode === 'ADMIN' ? '演示账号：admin / 123' : '学生账号请先注册，再用手机号登录' }}
+                {{ mode === 'ADMIN' ? '演示账号：admin / admin123' : '演示账号：student / 123456' }}
               </p>
 
               <div class="field">
@@ -294,7 +294,8 @@ import { ElMessage } from 'element-plus'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import CaptchaCanvas from '@/components/CaptchaCanvas.vue'
 import SmsCodeNotice from '@/components/SmsCodeNotice.vue'
-import { createSmsCode, mockLogin, mockRegister, mockResetPassword, phoneExists } from '@/api/mock-auth'
+import { createSmsCode, mockRegister, mockResetPassword, phoneExists } from '@/api/mock-auth'
+import { login } from '@/api'
 import { useUserStore } from '@/stores/user'
 import logoUrl from '@/assets/logo.png'
 import heroUrl3 from '@/assets/login-hero3.png'
@@ -472,17 +473,22 @@ async function submitLogin() {
 
   loading.value = true
   try {
-    const res = await mockLogin({
-      username: loginForm.username,
-      password: loginForm.password,
-      role: mode.value
+    const res = await login({
+      username: loginForm.username.trim(),
+      password: loginForm.password
     })
-    userStore.setLogin(res)
-    ElMessage.success(`欢迎回来，${res.userInfo.name}`)
+    const data = res.data
+    if (data.role !== mode.value) {
+      throw new Error(mode.value === 'ADMIN'
+        ? '该账号不是管理员账号，请切换为学生登录'
+        : '该账号不是学生账号，请切换为管理员登录')
+    }
+    userStore.setLogin(data, loginForm.remember)
+    ElMessage.success(`欢迎回来，${data.realName || data.username}`)
     const redirect = route.query.redirect
     router.replace(typeof redirect === 'string' && redirect ? redirect : '/')
   } catch (error) {
-    errors.form = error.message
+    errors.form = error.response?.data?.message || error.message
     captchaRef.value?.refresh()
     loginForm.captcha = ''
     triggerShake()

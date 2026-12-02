@@ -1,0 +1,144 @@
+package com.sto.module.courseware.render;
+
+import com.sto.module.courseware.entity.Courseware;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.PDFRenderer;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+
+/**
+ * 课件页图渲染：PPTX 先经 LibreOffice headless 转 PDF，再用 PDFBox 逐页导出 PNG。
+ * PDF 课件跳过 LibreOffice，直接渲染。
+ */
+@Slf4j
+@Service
+public class SlideRenderService {
+
+    @Value("${sto.storage.root:./data/uploads}")
+    private String storageRoot;
+
+    @Value("${sto.libreoffice.enabled:true}")
+    private boolean libreOfficeEnabled;
+
+    @Value("${sto.libreoffice.soffice-path:soffice}")
+    private String sofficePath;
+
+    @Value("${sto.libreoffice.timeout-seconds:120}")
+    private long timeoutSeconds;
+
+    @Value("${sto.slide.dpi:120}")
+    private int dpi;
+
+    public int render(Courseware courseware, Path source) {
+        Path slideDir = slideDir(courseware.getId());
+        try {
+            Files.createDirectories(slideDir);
+            cleanOldImages(slideDir);
+            Path pdf = source;
+            if ("pptx".equalsIgnoreCase(courseware.getFileType())) {
+                pdf = convertToPdf(source, slideDir);
+                if (pdf == null) {
+                    return 0;
+                }
+            }
+            int pages = renderPdf(pdf, slideDir);
+            log.info("课件 {} 生成幻灯片页图 {} 张", courseware.getId(), pages);
+            return pages;
+        } catch (Exception e) {
+            log.warn("课件 {} 幻灯片渲染失败: {}", courseware.getId(), e.getMessage());
+            return 0;
+        }
+    }
+
+    public Path slidePath(Long coursewareId, int pageNo) {
+        return slideDir(coursewareId).resolve("page-" + pageNo + ".png");
+    }
+
+    private Path slideDir(Long coursewareId) {
+        return Paths.get(storageRoot, "slides", String.valueOf(coursewareId));
+    }
+
+    private Path convertToPdf(Path source, Path slideDir) throws IOException, InterruptedException {
+        if (!libreOfficeEnabled) {
+            log.warn("LibreOffice 未启用，跳过 PPTX 转 PDF");
+            return null;
+        }
+        String baseName = source.getFileName().toString().replaceAll("\\.[^.]+$", "");
+        Path profile = slideDir.resolve("lo-profile");
+        List<String> command = List.of(
+                sofficePath,
+                "-env:UserInstallation=" + profile.toUri(),
+                "--headless",
+                "--norestore",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                slideDir.toString(),
+                source.toAbsolutePath().toString());
+        Process process;
+        try {
+            process = new ProcessBuilder(command).redirectErrorStream(true).start();
+        } catch (IOException e) {
+            log.warn("无法启动 LibreOffice({})，请安装或配置 sto.libreoffice.soffice-path: {}",
+                    sofficePath, e.getMessage());
+            return null;
+        }
+        boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
+        if (!finished) {
+            process.destroyForcibly();
+            log.warn("LibreOffice 转换超时（{} 秒）", timeoutSeconds);
+            return null;
+        }
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+        if (process.exitValue() != 0) {
+            log.warn("LibreOffice 转换失败，exit={}，output={}", process.exitValue(), output);
+            return null;
+        }
+        Path pdf = slideDir.resolve(baseName + ".pdf");
+        if (!Files.exists(pdf)) {
+            log.warn("LibreOffice 未产出 PDF，output={}", output);
+            return null;
+        }
+        return pdf;
+    }
+
+    private int renderPdf(Path pdf, Path slideDir) throws IOException {
+        try (PDDocument document = Loader.loadPDF(pdf.toFile())) {
+            PDFRenderer renderer = new PDFRenderer(document);
+            int pages = document.getNumberOfPages();
+            for (int pageIndex = 0; pageIndex < pages; pageIndex++) {
+                BufferedImage image = renderer.renderImageWithDPI(pageIndex, dpi);
+                ImageIO.write(image, "png", slideDir.resolve("page-" + (pageIndex + 1) + ".png").toFile());
+            }
+            return pages;
+        }
+    }
+
+    private void cleanOldImages(Path slideDir) {
+        try (Stream<Path> files = Files.list(slideDir)) {
+            files.filter(path -> path.getFileName().toString().matches("page-\\d+\\.png"))
+                    .forEach(path -> {
+                        try {
+                            Files.deleteIfExists(path);
+                        } catch (IOException e) {
+                            log.warn("删除旧页图失败: {}", path);
+                        }
+                    });
+        } catch (IOException e) {
+            log.warn("清理旧页图失败: {}", e.getMessage());
+        }
+    }
+}
