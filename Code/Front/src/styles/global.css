@@ -1,0 +1,82 @@
+/* STO 全局设计令牌与基础样式（取自主页原型图配色） */
+:root {
+  /* 品牌主色（原型图紫色 #6D4AFF） */
+  --sto-primary: #6d4aff;
+  --sto-primary-dark: #5a3ae0;
+  --sto-primary-light: #b9a7ff;
+  --sto-primary-soft: rgba(109, 74, 255, 0.12);
+  --sto-primary-glow: rgba(109, 74, 255, 0.25);
+
+  /* 背景 */
+  --sto-bg: #f2f6fc;
+  --sto-body-bg: #e9eef6;
+
+  /* 文本 */
+  --sto-text-dark: #16233b;
+  --sto-text: #3a4a63;
+  --sto-text-secondary: #5b6b85;
+  --sto-text-muted: #6b7a93;
+  --sto-text-faint: #8a97ab;
+
+  /* 表面 */
+  --sto-white: #ffffff;
+  --sto-card: rgba(255, 255, 255, 0.55);
+  --sto-card-strong: rgba(255, 255, 255, 0.65);
+  --sto-glass: rgba(255, 255, 255, 0.63);
+  --sto-dark-surface: #0f1b2d;
+
+  /* 圆角 */
+  --sto-radius-lg: 24px;
+  --sto-radius-md: 20px;
+  --sto-radius-sm: 12px;
+  --sto-radius-pill: 999px;
+
+  /* 阴影 */
+  --sto-shadow-card: 0 10px 26px rgba(22, 35, 59, 0.06);
+  --sto-shadow-card-lg: 0 14px 40px rgba(22, 35, 59, 0.08);
+  --sto-shadow-pop: 0 8px 20px rgba(109, 74, 255, 0.25);
+
+  /* 字体 */
+  --sto-font: 'PingFang SC', 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sto-font-display: 'Source Han Sans SC', 'Noto Sans SC', 'PingFang SC', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--sto-font);
+  background: var(--sto-body-bg);
+  color: var(--sto-text-dark);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: var(--sto-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  opacity: 0.85;
+}
+
+/* 覆盖 Element Plus 主色，与 STO 品牌紫保持一致 */
+:root {
+  --el-color-primary: #6d4aff;
+  --el-color-primary-light-3: #8f74ff;
+  --el-color-primary-light-5: #a88fff;
+  --el-color-primary-light-7: #c4b4ff;
+  --el-color-primary-light-8: #d3c7ff;
+  --el-color-primary-light-9: #ece6ff;
+  --el-color-primary-dark-2: #5a3ae0;
+}
