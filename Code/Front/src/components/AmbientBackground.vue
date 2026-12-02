@@ -1,91 +1,128 @@
 <template>
   <div class="ambient" aria-hidden="true">
-    <!-- 网格底纹 -->
+    <!-- 网格底纹：所有变体共用 -->
     <div class="ambient-grid"></div>
 
-    <!-- 极光光斑：柔和径向渐变 + 缓慢漂移呼吸 -->
-    <div class="aurora aurora-1"></div>
-    <div class="aurora aurora-2"></div>
-    <div class="aurora aurora-3"></div>
+    <Transition name="bg-fade">
+      <div :key="active" class="variant">
+        <!-- ===== 极光：光斑 + 光带 + 椭圆轨道 + 浮空图标 ===== -->
+        <template v-if="active === 'aurora'">
+          <div class="aurora aurora-1"></div>
+          <div class="aurora aurora-2"></div>
+          <div class="aurora aurora-3"></div>
 
-    <!-- 横向光带：缓慢左右扫过 -->
-    <div class="light-sweep"></div>
+          <div class="light-sweep"></div>
 
-    <!-- 轨道层 -->
-    <svg class="orbits" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="orbitStroke" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#6d4aff" stop-opacity="0" />
-          <stop offset="35%" stop-color="#6d4aff" stop-opacity="0.28" />
-          <stop offset="65%" stop-color="#8fa9d8" stop-opacity="0.3" />
-          <stop offset="100%" stop-color="#6d4aff" stop-opacity="0" />
-        </linearGradient>
-        <radialGradient id="dotGlow">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
-          <stop offset="45%" stop-color="#b9a7ff" stop-opacity="0.9" />
-          <stop offset="100%" stop-color="#6d4aff" stop-opacity="0" />
-        </radialGradient>
-      </defs>
+          <svg class="orbits" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="orbitStroke" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#6d4aff" stop-opacity="0" />
+                <stop offset="35%" stop-color="#6d4aff" stop-opacity="0.28" />
+                <stop offset="65%" stop-color="#8fa9d8" stop-opacity="0.3" />
+                <stop offset="100%" stop-color="#6d4aff" stop-opacity="0" />
+              </linearGradient>
+              <radialGradient id="dotGlow">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="45%" stop-color="#b9a7ff" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#6d4aff" stop-opacity="0" />
+              </radialGradient>
+            </defs>
 
-      <!-- 外圈轨道 -->
-      <g transform="rotate(-7 720 430)">
-        <path
-          ref="pathA"
-          d="M 100 430 a 620 200 0 1 0 1240 0 a 620 200 0 1 0 -1240 0"
-          fill="none"
-          stroke="url(#orbitStroke)"
-          stroke-width="1.2"
-        />
-        <circle ref="dotA" r="9" fill="url(#dotGlow)" opacity="0" />
-        <circle ref="coreA" r="2.4" fill="#fff" opacity="0" />
-      </g>
+            <g transform="rotate(-7 720 430)">
+              <path
+                ref="pathA"
+                d="M 100 430 a 620 200 0 1 0 1240 0 a 620 200 0 1 0 -1240 0"
+                fill="none"
+                stroke="url(#orbitStroke)"
+                stroke-width="1.2"
+              />
+              <circle ref="dotA" r="9" fill="url(#dotGlow)" opacity="0" />
+              <circle ref="coreA" r="2.4" fill="#fff" opacity="0" />
+            </g>
 
-      <!-- 内圈轨道 -->
-      <g transform="rotate(5 740 400)">
-        <path
-          ref="pathB"
-          d="M 310 400 a 430 140 0 1 0 860 0 a 430 140 0 1 0 -860 0"
-          fill="none"
-          stroke="url(#orbitStroke)"
-          stroke-width="1"
-          stroke-dasharray="5 7"
-          opacity="0.75"
-        />
-        <circle ref="dotB" r="7" fill="url(#dotGlow)" opacity="0" />
-        <circle ref="coreB" r="1.8" fill="#fff" opacity="0" />
-      </g>
-    </svg>
+            <g transform="rotate(5 740 400)">
+              <path
+                ref="pathB"
+                d="M 310 400 a 430 140 0 1 0 860 0 a 430 140 0 1 0 -860 0"
+                fill="none"
+                stroke="url(#orbitStroke)"
+                stroke-width="1"
+                stroke-dasharray="5 7"
+                opacity="0.75"
+              />
+              <circle ref="dotB" r="7" fill="url(#dotGlow)" opacity="0" />
+              <circle ref="coreB" r="1.8" fill="#fff" opacity="0" />
+            </g>
+          </svg>
 
-    <!-- 浮空装饰图标 -->
-    <div class="float-icon icon-cube">
-      <svg viewBox="0 0 48 48" fill="none">
-        <path d="M24 5 41 14.5v19L24 43 7 33.5v-19L24 5Z" stroke="#8f74ff" stroke-width="2" stroke-linejoin="round" />
-        <path d="M7 14.5 24 24l17-9.5M24 24v19" stroke="#b9a7ff" stroke-width="2" stroke-linejoin="round" />
-      </svg>
-    </div>
+          <div class="float-icon icon-cube">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M24 5 41 14.5v19L24 43 7 33.5v-19L24 5Z" stroke="#8f74ff" stroke-width="2" stroke-linejoin="round" />
+              <path d="M7 14.5 24 24l17-9.5M24 24v19" stroke="#b9a7ff" stroke-width="2" stroke-linejoin="round" />
+            </svg>
+          </div>
 
-    <div class="float-icon icon-stripes">
-      <svg viewBox="0 0 48 48" fill="none">
-        <rect x="14" y="10" width="4" height="28" rx="2" fill="#6d4aff" opacity="0.55" />
-        <rect x="22" y="10" width="4" height="28" rx="2" fill="#6d4aff" opacity="0.4" />
-        <rect x="30" y="10" width="4" height="28" rx="2" fill="#6d4aff" opacity="0.25" />
-      </svg>
-    </div>
+          <div class="float-icon icon-stripes">
+            <svg viewBox="0 0 48 48" fill="none">
+              <rect x="14" y="10" width="4" height="28" rx="2" fill="#6d4aff" opacity="0.55" />
+              <rect x="22" y="10" width="4" height="28" rx="2" fill="#6d4aff" opacity="0.4" />
+              <rect x="30" y="10" width="4" height="28" rx="2" fill="#6d4aff" opacity="0.25" />
+            </svg>
+          </div>
 
-    <div class="float-icon icon-spark">
-      <svg viewBox="0 0 48 48" fill="none">
-        <path d="M27.8 5.2c.06-.07.18-.03.18.09L28 21l10.8-.03c.09 0 .13.1.08.17L20.2 42.8c-.06.07-.18.03-.18-.09L20 27l-10.8.03c-.09 0-.13-.1-.08-.17L27.8 5.2Z" stroke="#6d4aff" stroke-width="2.2" opacity="0.5" />
-      </svg>
-    </div>
+          <div class="float-icon icon-spark">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M27.8 5.2c.06-.07.18-.03.18.09L28 21l10.8-.03c.09 0 .13.1.08.17L20.2 42.8c-.06.07-.18.03-.18-.09L20 27l-10.8.03c-.09 0-.13-.1-.08-.17L27.8 5.2Z" stroke="#6d4aff" stroke-width="2.2" opacity="0.5" />
+            </svg>
+          </div>
+        </template>
+
+        <!-- ===== 流体：多层径向渐变缓慢融合 ===== -->
+        <template v-else-if="active === 'mesh'">
+          <div class="mesh mesh-1"></div>
+          <div class="mesh mesh-2"></div>
+          <div class="mesh mesh-3"></div>
+          <div class="mesh mesh-4"></div>
+        </template>
+
+        <!-- ===== 粒子：光点自下而上漂浮 ===== -->
+        <template v-else-if="active === 'particles'">
+          <span
+            v-for="(p, i) in particles"
+            :key="i"
+            class="particle"
+            :style="{
+              left: p.left,
+              width: p.size + 'px',
+              height: p.size + 'px',
+              opacity: p.opacity,
+              animationDelay: p.delay,
+              animationDuration: p.duration
+            }"
+          ></span>
+        </template>
+
+        <!-- ===== 静态：只保留网格与极淡光晕 ===== -->
+        <template v-else>
+          <div class="static-glow"></div>
+        </template>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import gsap from 'gsap'
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin'
 
 gsap.registerPlugin(MotionPathPlugin)
+
+const props = defineProps({
+  // 传入多个变体时自动轮播；默认只保留极光，保证首页视觉不变
+  variants: { type: Array, default: () => ['aurora'] },
+  interval: { type: Number, default: 12000 }
+})
 
 const pathA = ref(null)
 const pathB = ref(null)
@@ -94,14 +131,30 @@ const dotB = ref(null)
 const coreA = ref(null)
 const coreB = ref(null)
 
-let ctx = null
+const activeIndex = ref(0)
+const active = computed(() => props.variants[activeIndex.value] || 'aurora')
+
+let orbitCtx = null
+let cycleTimer = null
 let reduceMotion = false
 
-onMounted(() => {
-  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduceMotion) return
+const particles = Array.from({ length: 26 }, (_, i) => {
+  const seed = (i * 9301 + 49297) % 233280
+  const rnd = seed / 233280
+  return {
+    left: `${(rnd * 100).toFixed(2)}%`,
+    size: 2 + (i % 4),
+    delay: `${(rnd * 14).toFixed(2)}s`,
+    duration: `${10 + (i % 7) * 2}s`,
+    opacity: 0.22 + (i % 5) * 0.12
+  }
+})
 
-  ctx = gsap.context(() => {
+function initOrbits() {
+  destroyOrbits()
+  if (!pathA.value || !pathB.value) return
+
+  orbitCtx = gsap.context(() => {
     const runs = [
       { path: pathA.value, glow: dotA.value, core: coreA.value, duration: 26, delay: 0 },
       { path: pathB.value, glow: dotB.value, core: coreB.value, duration: 17, delay: 2.5 }
@@ -110,7 +163,6 @@ onMounted(() => {
     runs.forEach(({ path, glow, core, duration, delay }) => {
       if (!path || !glow || !core) return
 
-      // 光点沿轨道匀速运行
       gsap.to([glow, core], {
         duration,
         repeat: -1,
@@ -124,23 +176,47 @@ onMounted(() => {
         }
       })
 
-      // 加一点呼吸感，模拟光在流动
-      gsap.fromTo(
-        glow,
-        { opacity: 0.55 },
-        { opacity: 1, duration: 2.2, repeat: -1, yoyo: true, ease: 'sine.inOut', delay }
-      )
-      gsap.fromTo(
-        core,
-        { opacity: 0.7 },
-        { opacity: 1, duration: 1.6, repeat: -1, yoyo: true, ease: 'sine.inOut', delay }
-      )
+      gsap.fromTo(glow, { opacity: 0.55 }, { opacity: 1, duration: 2.2, repeat: -1, yoyo: true, ease: 'sine.inOut', delay })
+      gsap.fromTo(core, { opacity: 0.7 }, { opacity: 1, duration: 1.6, repeat: -1, yoyo: true, ease: 'sine.inOut', delay })
     })
   })
+}
+
+function destroyOrbits() {
+  orbitCtx?.revert()
+  orbitCtx = null
+}
+
+watch(active, async (value) => {
+  if (value === 'aurora' && !reduceMotion) {
+    await nextTick()
+    initOrbits()
+  } else {
+    destroyOrbits()
+  }
+})
+
+onMounted(() => {
+  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  if (reduceMotion) {
+    const staticIdx = props.variants.indexOf('static')
+    activeIndex.value = staticIdx >= 0 ? staticIdx : 0
+    return
+  }
+
+  if (active.value === 'aurora') initOrbits()
+
+  if (props.variants.length > 1) {
+    cycleTimer = setInterval(() => {
+      activeIndex.value = (activeIndex.value + 1) % props.variants.length
+    }, props.interval)
+  }
 })
 
 onBeforeUnmount(() => {
-  ctx?.revert()
+  clearInterval(cycleTimer)
+  destroyOrbits()
 })
 </script>
 
@@ -153,7 +229,21 @@ onBeforeUnmount(() => {
   z-index: 0;
 }
 
-/* 网格 */
+.variant {
+  position: absolute;
+  inset: 0;
+}
+
+.bg-fade-enter-active,
+.bg-fade-leave-active {
+  transition: opacity 0.9s ease;
+}
+.bg-fade-enter-from,
+.bg-fade-leave-to {
+  opacity: 0;
+}
+
+/* ---------- 网格 ---------- */
 .ambient-grid {
   position: absolute;
   inset: 0;
@@ -163,7 +253,7 @@ onBeforeUnmount(() => {
   background-size: 160px 160px;
 }
 
-/* 极光光斑 */
+/* ---------- 极光 ---------- */
 .aurora {
   position: absolute;
   border-radius: 50%;
@@ -248,7 +338,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 横向光带 */
+/* ---------- 横向光带 ---------- */
 .light-sweep {
   position: absolute;
   left: -40%;
@@ -275,7 +365,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 轨道：只覆盖首屏高度，让椭圆正好框住 Hero */
+/* ---------- 轨道 ---------- */
 .orbits {
   position: absolute;
   left: 0;
@@ -285,7 +375,7 @@ onBeforeUnmount(() => {
   height: 100vh;
 }
 
-/* 浮空图标 */
+/* ---------- 浮空图标 ---------- */
 .float-icon {
   position: absolute;
   opacity: 0.55;
@@ -343,19 +433,136 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 小屏收敛：隐藏浮空图标，避免遮挡内容 */
+/* ---------- 流体变体 ---------- */
+.mesh {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+.mesh-1 {
+  width: 1100px;
+  height: 1100px;
+  left: -25%;
+  top: -35%;
+  background: radial-gradient(circle at 50% 50%, rgba(139, 116, 255, 0.5) 0%, rgba(139, 116, 255, 0) 62%);
+  animation: mesh-move-1 24s ease-in-out infinite alternate;
+}
+.mesh-2 {
+  width: 1000px;
+  height: 1000px;
+  right: -28%;
+  top: -20%;
+  background: radial-gradient(circle at 50% 50%, rgba(120, 176, 255, 0.46) 0%, rgba(120, 176, 255, 0) 62%);
+  animation: mesh-move-2 30s ease-in-out infinite alternate;
+}
+.mesh-3 {
+  width: 900px;
+  height: 900px;
+  left: 18%;
+  bottom: -40%;
+  background: radial-gradient(circle at 50% 50%, rgba(214, 160, 255, 0.4) 0%, rgba(214, 160, 255, 0) 62%);
+  animation: mesh-move-3 34s ease-in-out infinite alternate;
+}
+.mesh-4 {
+  width: 620px;
+  height: 620px;
+  left: 42%;
+  top: 18%;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 214, 240, 0.3) 0%, rgba(255, 214, 240, 0) 64%);
+  animation: mesh-move-4 20s ease-in-out infinite alternate;
+}
+
+@keyframes mesh-move-1 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(120px, 90px, 0) scale(1.18);
+  }
+}
+@keyframes mesh-move-2 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-120px, 110px, 0) scale(0.94);
+  }
+}
+@keyframes mesh-move-3 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-90px, -80px, 0) scale(1.2);
+  }
+}
+@keyframes mesh-move-4 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.94);
+  }
+  100% {
+    transform: translate3d(70px, -60px, 0) scale(1.14);
+  }
+}
+
+/* ---------- 粒子变体 ---------- */
+.particle {
+  position: absolute;
+  bottom: -10vh;
+  border-radius: 50%;
+  background: #8f74ff;
+  box-shadow: 0 0 10px rgba(143, 116, 255, 0.85);
+  animation-name: particle-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+@keyframes particle-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(0, -118vh, 0) scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* ---------- 静态变体 ---------- */
+.static-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 30% 20%,
+    rgba(185, 167, 255, 0.24) 0%,
+    rgba(185, 167, 255, 0) 55%
+  );
+}
+
+/* ---------- 响应式与无障碍 ---------- */
 @media (max-width: 768px) {
   .float-icon {
     display: none;
   }
 }
 
-/* 无障碍：减少动效时全部静止 */
 @media (prefers-reduced-motion: reduce) {
   .aurora,
   .light-sweep,
-  .float-icon {
+  .float-icon,
+  .mesh,
+  .particle {
     animation: none !important;
+  }
+  .bg-fade-enter-active,
+  .bg-fade-leave-active {
+    transition: none;
   }
 }
 </style>

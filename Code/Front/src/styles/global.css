@@ -80,3 +80,55 @@ a:hover {
   --el-color-primary-light-9: #ece6ff;
   --el-color-primary-dark-2: #5a3ae0;
 }
+
+/* ===== 全局提示条：与短信验证码通知同款结构，配色更淡 ===== */
+.el-message {
+  top: 22px !important;
+  min-width: 0 !important;
+  padding: 15px 26px !important;
+  border: none !important;
+  border-radius: 18px !important;
+  background: rgba(238, 233, 255, 0.94) !important;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 38px rgba(69, 48, 160, 0.16), 0 0 0 1px rgba(109, 74, 255, 0.14) inset !important;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 用发光圆点替代默认图标 */
+.el-message .el-message__icon {
+  display: none !important;
+}
+
+.el-message::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--el-color-primary);
+  box-shadow: 0 0 12px rgba(109, 74, 255, 0.75);
+}
+
+.el-message--success::before {
+  background: #4ad07f;
+  box-shadow: 0 0 12px rgba(74, 208, 127, 0.8);
+}
+
+.el-message--error::before {
+  background: #e24a60;
+  box-shadow: 0 0 12px rgba(226, 74, 96, 0.8);
+}
+
+.el-message--warning::before {
+  background: #f0b429;
+  box-shadow: 0 0 12px rgba(240, 180, 41, 0.8);
+}
+
+.el-message .el-message__content {
+  color: var(--sto-text-dark) !important;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}

@@ -15,15 +15,76 @@
         </a>
 
         <div class="topbar-actions">
-          <button class="pill ghost-pill" type="button">
-            <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
-              <path d="M24 11c-5 0-9 4-9 9v6.5l-3 5V37h24v-5.5l-3-5V20c0-5-4-9-9-9Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
-              <path d="M24 8v3" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
-              <circle cx="24" cy="8" r="2" stroke="currentColor" stroke-width="4" />
-            </svg>
-            <span>设置</span>
+          <!-- 设置：按登录角色展示不同菜单 -->
+          <div ref="settingsRef" class="menu-anchor">
+            <button class="pill ghost-pill" type="button" @click="toggleMenu('settings')">
+              <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M24 11c-5 0-9 4-9 9v6.5l-3 5V37h24v-5.5l-3-5V20c0-5-4-9-9-9Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
+                <path d="M24 8v3" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                <circle cx="24" cy="8" r="2" stroke="currentColor" stroke-width="4" />
+              </svg>
+              <span>设置</span>
+            </button>
+
+            <Transition name="menu">
+              <div v-if="openMenu === 'settings'" class="menu-panel">
+                <p class="menu-title">{{ userStore.isLoggedIn ? '功能导航' : '设置' }}</p>
+                <template v-if="userStore.isLoggedIn">
+                  <button
+                    v-for="item in settingsItems"
+                    :key="item.key"
+                    class="menu-item"
+                    type="button"
+                    @click="onMenuItem(item)"
+                  >
+                    <span class="menu-dot"></span>
+                    <span>{{ item.label }}</span>
+                    <span class="menu-arrow">→</span>
+                  </button>
+                </template>
+                <p v-else class="menu-empty">登录后可查看{{ '' }}对应角色的功能</p>
+              </div>
+            </Transition>
+          </div>
+
+          <button
+            v-if="!userStore.isLoggedIn"
+            class="pill login-pill"
+            type="button"
+            @click="$router.push('/login')"
+          >
+            登录
           </button>
-          <button class="pill login-pill" type="button" @click="$router.push('/login')">登录</button>
+
+          <div v-else ref="userRef" class="menu-anchor">
+            <button class="pill user-pill" type="button" @click="toggleMenu('user')">
+              <QAvatar :size="26" />
+              <span class="user-name">{{ userStore.displayName }}</span>
+              <svg class="caret" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+
+            <Transition name="menu">
+              <div v-if="openMenu === 'user'" class="menu-panel user-panel">
+                <div class="user-meta">
+                  <QAvatar :size="38" />
+                  <div class="user-meta-text">
+                    <strong>{{ userStore.displayName }}</strong>
+                    <em>{{ userStore.isAdmin ? '管理员' : '学生' }}</em>
+                  </div>
+                </div>
+                <button class="menu-item" type="button" @click="onMenuItem({ key: 'profile', label: '个人信息' })">
+                  <span class="menu-dot"></span>
+                  <span>个人信息</span>
+                </button>
+                <button class="menu-item danger" type="button" @click="onLogout">
+                  <span class="menu-dot"></span>
+                  <span>退出登录</span>
+                </button>
+              </div>
+            </Transition>
+          </div>
         </div>
       </div>
     </header>
@@ -190,15 +251,70 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import gsap from 'gsap'
 import logoUrl from '@/assets/logo.png'
 import AmbientBackground from '@/components/AmbientBackground.vue'
+import QAvatar from '@/components/QAvatar.vue'
+import { useUserStore } from '@/stores/user'
+
+const router = useRouter()
+const userStore = useUserStore()
 
 const homeRef = ref(null)
 const prompt = ref('')
 const mode = ref('lecture')
+
+// ---------- 顶栏菜单 ----------
+const openMenu = ref('')
+const settingsRef = ref(null)
+const userRef = ref(null)
+
+const ADMIN_SETTINGS = [
+  { key: 'system', label: '系统设置' },
+  { key: 'course', label: '课程管理' },
+  { key: 'courseware', label: '课件管理' },
+  { key: 'stats', label: '学情统计' },
+  { key: 'user', label: '用户管理' }
+]
+
+const STUDENT_SETTINGS = [
+  { key: 'system', label: '系统设置' },
+  { key: 'my-course', label: '我的课程' },
+  { key: 'record', label: '学习记录' },
+  { key: 'favorite', label: '我的收藏' }
+]
+
+const settingsItems = computed(() => {
+  if (!userStore.isLoggedIn) return []
+  return userStore.isAdmin ? ADMIN_SETTINGS : STUDENT_SETTINGS
+})
+
+function toggleMenu(name) {
+  openMenu.value = openMenu.value === name ? '' : name
+}
+
+function onMenuItem(item) {
+  openMenu.value = ''
+  ElMessage.info(`${item.label}功能开发中`)
+}
+
+function onLogout() {
+  openMenu.value = ''
+  userStore.logout()
+  ElMessage.success('已退出登录')
+  router.replace('/')
+}
+
+function onDocumentClick(event) {
+  if (!openMenu.value) return
+  const anchor = openMenu.value === 'settings' ? settingsRef.value : userRef.value
+  if (anchor && !anchor.contains(event.target)) {
+    openMenu.value = ''
+  }
+}
 
 const cardPool = [
   {
@@ -275,7 +391,12 @@ onMounted(() => {
   }, homeRef.value)
 })
 
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick)
+})
+
 onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocumentClick)
   introCtx?.revert()
 })
 </script>
@@ -348,6 +469,156 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+/* ---------- 顶栏下拉菜单 ---------- */
+.menu-anchor {
+  position: relative;
+}
+
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 196px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 44px rgba(22, 35, 59, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+  z-index: 40;
+}
+
+.menu-title {
+  margin: 4px 8px 8px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--sto-text-faint);
+  text-transform: uppercase;
+}
+
+.menu-empty {
+  margin: 6px 8px 8px;
+  font-size: 12.5px;
+  color: var(--sto-text-muted);
+  line-height: 1.6;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 10px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--sto-text);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.menu-item:hover {
+  background: rgba(109, 74, 255, 0.09);
+  color: var(--sto-primary);
+  transform: translateX(2px);
+}
+
+.menu-item.danger:hover {
+  background: rgba(226, 74, 96, 0.1);
+  color: #d33a50;
+}
+
+.menu-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  flex: none;
+}
+
+.menu-arrow {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.4;
+}
+
+.user-pill,
+.pill.user-pill {
+  gap: 8px;
+  padding-left: 6px;
+  padding-right: 13px;
+  background: var(--sto-glass);
+  color: var(--sto-text);
+  box-shadow: 0 4px 12px rgba(22, 35, 59, 0.05);
+}
+
+.pill.user-pill:hover {
+  color: var(--sto-primary);
+  box-shadow: 0 10px 24px rgba(22, 35, 59, 0.1), 0 0 0 1px rgba(109, 74, 255, 0.08);
+}
+
+.user-name {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caret {
+  width: 12px;
+  height: 12px;
+  opacity: 0.55;
+}
+
+.user-panel {
+  min-width: 208px;
+}
+
+.user-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(43, 74, 122, 0.08);
+}
+
+.user-meta-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.user-meta-text strong {
+  font-size: 13.5px;
+  color: var(--sto-text-dark);
+}
+
+.user-meta-text em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--sto-primary);
+}
+
+.menu-enter-active,
+.menu-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: top right;
+}
+.menu-enter-from,
+.menu-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+}
+
+@media (max-width: 640px) {
+  .user-name {
+    display: none;
+  }
 }
 
 /* 通用 pill（加强动效：hover 放大 + 底部紫色光晕） */

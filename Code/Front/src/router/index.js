@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useUserStore } from '@/stores/user'
 
 const routes = [
   {
@@ -17,13 +18,13 @@ const routes = [
     path: '/courses',
     name: 'course-list',
     component: () => import('@/views/CourseList.vue'),
-    meta: { title: '课程 · STO' }
+    meta: { title: '课程 · STO', requiresAuth: true }
   },
   {
     path: '/classroom/:id',
     name: 'classroom',
     component: () => import('@/views/Classroom.vue'),
-    meta: { title: '课堂 · STO' }
+    meta: { title: '课堂 · STO', requiresAuth: true }
   },
   {
     path: '/:pathMatch(.*)*',
@@ -41,8 +42,21 @@ const router = createRouter({
   }
 })
 
+router.beforeEach((to) => {
+  const userStore = useUserStore()
+  // 已登录时不再停留在登录页
+  if (to.name === 'login' && userStore.isLoggedIn) {
+    return { name: 'home' }
+  }
+  if (to.meta.requiresAuth && !userStore.isLoggedIn) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  return true
+})
+
 router.afterEach((to) => {
   document.title = to.meta.title || 'STO · AI 数字虚拟教师在线教学平台'
 })
 
 export default router
+
