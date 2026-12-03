@@ -48,6 +48,8 @@ spring:
       request-timeout: 300000
   jackson:
     time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
   ai:
     dashscope:
       api-key: ${DASHSCOPE_API_KEY:sk-not-configured}
@@ -71,6 +73,10 @@ sto:
     expire-minutes: ${JWT_EXPIRE_MINUTES:720}
   storage:
     root: ${STORAGE_ROOT:./data/uploads}
+  courseware:
+    import-dir: ${COURSEWARE_IMPORT_DIR:./Class}
+    auto-import: ${COURSEWARE_AUTO_IMPORT:true}
+    default-import-course-id: ${COURSEWARE_DEFAULT_COURSE_ID:1}
   libreoffice:
     enabled: ${LIBREOFFICE_ENABLED:true}
     soffice-path: ${SOFFICE_PATH:soffice}

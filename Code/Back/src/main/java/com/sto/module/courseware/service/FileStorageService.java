@@ -36,4 +36,19 @@ public class FileStorageService {
     public Path resolve(String relativePath) {
         return Paths.get(root).resolve(relativePath).normalize();
     }
+
+    /**
+     * 将本地已有的课件文件复制到存储目录，返回相对路径（与 upload 落盘规则一致）。
+     * 用于从 Class 目录扫描导入：文件源在工作区，复制一份到 data/uploads 统一管理。
+     */
+    public String saveFile(Long courseId, java.nio.file.Path source) throws IOException {
+        String original = source.getFileName() == null ? "courseware" : source.getFileName().toString();
+        String extension = StringUtils.getFilenameExtension(original);
+        Path directory = Paths.get(root, String.valueOf(courseId));
+        Files.createDirectories(directory);
+        String fileName = UUID.randomUUID().toString().replace("-", "") + "." + extension;
+        Path target = directory.resolve(fileName).toAbsolutePath();
+        Files.copy(source, target);
+        return courseId + "/" + fileName;
+    }
 }

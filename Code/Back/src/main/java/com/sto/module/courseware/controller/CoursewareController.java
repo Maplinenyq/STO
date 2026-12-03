@@ -3,8 +3,10 @@ package com.sto.module.courseware.controller;
 import com.sto.common.api.ErrorCode;
 import com.sto.common.api.Result;
 import com.sto.common.exception.BusinessException;
+import com.sto.module.courseware.dto.CoursewareImportResult;
 import com.sto.module.courseware.entity.Courseware;
 import com.sto.module.courseware.render.SlideRenderService;
+import com.sto.module.courseware.service.CoursewareImportService;
 import com.sto.module.courseware.service.CoursewareService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
@@ -32,12 +34,20 @@ public class CoursewareController {
 
     private final CoursewareService coursewareService;
     private final SlideRenderService slideRenderService;
+    private final CoursewareImportService importService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public Result<Courseware> upload(@RequestParam Long courseId,
                                      @RequestPart("file") MultipartFile file) {
         return Result.ok(coursewareService.upload(courseId, file));
+    }
+
+    @PostMapping("/import")
+    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
+    public Result<CoursewareImportResult> importFromDir(
+            @RequestParam(required = false) Long courseId) {
+        return Result.ok(importService.importFromDirectory(courseId));
     }
 
     @GetMapping

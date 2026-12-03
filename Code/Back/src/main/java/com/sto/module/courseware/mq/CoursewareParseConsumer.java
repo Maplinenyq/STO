@@ -21,6 +21,7 @@ import com.sto.module.knowledge.service.VectorSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -47,6 +48,9 @@ public class CoursewareParseConsumer {
     private final SlideRenderService slideRenderService;
     private final MongoTemplate mongoTemplate;
 
+    @Value("${spring.ai.dashscope.api-key:sk-not-configured}")
+    private String dashscopeApiKey;
+
     @RabbitListener(queues = RabbitMQConfig.PARSE_QUEUE)
     public void onMessage(CoursewareParseMessage message) {
         Courseware courseware = coursewareMapper.selectById(message.coursewareId());
@@ -63,22 +67,29 @@ public class CoursewareParseConsumer {
                 throw new BusinessException(ErrorCode.EMPTY_DOCUMENT);
             }
 
-            List<float[]> vectors = embeddingService.embedAll(
-                    chunks.stream().map(TextChunk::content).toList());
-            List<ChunkDocument> documents = buildDocuments(courseware, chunks, vectors);
+            int chunkCount = 0;
+            if (embeddingEnabled()) {
+                List<float[]> vectors = embeddingService.embedAll(
+                        chunks.stream().map(TextChunk::content).toList());
+                List<ChunkDocument> documents = buildDocuments(courseware, chunks, vectors);
 
-            // 幂等：重试或重复解析时先清掉旧切片，避免唯一索引冲突与残留数据被召回
-            vectorSearchService.invalidate(courseware.getCourseId());
-            mongoTemplate.remove(Query.query(Criteria.where("coursewareId").is(courseware.getId())),
-                    ChunkDocument.class);
-            mongoTemplate.insert(documents, ChunkDocument.class);
-            chunkIndexService.bulkIndex(documents);
+                // 幂等：重试或重复解析时先清掉旧切片，避免唯一索引冲突与残留数据被召回
+                vectorSearchService.invalidate(courseware.getCourseId());
+                mongoTemplate.remove(Query.query(Criteria.where("coursewareId").is(courseware.getId())),
+                        ChunkDocument.class);
+                mongoTemplate.insert(documents, ChunkDocument.class);
+                chunkIndexService.bulkIndex(documents);
+                chunkCount = documents.size();
+            } else {
+                log.warn("课件 {} 跳过向量化（DASHSCOPE_API_KEY 未配置），仅生成页图与原文",
+                        courseware.getId());
+            }
 
             saveRawText(courseware, pages);
             int slideCount = slideRenderService.render(courseware, file);
-            coursewareService.markReady(courseware.getId(), documents.size(), slideCount);
+            coursewareService.markReady(courseware.getId(), chunkCount, slideCount);
             log.info("课件 {} 解析完成，共 {} 个切片，{} 张页图",
-                    courseware.getId(), documents.size(), slideCount);
+                    courseware.getId(), chunkCount, slideCount);
         } catch (Exception e) {
             log.error("课件 {} 解析失败", courseware.getId(), e);
             coursewareService.markStatus(courseware.getId(), CoursewareStatus.FAILED, abbreviate(e.getMessage()));
@@ -111,6 +122,11 @@ public class CoursewareParseConsumer {
         CoursewareTextDoc document = new CoursewareTextDoc(null, courseware.getId(),
                 courseware.getCourseId(), text.toString(), Instant.now());
         mongoTemplate.save(document);
+    }
+
+    private boolean embeddingEnabled() {
+        return dashscopeApiKey != null && !dashscopeApiKey.isBlank()
+                && !"sk-not-configured".equals(dashscopeApiKey);
     }
 
     private String abbreviate(String message) {
