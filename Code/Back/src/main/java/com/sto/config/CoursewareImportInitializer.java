@@ -36,7 +36,7 @@ public class CoursewareImportInitializer {
             CompletableFuture.runAsync(() -> {
                 try {
                     Thread.sleep(5000);
-                    CoursewareImportResult result = importService.importFromDirectory(null);
+                    CoursewareImportResult result = importService.importFromDirectory(null, null);
                     log.info("启动自动导入课件：导入 {}，跳过 {}，明细 {}",
                             result.imported(), result.skipped(), result.messages());
                 } catch (Exception e) {

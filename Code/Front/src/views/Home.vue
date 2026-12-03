@@ -74,9 +74,9 @@
                     <em>{{ userStore.isAdmin ? '管理员' : '学生' }}</em>
                   </div>
                 </div>
-                <button class="menu-item" type="button" @click="onMenuItem({ key: 'profile', label: '个人信息' })">
+                <button class="menu-item" type="button" @click="goCourseware">
                   <span class="menu-dot"></span>
-                  <span>个人信息</span>
+                  <span>{{ userStore.isAdmin ? '课件管理' : '我的课件' }}</span>
                 </button>
                 <button class="menu-item danger" type="button" @click="onLogout">
                   <span class="menu-dot"></span>
@@ -299,6 +299,12 @@ function toggleMenu(name) {
 function onMenuItem(item) {
   openMenu.value = ''
   ElMessage.info(`${item.label}功能开发中`)
+}
+
+// 课件入口：管理员看全部课件，学生先复用同一页面，后续接入收藏后再区分
+function goCourseware() {
+  openMenu.value = ''
+  router.push('/courses')
 }
 
 function onLogout() {

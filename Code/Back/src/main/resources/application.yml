@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:8081}
   shutdown: graceful
 
 spring:
@@ -92,6 +92,8 @@ sto:
     index: ${ES_INDEX:courseware_chunk}
     top-k: ${RETRIEVAL_TOP_K:10}
     fusion-k: ${RETRIEVAL_FUSION_K:5}
+  search:
+    index: ${ES_COURSEWARE_INDEX:courseware}
 
 xxl:
   job:

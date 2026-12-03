@@ -37,6 +37,18 @@ public class FileStorageService {
         return Paths.get(root).resolve(relativePath).normalize();
     }
 
+    /** 删除已存储的课件文件（按相对路径）。 */
+    public void delete(String relativePath) {
+        if (!StringUtils.hasText(relativePath)) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(resolve(relativePath));
+        } catch (IOException e) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "课件文件删除失败", e);
+        }
+    }
+
     /**
      * 将本地已有的课件文件复制到存储目录，返回相对路径（与 upload 落盘规则一致）。
      * 用于从 Class 目录扫描导入：文件源在工作区，复制一份到 data/uploads 统一管理。

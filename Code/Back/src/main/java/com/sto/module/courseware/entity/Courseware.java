@@ -18,6 +18,9 @@ public class Courseware {
 
     private Long courseId;
 
+    /** 所属文件夹，NULL 表示根目录。 */
+    private Long folderId;
+
     private String fileName;
 
     private String filePath;
@@ -31,6 +34,9 @@ public class Courseware {
     private Integer chunkCount;
 
     private Integer slideCount;
+
+    /** 是否置顶，置顶课件排在文件列表前面。 */
+    private Boolean pinned;
 
     private String errorMsg;
 

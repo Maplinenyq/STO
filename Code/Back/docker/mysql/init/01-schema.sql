@@ -29,9 +29,22 @@ CREATE TABLE IF NOT EXISTS course (
     KEY idx_status (status)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '课程表';
 
+CREATE TABLE IF NOT EXISTS courseware_folder (
+    id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    course_id   BIGINT       NOT NULL COMMENT '所属课程',
+    parent_id   BIGINT       DEFAULT NULL COMMENT '父文件夹，NULL 为根目录',
+    name        VARCHAR(128) NOT NULL COMMENT '文件夹名称',
+    pinned      TINYINT      NOT NULL DEFAULT 0 COMMENT '1 置顶',
+    created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_course_parent (course_id, parent_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '课件文件夹';
+
 CREATE TABLE IF NOT EXISTS courseware (
     id          BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
     course_id   BIGINT        NOT NULL COMMENT '所属课程',
+    folder_id   BIGINT        DEFAULT NULL COMMENT '所属文件夹，NULL 为根目录',
     file_name   VARCHAR(255)  NOT NULL COMMENT '原始文件名',
     file_path   VARCHAR(512)  NOT NULL COMMENT '相对存储路径',
     file_type   VARCHAR(16)   NOT NULL COMMENT 'pptx/pdf',
@@ -39,9 +52,11 @@ CREATE TABLE IF NOT EXISTS courseware (
     status      VARCHAR(20)   NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PARSING/READY/FAILED',
     chunk_count INT           NOT NULL DEFAULT 0 COMMENT '切片数量',
     slide_count INT           NOT NULL DEFAULT 0 COMMENT '幻灯片页图数量',
+    pinned      TINYINT       NOT NULL DEFAULT 0 COMMENT '1 置顶',
     error_msg   VARCHAR(1024) DEFAULT NULL COMMENT '失败原因',
     created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_course_status (course_id, status)
+    KEY idx_course_status (course_id, status),
+    KEY idx_folder (folder_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '课件表';

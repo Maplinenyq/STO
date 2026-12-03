@@ -8,15 +8,35 @@ export const getUserInfo = () => request.get('/auth/me')
 export const getCourseList = (params) => request.get('/courses', { params })
 export const getCourseDetail = (id) => request.get(`/courses/${id}`)
 
-// 课件：上传与解析状态（异步任务，解析状态回写查询）
-export const uploadCourseware = (data) => request.post('/coursewares', data)
+// 课件：从本地电脑上传（multipart），可选放入指定文件夹
+export const uploadCourseware = (formData, params) =>
+  request.post('/coursewares', formData, { params })
 export const getCoursewareStatus = (id) => request.get(`/coursewares/${id}/status`)
 
 // 课件：从 Class 目录批量导入、列表、详情（用于轮询解析状态）
-export const importCoursewares = (courseId) =>
-  request.post('/coursewares/import', null, { params: courseId ? { courseId } : {} })
-export const listCoursewares = (courseId) => request.get('/coursewares', { params: { courseId } })
+export const importCoursewares = (courseId, folderId) =>
+  request.post('/coursewares/import', null, {
+    params: { courseId, ...(folderId ? { folderId } : {}) }
+  })
+export const listCoursewares = (courseId, folderId) =>
+  request.get('/coursewares', { params: { courseId, ...(folderId ? { folderId } : {}) } })
 export const getCourseware = (id) => request.get(`/coursewares/${id}`)
+export const renameCourseware = (id, name) => request.put(`/coursewares/${id}/rename`, { name })
+export const pinCourseware = (id, pinned) => request.put(`/coursewares/${id}/pin`, { pinned })
+export const moveCourseware = (id, folderId) => request.put(`/coursewares/${id}/move`, { folderId })
+export const deleteCourseware = (id) => request.delete(`/coursewares/${id}`)
+
+// 课件搜索：Elasticsearch 全文检索（跨文件夹，按课程范围）
+export const searchCoursewares = (params) => request.get('/coursewares/search', { params })
+
+// 课件文件夹：按层级列出、新建
+export const listFolders = (courseId, parentId) =>
+  request.get('/coursewares/folders', { params: { courseId, ...(parentId ? { parentId } : {}) } })
+export const listAllFolders = (courseId) =>
+  request.get('/coursewares/folders/all', { params: { courseId } })
+export const createFolder = (data) => request.post('/coursewares/folders', data)
+export const updateFolder = (id, data) => request.put(`/coursewares/folders/${id}`, data)
+export const deleteFolder = (id) => request.delete(`/coursewares/folders/${id}`)
 
 // 问答：普通 REST 兜底；流式回答由课堂页使用 EventSource(SSE) 处理
 export const sendQuestion = (data) => request.post('/qa/messages', data)

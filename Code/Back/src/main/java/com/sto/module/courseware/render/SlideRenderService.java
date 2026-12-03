@@ -67,6 +67,26 @@ public class SlideRenderService {
         return slideDir(coursewareId).resolve("page-" + pageNo + ".png");
     }
 
+    /** 删除课件时清理已渲染的页图目录。 */
+    public void deleteSlides(Long coursewareId) {
+        Path slideDir = slideDir(coursewareId);
+        if (!Files.exists(slideDir)) {
+            return;
+        }
+        try (Stream<Path> paths = Files.walk(slideDir)) {
+            paths.sorted((a, b) -> b.getNameCount() - a.getNameCount())
+                    .forEach(path -> {
+                        try {
+                            Files.deleteIfExists(path);
+                        } catch (IOException e) {
+                            log.warn("删除页图失败: {}", path);
+                        }
+                    });
+        } catch (IOException e) {
+            log.warn("清理页图目录失败: {}", e.getMessage());
+        }
+    }
+
     private Path slideDir(Long coursewareId) {
         return Paths.get(storageRoot, "slides", String.valueOf(coursewareId));
     }

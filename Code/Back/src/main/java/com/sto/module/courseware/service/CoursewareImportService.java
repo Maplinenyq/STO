@@ -41,6 +41,7 @@ public class CoursewareImportService {
     private final CoursewareService coursewareService;
     private final FileStorageService storageService;
     private final CoursewareParseProducer producer;
+    private final CoursewareSearchService searchService;
 
     @Value("${sto.courseware.import-dir:./Class}")
     private String importDir;
@@ -63,7 +64,7 @@ public class CoursewareImportService {
      * 扫描导入目录，将新的 pptx/pdf 导入到指定课程（不传则用默认课程）。
      * 幂等：同课程下「文件名 + 文件大小」相同则跳过。
      */
-    public CoursewareImportResult importFromDirectory(Long courseId) {
+    public CoursewareImportResult importFromDirectory(Long courseId, Long folderId) {
         Long targetCourseId = courseId != null ? courseId : defaultCourseId;
         Course course = courseMapper.selectById(targetCourseId);
         if (course == null) {
@@ -112,6 +113,7 @@ public class CoursewareImportService {
                     String relativePath = storageService.saveFile(targetCourseId, file);
                     Courseware cw = new Courseware();
                     cw.setCourseId(targetCourseId);
+                    cw.setFolderId(folderId);
                     cw.setFileName(name);
                     cw.setFilePath(relativePath);
                     cw.setFileType(ext);
@@ -120,6 +122,7 @@ public class CoursewareImportService {
                     cw.setChunkCount(0);
                     cw.setSlideCount(0);
                     coursewareService.save(cw);
+                    searchService.index(cw);
                     producer.send(new CoursewareParseMessage(cw.getId(), relativePath, ext));
                     imported++;
                     messages.add("已导入：" + name);

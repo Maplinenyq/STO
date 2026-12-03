@@ -1,6 +1,6 @@
 <template>
   <span class="q-avatar" :style="{ width: size + 'px', height: size + 'px' }">
-    <svg viewBox="0 0 64 64" role="img" aria-label="学生头像">
+    <svg viewBox="0 0 64 64" role="img" :aria-label="isTeacher ? '教师头像' : '学生头像'">
       <!-- 底色 -->
       <circle cx="32" cy="32" r="32" fill="#ede7ff" />
 
@@ -32,6 +32,15 @@
       <circle cx="27.4" cy="36.7" r="0.65" fill="#ffffff" />
       <circle cx="37.8" cy="36.7" r="0.65" fill="#ffffff" />
 
+      <!-- 教师形象：圆框眼镜 -->
+      <g v-if="isTeacher" fill="none" stroke="#4a3a6b" stroke-width="1.15" opacity="0.85">
+        <circle cx="26.8" cy="37.4" r="4.6" />
+        <circle cx="37.2" cy="37.4" r="4.6" />
+        <path d="M31.4 37.2h1.2" stroke-linecap="round" />
+        <path d="M22.2 36.6c-1.4-.6-2.3-.4-3.2.1" stroke-linecap="round" />
+        <path d="M41.8 36.6c1.4-.6 2.3-.4 3.2.1" stroke-linecap="round" />
+      </g>
+
       <!-- 腮红 -->
       <ellipse cx="23.4" cy="42.4" rx="2.7" ry="1.7" fill="#ffb3b3" opacity="0.55" />
       <ellipse cx="40.6" cy="42.4" rx="2.7" ry="1.7" fill="#ffb3b3" opacity="0.55" />
@@ -47,9 +56,14 @@
 </template>
 
 <script setup>
-defineProps({
-  size: { type: Number, default: 28 }
+import { computed } from 'vue'
+
+const props = defineProps({
+  size: { type: Number, default: 28 },
+  variant: { type: String, default: 'student' }
 })
+
+const isTeacher = computed(() => props.variant === 'teacher')
 </script>
 
 <style scoped>

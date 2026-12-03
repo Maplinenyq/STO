@@ -15,7 +15,7 @@ export default defineConfig({
     proxy: {
       // 后端 SpringBoot 服务（开题报告约定：REST 接口 + SSE 长连接）
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8081',
         changeOrigin: true
       }
     }

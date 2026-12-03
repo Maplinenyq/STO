@@ -16,5 +16,5 @@ RUN apt-get update \
 COPY --from=build /build/target/*.jar app.jar
 ENV SOFFICE_PATH=/usr/bin/soffice
 USER app
-EXPOSE 8080
+EXPOSE 8081
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
