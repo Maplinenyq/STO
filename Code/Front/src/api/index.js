@@ -21,6 +21,12 @@ export const importCoursewares = (courseId, folderId) =>
 export const listCoursewares = (courseId, folderId) =>
   request.get('/coursewares', { params: { courseId, ...(folderId ? { folderId } : {}) } })
 export const getCourseware = (id) => request.get(`/coursewares/${id}`)
+export const listFavoriteCoursewares = (folderId) =>
+  request.get('/coursewares/favorites', { params: folderId ? { folderId } : {} })
+export const favoriteCourseware = (id) => request.post(`/coursewares/${id}/favorite`)
+export const unfavoriteCourseware = (id) => request.delete(`/coursewares/${id}/favorite`)
+export const moveFavoriteCourseware = (id, folderId) =>
+  request.put(`/coursewares/${id}/favorite/folder`, { folderId })
 export const renameCourseware = (id, name) => request.put(`/coursewares/${id}/rename`, { name })
 export const pinCourseware = (id, pinned) => request.put(`/coursewares/${id}/pin`, { pinned })
 export const moveCourseware = (id, folderId) => request.put(`/coursewares/${id}/move`, { folderId })
@@ -28,6 +34,8 @@ export const deleteCourseware = (id) => request.delete(`/coursewares/${id}`)
 
 // 课件搜索：Elasticsearch 全文检索（跨文件夹，按课程范围）
 export const searchCoursewares = (params) => request.get('/coursewares/search', { params })
+export const recommendCoursewares = (size = 6) =>
+  request.get('/coursewares/recommend', { params: { size } })
 
 // 课件文件夹：按层级列出、新建
 export const listFolders = (courseId, parentId) =>

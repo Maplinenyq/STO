@@ -148,19 +148,51 @@
 
       <!-- 支持入口 -->
       <div class="support-pills">
-        <button class="pill ghost-pill" type="button" @click="$router.push('/classroom/demo')">
-          <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M15 20h18M15 29h12M7 41h17.6C34.7 41 41 34.7 41 24.6V24C41 14.6 33.4 7 24 7 14.6 7 7 14.6 7 24v17Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
+        <button
+          class="pill ghost-pill discover-toggle"
+          type="button"
+          :aria-expanded="showRecommend"
+          aria-controls="course-recommendations"
+          @click="toggleRecommend"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
           </svg>
-          和 STO 对话
-        </button>
-        <button class="pill ghost-pill" type="button">
-          <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M6 9h11a6 6 0 0 1 6 6v24a5 5 0 0 0-5-5H6V9Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
-            <path d="M42 9H31a6 6 0 0 0-6 6v24a5 5 0 0 1 5-5h12V9Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
+          <span>发现课程</span>
+          <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <path :d="showRecommend ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          教学指南
         </button>
+        <div class="course-search" :class="{ expanded: searchOpen }">
+          <button v-if="!searchOpen" class="pill ghost-pill search-trigger" type="button" @click="openCourseSearch">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            搜索新课程
+          </button>
+          <form v-else class="course-search-form" @submit.prevent="submitCourseSearch">
+            <svg class="search-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <input
+              ref="searchInput"
+              v-model="searchKeyword"
+              type="text"
+              placeholder="输入课程名称"
+              aria-label="搜索新课程"
+              @keyup.esc="closeCourseSearch"
+            />
+            <button class="search-submit" type="submit" :disabled="searching" aria-label="搜索">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <button class="search-close" type="button" aria-label="关闭搜索" @click="closeCourseSearch">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            </button>
+          </form>
+        </div>
         <button class="pill ghost-pill" type="button">
           <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
             <path d="M24 41c-8.8 0-16-5.4-16-12s7.2-12 16-12 16 5.4 16 12-7.2 12-16 12Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
@@ -171,73 +203,99 @@
       </div>
     </main>
 
-    <!-- 为你推荐 -->
-    <section class="container recommend">
-      <div class="recommend-head">
-        <h2 class="recommend-title">为你推荐</h2>
-        <button class="refresh" type="button" @click="shuffle">换一批</button>
+    <!-- 课程推荐与页内搜索：提交后替换为课程网格 -->
+    <section id="course-recommendations" class="container recommend" v-show="showRecommend">
+      <div v-if="hasSearched" class="search-results-view" v-loading="searching">
+        <div class="search-result-head">
+          <h2>“{{ submittedKeyword }}” 的搜索结果</h2>
+          <span>共 {{ searchTotal }} 门可收藏课程</span>
+        </div>
+        <div v-if="searchResults.length" class="search-result-grid">
+          <article v-for="c in searchResults" :key="c.id" class="mini-card search-result-card">
+            <div class="mini-cover">
+              <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
+              <span class="page-chip">{{ c.slideCount }} 页</span>
+            </div>
+            <div class="search-result-footer">
+              <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
+              <button
+                class="favorite-btn"
+                :class="{ done: favoriteIds.has(c.id) }"
+                type="button"
+                :disabled="favoriteIds.has(c.id) || favoritingId === c.id"
+                @click="addFavorite(c)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 4h10v16l-5-3-5 3V4Z" :fill="favoriteIds.has(c.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                </svg>
+                {{ favoriteIds.has(c.id) ? '已收藏' : (favoritingId === c.id ? '收藏中' : '收藏') }}
+              </button>
+            </div>
+          </article>
+        </div>
+        <el-empty v-else-if="!searching" description="没有找到可收藏的相关课程" />
       </div>
 
-      <div class="cards">
-        <!-- 60″微课 -->
-        <article v-for="card in cards" :key="card.id" class="card">
-          <template v-if="card.type === 'video'">
-            <span class="card-tag">{{ card.tag }}</span>
-            <h3 class="card-title">{{ card.title }}</h3>
-            <p class="card-desc">{{ card.desc }}</p>
-            <div class="player">
-              <button class="play-btn" type="button" aria-label="播放">
-                <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
-                  <path d="M24.6 16.9 12.1 26.8c-.38.3-.94.25-1.25-.14a.89.89 0 0 1-.2-.55V5.9c0-.5.4-.9.9-.9.2 0 .4.07.56.2l12.5 10c.38.3.44.86.14 1.25-.04.05-.09.1-.14.13Z" fill="currentColor" />
-                </svg>
-              </button>
-              <div class="player-meta">
-                <span class="player-title">{{ card.video.title }}</span>
-                <span class="player-time">{{ card.video.duration }}</span>
-              </div>
-            </div>
-          </template>
+      <template v-else>
+        <div class="recommend-head">
+          <button class="refresh" type="button" :disabled="recommendLoading" @click="loadRecommend">换一批</button>
+        </div>
 
-          <template v-else-if="card.type === 'knowledge'">
-            <span class="card-tag">{{ card.tag }}</span>
-            <h3 class="card-title">{{ card.title }}</h3>
-            <p class="card-desc">{{ card.desc }}</p>
-            <div class="knowledge">
-              <div class="tabs">
+        <div v-if="recommendList.length" class="discover-grid" v-loading="recommendLoading">
+        <!-- 轮播 -->
+        <div class="featured" @mouseenter="stopAuto" @mouseleave="startAuto">
+          <button class="featured-cover" type="button" @click="openCourse(featured)">
+            <img v-if="covers[featured.id]" :src="covers[featured.id]" :alt="stripExt(featured.fileName)" />
+            <span class="page-chip">{{ featured.slideCount }} 页</span>
+          </button>
+          <div class="featured-footer">
+            <h3 class="featured-title">{{ stripExt(featured.fileName) }}</h3>
+            <div class="carousel-bar">
+              <div class="dots">
                 <button
-                  v-for="(tab, i) in card.tabs"
-                  :key="tab"
-                  class="tab"
-                  :class="{ active: card.activeTab === i }"
+                  v-for="(c, i) in carouselList"
+                  :key="c.id"
+                  class="dot"
+                  :class="{ active: i === activeIndex }"
                   type="button"
-                  @click="card.activeTab = i"
-                >
-                  {{ tab }}
+                  :aria-label="'切换到第 ' + (i + 1) + ' 个课件'"
+                  @click="goSlide(i)"
+                ></button>
+              </div>
+              <div class="arrows">
+                <button class="arrow-btn" type="button" aria-label="上一个课程" @click="goSlide(activeIndex - 1)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+                <button class="arrow-btn" type="button" aria-label="下一个课程" @click="goSlide(activeIndex + 1)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </button>
               </div>
-              <span class="knowledge-note">{{ card.note }}</span>
             </div>
-          </template>
+          </div>
+        </div>
 
-          <template v-else-if="card.type === 'quiz'">
-            <span class="card-tag">{{ card.tag }}</span>
-            <h3 class="card-title">{{ card.title }}</h3>
-            <p class="card-desc">{{ card.desc }}</p>
-            <div class="quiz">
-              <div class="quiz-progress-head">
-                <div class="quiz-track">
-                  <div class="quiz-fill" :style="{ width: card.progress + '%' }"></div>
-                </div>
-                <span class="quiz-percent">{{ card.progress }}%</span>
-              </div>
-              <div class="quiz-options">
-                <span v-for="opt in card.options" :key="opt" class="quiz-option">{{ opt }}</span>
-              </div>
-              <button class="quiz-cta" type="button">开始答题 →</button>
+        <!-- 随机小卡片 -->
+        <div class="mini-cards">
+          <article v-for="c in miniList" :key="c.id" class="mini-card" @click="openCourse(c)">
+            <div class="mini-cover">
+              <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
+              <span class="page-chip">{{ c.slideCount }} 页</span>
             </div>
-          </template>
+            <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
+          </article>
+        </div>
+      </div>
+      <div v-if="moreList.length" class="more-cards" v-loading="recommendLoading">
+        <article v-for="c in moreList" :key="c.id" class="mini-card" @click="openCourse(c)">
+          <div class="mini-cover">
+            <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
+            <span class="page-chip">{{ c.slideCount }} 页</span>
+          </div>
+          <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
         </article>
       </div>
+        <el-empty v-if="!recommendList.length && !recommendLoading" description="还没有可展示的课件，去课程中心导入一个吧" />
+      </template>
     </section>
 
     <!-- 页脚 -->
@@ -251,7 +309,7 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, nextTick, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import gsap from 'gsap'
@@ -259,6 +317,7 @@ import logoUrl from '@/assets/logo.png'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import QAvatar from '@/components/QAvatar.vue'
 import { useUserStore } from '@/stores/user'
+import { favoriteCourseware, listFavoriteCoursewares, recommendCoursewares, searchCoursewares } from '@/api'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -322,43 +381,190 @@ function onDocumentClick(event) {
   }
 }
 
-const cardPool = [
-  {
-    id: 'micro',
-    type: 'video',
-    tag: '60″微课',
-    title: '光合作用为什么需要光？',
-    desc: '王老师用一杯水、一片叶子，讲清光反应与暗反应',
-    video: { title: '光反应与暗反应', duration: '01:24' }
-  },
-  {
-    id: 'card',
-    type: 'knowledge',
-    tag: '知识卡片',
-    title: '遇见细胞：生命的积木',
-    desc: '从细胞膜到线粒体，一张图看懂细胞结构',
-    tabs: ['细胞膜', '细胞核', '线粒体'],
-    activeTab: 0,
-    note: 'AI 生成 · 细胞结构图'
-  },
-  {
-    id: 'quiz',
-    type: 'quiz',
-    tag: '随堂测',
-    title: '你是“函数高手”吗？',
-    desc: '10 道题 · 约 5 分钟 · 即时讲解',
-    progress: 40,
-    options: ['A. 函数是一段可复用的代码', 'B. 函数只能返回一个值']
-  }
-]
+// ---------- 首页课程搜索与收藏 ----------
+const searchOpen = ref(false)
+const searchInput = ref(null)
+const searchKeyword = ref('')
+const submittedKeyword = ref('')
+const searchResults = ref([])
+const searchTotal = ref(0)
+const searching = ref(false)
+const hasSearched = ref(false)
+const favoriteIds = ref(new Set())
+const favoritingId = ref(null)
+let searchSeq = 0
 
-const cards = ref([...cardPool])
+async function openCourseSearch() {
+  searchOpen.value = true
+  await nextTick()
+  searchInput.value?.focus()
+}
 
-function shuffle() {
-  for (let i = cards.value.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[cards.value[i], cards.value[j]] = [cards.value[j], cards.value[i]]
+function closeCourseSearch() {
+  const shouldRestoreRecommend = hasSearched.value
+  searchSeq++
+  searchOpen.value = false
+  searchKeyword.value = ''
+  submittedKeyword.value = ''
+  searchResults.value = []
+  searchTotal.value = 0
+  searching.value = false
+  hasSearched.value = false
+  if (shouldRestoreRecommend) {
+    showRecommend.value = true
+    startAuto()
   }
+}
+
+async function submitCourseSearch() {
+  const keyword = searchKeyword.value.trim()
+  if (!keyword) {
+    ElMessage.info('输入课程名称再搜索')
+    searchInput.value?.focus()
+    return
+  }
+
+  const seq = ++searchSeq
+  showRecommend.value = true
+  stopAuto()
+  searching.value = true
+  hasSearched.value = true
+  submittedKeyword.value = keyword
+  try {
+    const res = await searchCoursewares({ q: keyword, current: 1, size: 20 })
+    if (seq !== searchSeq) return
+    const records = res.data?.records || []
+    const seenNames = new Set()
+    searchResults.value = records.filter((c) => {
+      if (c.status !== 'READY' || !(c.slideCount > 0)) return false
+      const name = stripExt(c.fileName).trim().toLowerCase()
+      if (seenNames.has(name)) return false
+      seenNames.add(name)
+      return true
+    }).slice(0, 12)
+    searchTotal.value = searchResults.value.length
+    loadCovers(searchResults.value)
+  } catch (e) {
+    if (seq === searchSeq) {
+      searchResults.value = []
+      searchTotal.value = 0
+    }
+  } finally {
+    if (seq === searchSeq) searching.value = false
+  }
+}
+
+async function loadFavoriteIds() {
+  if (!userStore.isLoggedIn) return
+  try {
+    const res = await listFavoriteCoursewares()
+    favoriteIds.value = new Set((res.data || []).map((c) => c.id))
+  } catch (e) {
+    // 收藏状态读取失败不影响课程搜索
+  }
+}
+
+async function addFavorite(courseware) {
+  if (!userStore.isLoggedIn) {
+    ElMessage.info('登录后即可收藏课程')
+    router.push('/login')
+    return
+  }
+  if (favoriteIds.value.has(courseware.id)) return
+  favoritingId.value = courseware.id
+  try {
+    await favoriteCourseware(courseware.id)
+    favoriteIds.value = new Set([...favoriteIds.value, courseware.id])
+    ElMessage.success('已收藏，可在我的课程中查看')
+  } catch (e) {
+    // 拦截器已提示
+  } finally {
+    favoritingId.value = null
+  }
+}
+
+// ---------- 课程推荐：随机真实课件 + 轮播 ----------
+const recommendList = ref([])
+const recommendLoading = ref(false)
+const showRecommend = ref(true)
+const covers = ref({})
+const activeIndex = ref(0)
+let autoTimer = null
+
+// 轮播与旁边卡片使用互不重叠的数据段，切换左侧时其他卡片保持不变
+const carouselList = computed(() => recommendList.value.slice(0, 4))
+const featured = computed(() => carouselList.value[activeIndex.value] || null)
+const miniList = computed(() => recommendList.value.slice(4, 8))
+const moreList = computed(() => recommendList.value.slice(8, 12))
+const stripExt = (name) => (name || '').replace(/\.[^.]+$/, '')
+
+function toggleRecommend() {
+  showRecommend.value = !showRecommend.value
+  if (showRecommend.value) startAuto()
+  else stopAuto()
+}
+
+async function loadRecommend() {
+  recommendLoading.value = true
+  stopAuto()
+  try {
+    const res = await recommendCoursewares(50)
+    const seenNames = new Set()
+    recommendList.value = (res.data || []).filter((c) => {
+      const name = stripExt(c.fileName).trim().toLowerCase()
+      if (seenNames.has(name)) return false
+      seenNames.add(name)
+      return true
+    }).slice(0, 12)
+    activeIndex.value = 0
+    loadCovers()
+    if (carouselList.value.length > 1) startAuto()
+  } catch (e) {
+    // 拦截器已提示
+  } finally {
+    recommendLoading.value = false
+  }
+}
+
+function loadCovers(list = recommendList.value) {
+  list.forEach(async (c) => {
+    if (covers.value[c.id]) return
+    try {
+      const headers = {}
+      if (userStore.token) headers.Authorization = `Bearer ${userStore.token}`
+      const resp = await fetch(`/api/coursewares/${c.id}/slides/1`, { headers })
+      if (!resp.ok) return
+      const blob = await resp.blob()
+      covers.value = { ...covers.value, [c.id]: URL.createObjectURL(blob) }
+    } catch (e) {
+      // 单张封面失败不影响整体
+    }
+  })
+}
+
+function goSlide(i) {
+  const n = carouselList.value.length
+  if (!n) return
+  activeIndex.value = ((i % n) + n) % n
+}
+
+function startAuto() {
+  stopAuto()
+  if (carouselList.value.length > 1) {
+    autoTimer = setInterval(() => goSlide(activeIndex.value + 1), 5000)
+  }
+}
+
+function stopAuto() {
+  if (autoTimer) {
+    clearInterval(autoTimer)
+    autoTimer = null
+  }
+}
+
+function openCourse(c) {
+  if (!c) return
+  router.push({ path: '/courses', query: { open: c.id } })
 }
 
 function onSubmit() {
@@ -392,17 +598,21 @@ onMounted(() => {
       .from('.composer', { y: 32, opacity: 0, scale: 0.985, duration: 0.75 }, '-=0.45')
       .from('.support-pills .pill', { y: 14, opacity: 0, duration: 0.5, stagger: 0.06 }, '-=0.4')
       .from('.recommend-head', { y: 14, opacity: 0, duration: 0.5 }, '-=0.3')
-      .from('.cards .card', { y: 28, opacity: 0, duration: 0.65, stagger: 0.1 }, '-=0.3')
+      .from('.recommend .discover-grid, .recommend .el-empty', { y: 24, opacity: 0, duration: 0.6 }, '-=0.2')
       .from('.footer-inner', { opacity: 0, duration: 0.5 }, '-=0.25')
   }, homeRef.value)
 })
 
 onMounted(() => {
   document.addEventListener('click', onDocumentClick)
+  loadRecommend()
+  loadFavoriteIds()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick)
+  stopAuto()
+  Object.values(covers.value).forEach((url) => URL.revokeObjectURL(url))
   introCtx?.revert()
 })
 </script>
@@ -410,6 +620,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .home {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   overflow: hidden;
   background: var(--sto-bg);
@@ -953,22 +1165,91 @@ onBeforeUnmount(() => {
   margin-top: 24px;
 }
 
-/* 推荐 */
+/* 推荐：发现 + 换一批 */
 .recommend {
-  margin-top: 72px;
-  padding-bottom: 32px;
+  margin-top: 64px;
+  padding-bottom: 36px;
 }
 .recommend-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-bottom: 28px;
 }
-.recommend-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--sto-text-dark);
+.discover-toggle .chevron {
+  margin-left: 4px;
+}
+.course-search {
+  width: 128px;
+  height: 40px;
+  transition: width 0.28s ease;
+}
+.course-search.expanded {
+  width: min(320px, calc(100vw - 48px));
+}
+.search-trigger {
+  width: 100%;
+}
+.course-search-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 40px;
+  padding: 0 7px 0 13px;
+  box-sizing: border-box;
+  border-radius: var(--sto-radius-pill);
+  background: var(--sto-glass);
+  box-shadow: 0 4px 12px rgba(22, 35, 59, 0.05);
+}
+.search-input-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  color: var(--sto-text-muted);
+}
+.course-search-form input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--sto-text);
+  font-family: var(--sto-font);
+  font-size: 13.5px;
+}
+.course-search-form input::placeholder {
+  color: var(--sto-text-faint);
+}
+.search-submit,
+.search-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sto-text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.search-submit svg,
+.search-close svg {
+  width: 16px;
+  height: 16px;
+}
+.search-submit:hover:not(:disabled),
+.search-close:hover {
+  color: var(--sto-primary);
+  background: var(--sto-primary-soft);
+}
+.search-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .refresh {
   border: none;
@@ -978,226 +1259,249 @@ onBeforeUnmount(() => {
   font-family: var(--sto-font);
   cursor: pointer;
 }
+.refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 
-/* 卡片 */
-.cards {
+/* 左轮播 + 右 2×2 小卡片 */
+.discover-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: start;
 }
-.card {
+.featured-cover {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  cursor: pointer;
   position: relative;
-  isolation: isolate;
-  padding: 24px 24px 20px;
+  border-radius: 16px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
   background: var(--sto-card);
-  border-radius: var(--sto-radius-md);
   box-shadow: var(--sto-shadow-card);
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-              box-shadow 0.3s ease,
-              background 0.3s ease;
 }
-/* 卡片 hover：整体抬升 + 边框泛紫 + 底部光晕 */
-.card::after {
-  content: '';
+.featured-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s ease;
+}
+.featured-cover:hover img {
+  transform: scale(1.03);
+}
+.page-chip {
+  display: none;
   position: absolute;
-  left: 14%;
-  right: 14%;
-  bottom: -10px;
-  height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(109, 74, 255, 0.3) 0%,
-    rgba(109, 74, 255, 0.1) 45%,
-    rgba(109, 74, 255, 0) 75%
-  );
-  opacity: 0;
-  filter: blur(3px);
-  transition: opacity 0.3s ease;
-  z-index: -1;
-  pointer-events: none;
-}
-.card:hover {
-  transform: translateY(-8px) scale(1.015);
-  background: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 20px 44px rgba(22, 35, 59, 0.13),
-              0 0 0 1px rgba(109, 74, 255, 0.16);
-}
-.card:hover::after {
-  opacity: 1;
-}
-.card:hover .card-title {
-  color: var(--sto-primary);
-  transition: color 0.25s ease;
-}
-.card:hover .card-tag {
-  background: rgba(109, 74, 255, 0.18);
-}
-.card-tag {
-  align-self: flex-start;
-  padding: 4px 12px;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 9px;
   border-radius: var(--sto-radius-pill);
-  background: var(--sto-primary-soft);
-  color: var(--sto-primary);
-  font-size: 9.5px;
-  font-weight: 500;
-  line-height: 1.3;
+  background: rgba(22, 35, 59, 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-family: var(--sto-font);
+  backdrop-filter: blur(4px);
 }
-.card-title {
-  margin: 20px 0 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 22px;
-  color: var(--sto-text-dark);
-}
-.card-desc {
-  margin: 6px 0 0;
-  font-size: 11.5px;
-  line-height: 17px;
-  color: var(--sto-text-muted);
-  min-height: 34px;
-}
-
-/* 微课播放器 */
-.player {
-  position: relative;
-  margin-top: 16px;
-  height: 92px;
-  border-radius: var(--sto-radius-sm);
-  background: var(--sto-dark-surface);
+.featured-footer {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  color: #fff;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  padding: 0 4px;
 }
-.play-btn {
+.featured-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--sto-text-dark);
+  font-family: var(--sto-font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.carousel-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(109, 74, 255, 0.2);
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+.dot.active {
+  width: 18px;
+  background: var(--sto-primary);
+}
+.arrows {
+  display: flex;
+  gap: 8px;
+}
+.arrow-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(22, 35, 59, 0.12);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--sto-text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.arrow-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.arrow-btn:hover {
+  color: var(--sto-primary);
+  border-color: rgba(109, 74, 255, 0.35);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.mini-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px 28px;
+}
+.more-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 28px;
+  margin-top: 30px;
+}
+.mini-card {
+  cursor: pointer;
+  min-width: 0;
+}
+.mini-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--sto-card);
+  box-shadow: var(--sto-shadow-card);
+}
+.mini-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+.mini-card:hover .mini-cover img {
+  transform: scale(1.05);
+}
+.mini-title {
+  margin: 10px 2px 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--sto-text-dark);
+  font-family: var(--sto-font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 搜索后的课程网格，与「我的课程」卡片布局一致 */
+.search-results-view {
+  position: relative;
+  min-height: 180px;
+}
+.search-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.search-result-head h2 {
+  margin: 0;
+  font-family: var(--sto-font);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--sto-text-dark);
+}
+.search-result-head span {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--sto-text-muted);
+}
+.search-result-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 30px 24px;
+}
+.search-result-card {
+  cursor: default;
+}
+.search-result-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.search-result-footer .mini-title {
+  flex: 1;
+  min-width: 0;
+}
+.favorite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 4px 8px;
+  border: 1px solid rgba(109, 74, 255, 0.16);
+  border-radius: var(--sto-radius-pill);
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--sto-primary);
+  font-family: var(--sto-font);
+  font-size: 11px;
   cursor: pointer;
 }
-.play-btn .icon {
+.favorite-btn svg {
   width: 12px;
   height: 12px;
 }
-.player-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-}
-.player-title {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.85);
-}
-.player-time {
-  font-size: 9.5px;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-/* 知识卡片 */
-.knowledge {
-  margin-top: 16px;
-  height: 92px;
-  border-radius: var(--sto-radius-sm);
+.favorite-btn:hover:not(:disabled) {
   background: var(--sto-primary-soft);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 10px;
 }
-.tabs {
-  display: flex;
-  gap: 6px;
+.favorite-btn.done {
+  background: var(--sto-primary-soft);
+  cursor: default;
 }
-.tab {
-  height: 26px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.7);
-  color: var(--sto-text);
-  font-size: 9px;
-  font-family: var(--sto-font);
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.tab.active {
-  background: var(--sto-white);
-  color: var(--sto-primary);
-}
-.knowledge-note {
-  font-size: 8.5px;
-  color: var(--sto-text-faint);
-}
-
-/* 随堂测 */
-.quiz {
-  margin-top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.quiz-progress-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.quiz-track {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: #dce5f2;
-  overflow: hidden;
-}
-.quiz-fill {
-  height: 100%;
-  border-radius: 3px;
-  background: var(--sto-primary);
-}
-.quiz-percent {
-  font-size: 9.5px;
-  color: var(--sto-primary);
-}
-.quiz-options {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.quiz-option {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.65);
-  font-size: 11px;
-  line-height: 36px;
-  color: var(--sto-text);
-}
-.quiz-cta {
-  align-self: flex-start;
-  border: none;
-  background: transparent;
-  color: var(--sto-primary);
-  font-size: 12.5px;
-  font-weight: 500;
-  font-family: var(--sto-font);
-  cursor: pointer;
+.favorite-btn:disabled {
+  opacity: 0.75;
 }
 
 /* 页脚 */
 .footer {
   position: relative;
   z-index: 2;
+  margin-top: auto;
   border-top: 1px solid rgba(43, 74, 122, 0.1);
   padding: 16px 0;
 }
@@ -1215,8 +1519,13 @@ onBeforeUnmount(() => {
     font-size: 40px;
     letter-spacing: 2px;
   }
-  .cards {
+  .discover-grid {
     grid-template-columns: 1fr;
+  }
+  .mini-cards,
+  .more-cards,
+  .search-result-grid {
+    grid-template-columns: 1fr 1fr;
   }
   .support-pills {
     flex-wrap: wrap;

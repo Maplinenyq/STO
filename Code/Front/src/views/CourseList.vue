@@ -1,5 +1,5 @@
 <template>
-  <div class="course-page">
+  <div class="course-page" :class="{ 'page-entering': entering }">
     <AmbientBackground />
 
     <div class="page-inner">
@@ -7,12 +7,6 @@
         <h1 class="page-title">{{ isAdmin ? '课件管理' : '我的课程' }}</h1>
 
         <div class="header-actions">
-          <button class="ghost-btn back-home-btn" type="button" @click="goHome">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M19 12H6m0 0 5-5m-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            返回首页
-          </button>
           <div class="search-box">
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
@@ -24,7 +18,7 @@
               :placeholder="isAdmin ? '搜索课程' : '搜索我的课程'"
             />
           </div>
-          <button v-if="isAdmin" class="ghost-btn" type="button" :disabled="importing" @click="fileInput?.click()">
+          <button class="ghost-btn" type="button" :disabled="importing" @click="fileInput?.click()">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 16V5m0 0 4 4m-4-4L8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -45,6 +39,12 @@
               <path d="M12 11v5M9.5 13.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
             </svg>
             新建文件夹
+          </button>
+          <button class="ghost-btn back-home-btn" type="button" @click="goHome">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 12H6m0 0 5-5m-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            返回首页
           </button>
         </div>
       </header>
@@ -70,9 +70,10 @@
       <div class="grid-wrap" v-loading="loading || searching">
         <div v-if="pagedItems.length" class="grid">
           <article
-            v-for="entry in pagedItems"
+            v-for="(entry, index) in pagedItems"
             :key="entry.key"
             class="card"
+            :style="{ '--i': index }"
             :class="entry.type === 'folder' ? 'folder-card' : 'file-card'"
             @click="entry.type === 'folder' ? openFolder(entry.data) : openViewer(entry.data)"
           >
@@ -139,7 +140,7 @@
                   </svg>
                 </button>
                 <template #dropdown>
-                  <el-dropdown-menu>
+                  <el-dropdown-menu v-if="isAdmin">
                     <el-dropdown-item command="rename">
                       <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
@@ -166,6 +167,22 @@
                         <path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
                       删除
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                  <el-dropdown-menu v-else>
+                    <el-dropdown-item command="move">
+                      <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                        <path d="M9 14h6m0 0-2.5-2.5M15 14l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                      移动到文件夹
+                    </el-dropdown-item>
+                    <el-dropdown-item command="unfavorite">
+                      <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                        <path d="m5 19 14-14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                      </svg>
+                      取消收藏
                     </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -202,7 +219,7 @@
 
         <el-empty
           v-else-if="!loading && !searching"
-          :description="keyword ? '没有匹配的内容' : '这里还没有内容，点右上角新建文件夹或导入课件'"
+          :description="keyword ? '没有匹配的内容' : (isAdmin ? '这里还没有内容，点右上角新建文件夹或导入课件' : '还没有收藏课件，可点右上角导入课件，或稍后在首页搜索收藏')"
         />
 
         <BasePagination
@@ -212,6 +229,14 @@
           @change="onPageChange"
         />
       </div>
+
+      <!-- 页脚 -->
+      <footer class="footer">
+        <div class="footer-inner">
+          <span>STO · AI 数字虚拟教师在线教学平台</span>
+          <span>© 2026 STO · 20230144022宁永前 · 毕业设计</span>
+        </div>
+      </footer>
     </div>
 
     <!-- 新建文件夹 -->
@@ -372,9 +397,14 @@
         <p v-if="currentCw.status === 'FAILED'" class="fail-msg">解析失败：{{ currentCw.errorMsg }}</p>
 
         <div class="slide-wrap">
-          <Transition name="slide-fade" mode="out-in">
-            <img v-if="slideUrl" :key="pageNo" :src="slideUrl" class="slide-img" alt="幻灯片页图" />
-          </Transition>
+          <img
+            v-for="(layer, i) in layers"
+            :key="i"
+            :src="layer.url || undefined"
+            class="slide-layer"
+            :class="[layer.dirClass, { 'is-front': frontIndex === i, 'is-visible': layer.visible }]"
+            alt="幻灯片页图"
+          />
           <Transition name="fade">
             <div v-if="imgLoading" class="slide-loading">
               <span class="slide-spinner"></span>
@@ -387,7 +417,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import BaseDialog from '@/components/BaseDialog.vue'
@@ -398,20 +428,28 @@ import {
   deleteCourseware,
   deleteFolder,
   getCourseList,
+  getCourseware,
   listCoursewares,
+  listFavoriteCoursewares,
   listFolders,
   listAllFolders,
   moveCourseware,
   pinCourseware,
   renameCourseware,
   searchCoursewares,
+  unfavoriteCourseware,
   updateFolder,
   uploadCourseware
 } from '@/api'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 
+const route = useRoute()
 const router = useRouter()
+
+// 入场动效：纯 CSS 关键帧（与登录页一致），只播放一次，结束后不影响 hover
+const entering = ref(true)
+let enteringTimer = null
 
 function goHome() {
   router.push('/')
@@ -483,9 +521,38 @@ const moving = ref(false)
 const viewerVisible = ref(false)
 const currentCw = ref(null)
 const pageNo = ref(1)
-const slideUrl = ref('')
 const imgLoading = ref(false)
-let objectUrl = null
+
+// 双图层交替：新页在另一层滑入盖住旧页，只动 transform/opacity，GPU 合成不重排
+const layers = reactive([
+  { url: '', visible: false, dirClass: '' },
+  { url: '', visible: false, dirClass: '' }
+])
+const frontIndex = ref(0)
+const displayedPage = ref(0)
+let hideTimer = null
+
+function showSlide(url, target) {
+  clearTimeout(hideTimer)
+  const next = frontIndex.value === 0 ? 1 : 0
+  const prev = next === 0 ? 1 : 0
+  const dirClass = target >= displayedPage.value ? 'enter-next' : 'enter-prev'
+
+  layers[next].url = url
+  layers[next].dirClass = dirClass
+  layers[next].visible = false
+  frontIndex.value = next
+  displayedPage.value = target
+
+  // 等起始位移样式先生效，再切到终点，形成滑入动画
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      layers[next].visible = true
+      layers[next].dirClass = ''
+    })
+  })
+  hideTimer = setTimeout(() => { layers[prev].visible = false }, 340)
+}
 
 const currentParentId = computed(() => (trail.value.length ? trail.value[trail.value.length - 1].id : null))
 
@@ -496,6 +563,7 @@ const searchTotal = ref(0)
 
 const allEntries = computed(() => {
   if (keyword.value.trim()) {
+    // 两种角色的搜索都走 searchResults：管理员 ES 检索，学生收藏本地过滤
     return searchResults.value.map((item) => ({ type: 'file', data: item, key: 'c-' + item.id }))
   }
   return [
@@ -505,11 +573,11 @@ const allEntries = computed(() => {
 })
 
 const totalItems = computed(() =>
-  keyword.value.trim() ? searchTotal.value : allEntries.value.length
+  keyword.value.trim() && isAdmin.value ? searchTotal.value : allEntries.value.length
 )
 
 const pagedItems = computed(() => {
-  if (keyword.value.trim()) return allEntries.value
+  if (keyword.value.trim() && isAdmin.value) return allEntries.value
   const start = (page.value - 1) * pageSize
   return allEntries.value.slice(start, start + pageSize)
 })
@@ -527,12 +595,22 @@ async function loadAll() {
   loading.value = true
   try {
     const parentId = currentParentId.value
-    const [folderRes, fileRes] = await Promise.all([
-      listFolders(course.value.id, parentId),
-      listCoursewares(course.value.id, parentId)
-    ])
-    folders.value = folderRes.data || []
-    files.value = fileRes.data || []
+    if (isAdmin.value) {
+      const [folderRes, fileRes] = await Promise.all([
+        listFolders(course.value.id, parentId),
+        listCoursewares(course.value.id, parentId)
+      ])
+      folders.value = folderRes.data || []
+      files.value = fileRes.data || []
+    } else {
+      // 学生视角：个人文件夹 + 收藏课件（按收藏所在文件夹过滤）
+      const [folderRes, favRes] = await Promise.all([
+        listFolders(course.value.id, parentId),
+        listFavoriteCoursewares(parentId)
+      ])
+      folders.value = folderRes.data || []
+      files.value = favRes.data || []
+    }
     // 数据变少时把页码收回到有效范围
     const maxPage = Math.max(1, Math.ceil((folders.value.length + files.value.length) / pageSize))
     if (page.value > maxPage) page.value = maxPage
@@ -586,10 +664,11 @@ function goToCrumb(index) {
   loadAll()
 }
 
-// 搜索防抖 300ms，走后端 ES 检索（跨文件夹，按课程范围）
+// 搜索防抖 300ms：管理员走 ES（跨文件夹），学生拉全部收藏后本地过滤
 watch(keyword, (value) => {
   if (searchTimer) clearTimeout(searchTimer)
   const kw = value.trim()
+  page.value = 1
   if (!kw) {
     if (searchResults.value.length) {
       searchResults.value = []
@@ -597,28 +676,35 @@ watch(keyword, (value) => {
     }
     return
   }
-  page.value = 1
   searchTimer = setTimeout(() => runSearch(kw), 300)
 })
 
-// 翻页：搜索态重新请求后端，文件夹态由 pagedItems 本地切片
+// 翻页：管理员搜索态重新请求后端，其余由 pagedItems 本地切片
 function onPageChange() {
   const kw = keyword.value.trim()
-  if (kw) runSearch(kw)
+  if (kw && isAdmin.value) runSearch(kw)
 }
 
 async function runSearch(kw) {
   if (!course.value) return
   searching.value = true
   try {
-    const res = await searchCoursewares({
-      courseId: course.value.id,
-      q: kw,
-      current: page.value,
-      size: pageSize
-    })
-    searchResults.value = res.data?.records || []
-    searchTotal.value = res.data?.total || 0
+    if (isAdmin.value) {
+      const res = await searchCoursewares({
+        courseId: course.value.id,
+        q: kw,
+        current: page.value,
+        size: pageSize
+      })
+      searchResults.value = res.data?.records || []
+      searchTotal.value = res.data?.total || 0
+    } else {
+      const res = await listFavoriteCoursewares()
+      const filtered = (res.data || [])
+        .filter((item) => (item.fileName || '').toLowerCase().includes(kw.toLowerCase()))
+      searchResults.value = filtered
+      searchTotal.value = filtered.length
+    }
     loadCovers(searchResults.value)
   } catch (e) {
     searchResults.value = []
@@ -712,6 +798,18 @@ function onFileCommand(command, item) {
   } else if (command === 'delete') {
     fileDeleteTarget.value = item
     fileDeleteDialog.value = true
+  } else if (command === 'unfavorite') {
+    unfavoriteFile(item)
+  }
+}
+
+async function unfavoriteFile(item) {
+  try {
+    await unfavoriteCourseware(item.id)
+    ElMessage.success('已取消收藏')
+    await loadAll()
+  } catch (e) {
+    // 拦截器已提示
   }
 }
 
@@ -744,7 +842,8 @@ function buildFolderPaths(folders) {
 
 async function openMoveDialog(item) {
   moveTarget.value = item
-  moveTargetFolder.value = item.folderId || 0
+  // 学生移动的是自己的收藏，默认回到根目录重新选择
+  moveTargetFolder.value = isAdmin.value ? (item.folderId || 0) : 0
   moveFolderOptions.value = []
   moveDialog.value = true
   try {
@@ -760,7 +859,11 @@ async function submitMove() {
   moving.value = true
   try {
     const folderId = moveTargetFolder.value === 0 ? null : moveTargetFolder.value
-    await moveCourseware(moveTarget.value.id, folderId)
+    if (isAdmin.value) {
+      await moveCourseware(moveTarget.value.id, folderId)
+    } else {
+      await moveFavoriteCourseware(moveTarget.value.id, folderId)
+    }
     moveDialog.value = false
     ElMessage.success('已移动到目标文件夹')
     await refreshAfterMutation()
@@ -890,9 +993,18 @@ function startClass() {
   ElMessage.info('上课功能正在开发中，敬请期待')
 }
 
+// 页图缓存 + 请求序号守卫：快速翻页只采用最后一次请求，已看页直接读缓存
+const slideCache = new Map()
+const preloading = new Set()
+let loadSeq = 0
+let loadingTimer = null
+
 async function openViewer(item) {
   currentCw.value = item
   pageNo.value = 1
+  layers.forEach((layer) => { layer.url = ''; layer.visible = false; layer.dirClass = '' })
+  frontIndex.value = 0
+  displayedPage.value = 0
   viewerVisible.value = true
   await loadSlide()
 }
@@ -903,11 +1015,16 @@ function closeViewer() {
 }
 
 function revokeSlide() {
-  if (objectUrl) {
-    URL.revokeObjectURL(objectUrl)
-    objectUrl = null
-  }
-  slideUrl.value = ''
+  loadSeq++
+  clearTimeout(loadingTimer)
+  clearTimeout(hideTimer)
+  imgLoading.value = false
+  slideCache.forEach((url) => URL.revokeObjectURL(url))
+  slideCache.clear()
+  preloading.clear()
+  layers.forEach((layer) => { layer.url = ''; layer.visible = false; layer.dirClass = '' })
+  frontIndex.value = 0
+  displayedPage.value = 0
 }
 
 async function fetchBlob(url) {
@@ -920,25 +1037,65 @@ async function fetchBlob(url) {
 
 async function loadSlide() {
   if (!currentCw.value) return
-  imgLoading.value = true
-  try {
-    const blob = await fetchBlob(`/api/coursewares/${currentCw.value.id}/slides/${pageNo.value}`)
-    const url = URL.createObjectURL(blob)
-    const previous = objectUrl
-    objectUrl = url
-    slideUrl.value = url
-    // 等旧图淡出后再释放，避免过渡过程中图片变空白
-    if (previous) setTimeout(() => URL.revokeObjectURL(previous), 600)
-  } catch (e) {
-    ElMessage.error('加载页图失败：' + e.message)
-  } finally {
-    imgLoading.value = false
+  const target = pageNo.value
+  const cached = slideCache.get(target)
+  if (cached) {
+    showSlide(cached, target)
+    preloadAdjacent()
+    return
   }
+
+  const seq = ++loadSeq
+  // spinner 延迟 180ms 才出现，快速翻页不会一闪而过
+  clearTimeout(loadingTimer)
+  loadingTimer = setTimeout(() => {
+    if (seq === loadSeq) imgLoading.value = true
+  }, 180)
+  try {
+    const blob = await fetchBlob(`/api/coursewares/${currentCw.value.id}/slides/${target}`)
+    if (seq !== loadSeq || !currentCw.value) return
+    const url = URL.createObjectURL(blob)
+    slideCache.set(target, url)
+    showSlide(url, target)
+    preloadAdjacent()
+  } catch (e) {
+    if (seq === loadSeq) ElMessage.error('加载页图失败：' + e.message)
+  } finally {
+    if (seq === loadSeq) {
+      clearTimeout(loadingTimer)
+      imgLoading.value = false
+    }
+  }
+}
+
+// 预取相邻页，点下一页时基本都在缓存里
+function preloadAdjacent() {
+  const cw = currentCw.value
+  if (!cw) return
+  const total = cw.slideCount || 0
+  ;[pageNo.value + 1, pageNo.value - 1].forEach((p) => {
+    if (p < 1 || p > total || slideCache.has(p) || preloading.has(p)) return
+    preloading.add(p)
+    fetchBlob(`/api/coursewares/${cw.id}/slides/${p}`)
+      .then((blob) => {
+        const url = URL.createObjectURL(blob)
+        // 预览已关闭或换了课件，直接释放
+        if (!currentCw.value || currentCw.value.id !== cw.id) {
+          URL.revokeObjectURL(url)
+          return
+        }
+        slideCache.set(p, url)
+      })
+      .catch(() => {})
+      .finally(() => preloading.delete(p))
+  })
 }
 
 watch(pageNo, () => loadSlide())
 
 onMounted(async () => {
+  enteringTimer = setTimeout(() => { entering.value = false }, 1600)
+
   const res = await getCourseList()
   const list = res.data || []
   course.value = list[0] || null
@@ -947,9 +1104,20 @@ onMounted(async () => {
     return
   }
   await loadAll()
+
+  const openId = Number(route.query.open)
+  if (Number.isInteger(openId) && openId > 0) {
+    try {
+      const detail = await getCourseware(openId)
+      if (detail.data) await openViewer(detail.data)
+    } catch (e) {
+      // 课件可能已删除，保留课程列表即可
+    }
+  }
 })
 
 onBeforeUnmount(() => {
+  if (enteringTimer) clearTimeout(enteringTimer)
   if (pollTimer) clearInterval(pollTimer)
   if (searchTimer) clearTimeout(searchTimer)
   revokeSlide()
@@ -961,15 +1129,21 @@ onBeforeUnmount(() => {
 .course-page {
   position: relative;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   background: var(--sto-bg);
   overflow-x: hidden;
 }
 .page-inner {
   position: relative;
   z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 46px 32px 80px;
+  padding: 46px 32px 0;
   box-sizing: border-box;
 }
 .page-header {
@@ -978,6 +1152,31 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
+}
+.page-entering .page-header {
+  animation: enter-drop 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.page-entering .crumbs {
+  animation: enter-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards;
+}
+.page-entering .grid .card {
+  animation: enter-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(0.16s + var(--i, 0) * 0.045s);
+}
+@keyframes enter-drop {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes enter-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-entering .page-header,
+  .page-entering .crumbs,
+  .page-entering .grid .card {
+    animation: none;
+  }
 }
 .page-title {
   margin: 0;
@@ -1146,6 +1345,7 @@ onBeforeUnmount(() => {
 
 .grid-wrap {
   min-height: 320px;
+  padding-bottom: 56px;
 }
 .grid {
   display: grid;
@@ -1283,6 +1483,7 @@ onBeforeUnmount(() => {
   color: var(--sto-text-dark);
   line-height: 1.45;
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -1366,7 +1567,7 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: var(--sto-text-muted);
 }
-/* 上课按钮：白底 + 渐变描边 + 渐变图标胶囊 */
+/* 上课按钮：白底 + 渐变描边 + Q 版教师头像 */
 .start-class-btn {
   display: inline-flex;
   align-items: center;
@@ -1419,34 +1620,38 @@ onBeforeUnmount(() => {
 }
 .slide-wrap {
   position: relative;
-  min-height: 420px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
+  height: 62vh;
+  min-height: 380px;
   border-radius: 16px;
   background: linear-gradient(180deg, #f7f8fc 0%, #eef1f8 100%);
   border: 1px solid rgba(22, 35, 59, 0.05);
+  overflow: hidden;
 }
-.slide-img {
-  max-width: 100%;
-  max-height: 66vh;
+/* 双图层：固定高度 + 绝对定位，切换只改 opacity/transform，不重排不卸载 */
+.slide-layer {
+  position: absolute;
+  inset: 18px;
+  margin: auto;
+  max-width: calc(100% - 36px);
+  max-height: calc(100% - 36px);
   border-radius: 8px;
   box-shadow: 0 14px 36px rgba(22, 35, 59, 0.16);
-}
-/* 翻页：旧图淡出 → 新图淡入；加载时半透明遮罩 + 环形动画 */
-.slide-fade-enter-active,
-.slide-fade-leave-active {
-  transition: opacity 0.34s cubic-bezier(0.4, 0, 0.2, 1),
-              transform 0.34s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.slide-fade-enter-from {
   opacity: 0;
-  transform: translateY(10px) scale(0.985);
+  z-index: 1;
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.slide-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-8px) scale(1.005);
+.slide-layer.enter-next {
+  transform: translateX(30px);
+}
+.slide-layer.enter-prev {
+  transform: translateX(-30px);
+}
+.slide-layer.is-front {
+  z-index: 2;
+}
+.slide-layer.is-visible {
+  opacity: 1;
+  transform: translateX(0);
 }
 .fade-enter-active,
 .fade-leave-active {
@@ -1520,6 +1725,29 @@ onBeforeUnmount(() => {
   font-family: var(--sto-font);
   font-size: 11px;
   line-height: 18px;
+}
+
+/* 页脚 */
+.footer {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding: 22px 0 24px;
+  border-top: 1px solid rgba(43, 74, 122, 0.1);
+}
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--sto-text-faint);
+}
+@media (max-width: 640px) {
+  .footer-inner {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
 }
 </style>
 
