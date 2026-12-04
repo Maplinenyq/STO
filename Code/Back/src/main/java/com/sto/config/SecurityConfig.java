@@ -57,6 +57,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/actuator/health",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        // 首页为公开落地页，游客也能看推荐、搜索课程和封面（仅第一页）
+                        .requestMatchers(HttpMethod.GET, "/api/coursewares/recommend",
+                                "/api/coursewares/search", "/api/coursewares/*/slides/1").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(handler -> handler

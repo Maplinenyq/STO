@@ -76,7 +76,7 @@
                 </div>
                 <button class="menu-item" type="button" @click="goCourseware">
                   <span class="menu-dot"></span>
-                  <span>{{ userStore.isAdmin ? '课件管理' : '我的课件' }}</span>
+                  <span>{{ userStore.isAdmin ? '课件管理' : '我的收藏' }}</span>
                 </button>
                 <button class="menu-item danger" type="button" @click="onLogout">
                   <span class="menu-dot"></span>
@@ -391,7 +391,7 @@ const userRef = ref(null)
 
 const ADMIN_SETTINGS = [
   { key: 'system', label: '系统设置' },
-  { key: 'course', label: '课程管理' },
+  { key: 'course', label: '收藏课程' },
   { key: 'courseware', label: '课件管理' },
   { key: 'stats', label: '学情统计' },
   { key: 'user', label: '用户管理' }

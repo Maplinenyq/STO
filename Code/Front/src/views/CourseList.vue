@@ -4,7 +4,7 @@
 
     <div class="page-inner">
       <header class="page-header">
-        <h1 class="page-title">{{ isAdmin ? '课件管理' : '我的课程' }}</h1>
+        <h1 class="page-title">{{ isAdmin ? '课件管理' : '我的收藏' }}</h1>
 
         <div class="header-actions">
           <div class="search-box">
@@ -15,7 +15,7 @@
             <input
               v-model="keyword"
               type="text"
-              :placeholder="isAdmin ? '搜索课程' : '搜索我的课程'"
+              :placeholder="isAdmin ? '搜索课程' : '搜索我的收藏'"
             />
           </div>
           <button class="ghost-btn" type="button" :disabled="importing" @click="fileInput?.click()">
@@ -52,7 +52,7 @@
       <!-- 路径面包屑 -->
       <nav class="crumbs" v-if="userStore.isLoggedIn">
         <button class="crumb" type="button" @click="goToCrumb(-1)">
-          {{ isAdmin ? '课件管理' : '我的课程' }}
+          {{ isAdmin ? '课件管理' : '我的收藏' }}
         </button>
         <template v-for="(crumb, index) in trail" :key="crumb.id">
           <span class="crumb-sep">/</span>
