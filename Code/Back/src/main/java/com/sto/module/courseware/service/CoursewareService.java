@@ -2,7 +2,9 @@ package com.sto.module.courseware.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.sto.common.api.ErrorCode;
+import com.sto.common.cache.RedisCacheService;
 import com.sto.common.exception.BusinessException;
 import com.sto.module.course.entity.Course;
 import com.sto.module.course.mapper.CourseMapper;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 
@@ -27,7 +30,11 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
 
     private static final Set<String> SUPPORTED_TYPES = Set.of("pptx", "pdf");
     private static final long MAX_FILE_SIZE = 50L * 1024 * 1024;
+    /** 课件详情缓存：预览、详情查询走缓存，任何写操作后失效。 */
+    private static final String DETAIL_KEY = "sto:courseware:detail:";
+    private static final Duration DETAIL_TTL = Duration.ofMinutes(5);
 
+    private final RedisCacheService cache;
     private final CourseMapper courseMapper;
     private final FileStorageService storageService;
     private final CoursewareParseProducer producer;
@@ -77,12 +84,37 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
                 .orderByDesc(Courseware::getId));
     }
 
+    /** 首页推荐：随机抽取已生成页图的课件（LIMIT 参数为内部计算后的整数，无注入风险）。 */
+    public List<Courseware> recommend(int size) {
+        int limit = Math.min(Math.max(size, 1), 50);
+        return list(Wrappers.<Courseware>lambdaQuery()
+                .eq(Courseware::getStatus, "READY")
+                .gt(Courseware::getSlideCount, 0)
+                .last("ORDER BY RAND() LIMIT " + limit));
+    }
+
     public Courseware getRequired(Long id) {
         Courseware courseware = getById(id);
         if (courseware == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "课件不存在");
         }
         return courseware;
+    }
+
+    /** 课件详情（带 Redis 缓存），用于预览/详情查询。 */
+    public Courseware getDetail(Long id) {
+        String key = DETAIL_KEY + id;
+        Courseware cached = cache.get(key, new TypeReference<Courseware>() {});
+        if (cached != null) {
+            return cached;
+        }
+        Courseware courseware = getRequired(id);
+        cache.put(key, courseware, DETAIL_TTL);
+        return courseware;
+    }
+
+    private void evictDetail(Long id) {
+        cache.evict(DETAIL_KEY + id);
     }
 
     /** 重命名课件：扩展名沿用原文件，磁盘文件按 UUID 命名无需改名。 */
@@ -99,6 +131,7 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
         courseware.setFileName(extension == null ? newName : newName + "." + extension);
         updateById(courseware);
         searchService.index(courseware);
+        evictDetail(id);
         return courseware;
     }
 
@@ -107,6 +140,7 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
         Courseware courseware = getRequired(id);
         removeById(id);
         searchService.delete(id);
+        evictDetail(id);
         storageService.delete(courseware.getFilePath());
         slideRenderService.deleteSlides(id);
     }
@@ -120,6 +154,7 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
         updateById(update);
         courseware.setPinned(pinned);
         searchService.index(courseware);
+        evictDetail(id);
         return courseware;
     }
 
@@ -138,7 +173,20 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
                 .set(Courseware::getFolderId, folderId));
         courseware.setFolderId(folderId);
         searchService.index(courseware);
+        evictDetail(id);
         return courseware;
+    }
+
+    /** 记录一次浏览（打开预览弹窗），返回最新浏览次数。 */
+    public int recordView(Long id) {
+        getRequired(id);
+        update(Wrappers.<Courseware>lambdaUpdate()
+                .eq(Courseware::getId, id)
+                .setSql("view_count = view_count + 1"));
+        Courseware updated = getById(id);
+        searchService.index(updated);
+        evictDetail(id);
+        return updated.getViewCount() == null ? 0 : updated.getViewCount();
     }
 
     public void markStatus(Long id, String status, String errorMsg) {
@@ -148,6 +196,7 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
         update.setErrorMsg(errorMsg);
         updateById(update);
         searchService.index(getById(id));
+        evictDetail(id);
     }
 
     public void markReady(Long id, int chunkCount, int slideCount) {
@@ -159,5 +208,6 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
         update.setErrorMsg("");
         updateById(update);
         searchService.index(getById(id));
+        evictDetail(id);
     }
 }

@@ -25,6 +25,8 @@ public class CoursewareSearchDoc {
 
     private Integer slideCount;
 
+    private Integer viewCount;
+
     private Integer pinned;
 
     private String status;

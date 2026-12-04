@@ -35,6 +35,9 @@ public class Courseware {
 
     private Integer slideCount;
 
+    /** 浏览次数：每次打开课件预览弹窗 +1。 */
+    private Integer viewCount;
+
     /** 是否置顶，置顶课件排在文件列表前面。 */
     private Boolean pinned;
 

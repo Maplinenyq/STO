@@ -14,15 +14,18 @@ import com.sto.module.courseware.entity.Courseware;
 import com.sto.module.courseware.entity.CoursewareFolder;
 import com.sto.module.courseware.render.SlideRenderService;
 import com.sto.module.courseware.service.CoursewareFolderService;
+import com.sto.module.courseware.service.CoursewareFavoriteService;
 import com.sto.module.courseware.service.CoursewareImportService;
 import com.sto.module.courseware.service.CoursewareSearchService;
 import com.sto.module.courseware.service.CoursewareService;
+import com.sto.security.LoginUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,13 +52,49 @@ public class CoursewareController {
     private final CoursewareImportService importService;
     private final CoursewareFolderService folderService;
     private final CoursewareSearchService searchService;
+    private final CoursewareFavoriteService favoriteService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public Result<Courseware> upload(@RequestParam Long courseId,
                                      @RequestParam(required = false) Long folderId,
-                                     @RequestPart("file") MultipartFile file) {
-        return Result.ok(coursewareService.upload(courseId, file, folderId));
+                                     @RequestPart("file") MultipartFile file,
+                                     @AuthenticationPrincipal LoginUser loginUser) {
+        Courseware courseware = coursewareService.upload(courseId, file, folderId);
+        // 学生也能上传：上传后自动加入自己的收藏（落到当前个人文件夹），保证「我的课程」里能看到
+        favoriteService.add(loginUser.getUserId(), courseware.getId(), folderId);
+        return Result.ok(courseware);
+    }
+
+    @GetMapping("/recommend")
+    public Result<List<Courseware>> recommend(@RequestParam(defaultValue = "6") int size) {
+        return Result.ok(coursewareService.recommend(size));
+    }
+
+    @GetMapping("/favorites")
+    public Result<List<Courseware>> favorites(@AuthenticationPrincipal LoginUser loginUser,
+                                              @RequestParam(required = false) Long folderId) {
+        return Result.ok(favoriteService.listCourseware(loginUser.getUserId(), folderId));
+    }
+
+    @PostMapping("/{id}/favorite")
+    public Result<Void> favorite(@PathVariable Long id, @AuthenticationPrincipal LoginUser loginUser) {
+        coursewareService.getRequired(id);
+        favoriteService.add(loginUser.getUserId(), id, null);
+        return Result.ok(null);
+    }
+
+    @DeleteMapping("/{id}/favorite")
+    public Result<Void> unfavorite(@PathVariable Long id, @AuthenticationPrincipal LoginUser loginUser) {
+        favoriteService.remove(loginUser.getUserId(), id);
+        return Result.ok(null);
+    }
+
+    @PutMapping("/{id}/favorite/folder")
+    public Result<Void> moveFavorite(@PathVariable Long id,
+                                     @RequestBody CoursewareMoveRequest request,
+                                     @AuthenticationPrincipal LoginUser loginUser) {
+        favoriteService.moveFolder(loginUser.getUserId(), id, request.folderId());
+        return Result.ok(null);
     }
 
     @PostMapping("/import")
@@ -68,34 +107,44 @@ public class CoursewareController {
 
     @GetMapping("/folders")
     public Result<List<CoursewareFolder>> listFolders(@RequestParam Long courseId,
-                                                      @RequestParam(required = false) Long parentId) {
-        return Result.ok(folderService.listByParent(courseId, parentId));
+                                                      @RequestParam(required = false) Long parentId,
+                                                      @AuthenticationPrincipal LoginUser loginUser) {
+        return Result.ok(folderService.listByParent(courseId, parentId, loginUser.getUserId(), isAdmin(loginUser)));
     }
 
     @GetMapping("/folders/all")
-    public Result<List<CoursewareFolder>> listAllFolders(@RequestParam Long courseId) {
-        return Result.ok(folderService.listAll(courseId));
+    public Result<List<CoursewareFolder>> listAllFolders(@RequestParam Long courseId,
+                                                         @AuthenticationPrincipal LoginUser loginUser) {
+        return Result.ok(folderService.listAll(courseId, loginUser.getUserId(), isAdmin(loginUser)));
     }
 
     @PostMapping("/folders")
-    public Result<CoursewareFolder> createFolder(@RequestBody CoursewareFolderRequest request) {
-        return Result.ok(folderService.create(request.courseId(), request.parentId(), request.name()));
+    public Result<CoursewareFolder> createFolder(@RequestBody CoursewareFolderRequest request,
+                                                 @AuthenticationPrincipal LoginUser loginUser) {
+        return Result.ok(folderService.create(request.courseId(), request.parentId(), request.name(),
+                loginUser.getUserId(), isAdmin(loginUser)));
     }
 
     @PutMapping("/folders/{id}")
     public Result<CoursewareFolder> updateFolder(@PathVariable Long id,
-                                                 @RequestBody CoursewareFolderUpdateRequest request) {
-        return Result.ok(folderService.update(id, request.name(), request.pinned()));
+                                                 @RequestBody CoursewareFolderUpdateRequest request,
+                                                 @AuthenticationPrincipal LoginUser loginUser) {
+        return Result.ok(folderService.update(id, request.name(), request.pinned(),
+                loginUser.getUserId(), isAdmin(loginUser)));
     }
 
     @DeleteMapping("/folders/{id}")
-    public Result<Void> deleteFolder(@PathVariable Long id) {
-        folderService.delete(id);
+    public Result<Void> deleteFolder(@PathVariable Long id, @AuthenticationPrincipal LoginUser loginUser) {
+        folderService.delete(id, loginUser.getUserId(), isAdmin(loginUser));
         return Result.ok(null);
     }
 
+    private boolean isAdmin(LoginUser loginUser) {
+        return !"STUDENT".equals(loginUser.getRole());
+    }
+
     @GetMapping("/search")
-    public Result<CoursewareSearchResult> search(@RequestParam Long courseId,
+    public Result<CoursewareSearchResult> search(@RequestParam(required = false) Long courseId,
                                                  @RequestParam(required = false) String q,
                                                  @RequestParam(required = false) Long folderId,
                                                  @RequestParam(defaultValue = "1") long current,
@@ -111,31 +160,41 @@ public class CoursewareController {
 
     @GetMapping("/{id}")
     public Result<Courseware> get(@PathVariable Long id) {
-        return Result.ok(coursewareService.getRequired(id));
+        return Result.ok(coursewareService.getDetail(id));
     }
 
     @PutMapping("/{id}/rename")
+    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public Result<Courseware> rename(@PathVariable Long id,
                                      @RequestBody CoursewareRenameRequest request) {
         return Result.ok(coursewareService.rename(id, request.name()));
     }
 
     @PutMapping("/{id}/pin")
+    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public Result<Courseware> pin(@PathVariable Long id,
                                   @RequestBody CoursewarePinRequest request) {
         return Result.ok(coursewareService.pin(id, Boolean.TRUE.equals(request.pinned())));
     }
 
     @PutMapping("/{id}/move")
+    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public Result<Courseware> move(@PathVariable Long id,
                                    @RequestBody CoursewareMoveRequest request) {
         return Result.ok(coursewareService.move(id, request.folderId()));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public Result<Void> delete(@PathVariable Long id) {
         coursewareService.delete(id);
         return Result.ok(null);
+    }
+
+    /** 打开课件预览弹窗时上报一次浏览，返回最新浏览次数。 */
+    @PostMapping("/{id}/view")
+    public Result<Integer> recordView(@PathVariable Long id) {
+        return Result.ok(coursewareService.recordView(id));
     }
 
     @GetMapping("/{id}/slides/{pageNo}")

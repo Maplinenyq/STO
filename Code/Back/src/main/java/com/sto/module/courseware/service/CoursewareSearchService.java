@@ -70,7 +70,9 @@ public class CoursewareSearchService {
         boolean hasKeyword = !q.isEmpty();
 
         BoolQuery.Builder bool = new BoolQuery.Builder();
-        bool.filter(f -> f.term(t -> t.field("courseId").value(courseId)));
+        if (courseId != null) {
+            bool.filter(f -> f.term(t -> t.field("courseId").value(courseId)));
+        }
         if (folderId != null) {
             bool.filter(f -> f.term(t -> t.field("folderId").value(folderId)));
         }
@@ -117,6 +119,7 @@ public class CoursewareSearchService {
                 courseware.getCourseId(),
                 courseware.getFolderId(),
                 courseware.getSlideCount() == null ? 0 : courseware.getSlideCount(),
+                courseware.getViewCount() == null ? 0 : courseware.getViewCount(),
                 Boolean.TRUE.equals(courseware.getPinned()) ? 1 : 0,
                 courseware.getStatus(),
                 courseware.getCreatedAt() == null ? null : courseware.getCreatedAt().toString());

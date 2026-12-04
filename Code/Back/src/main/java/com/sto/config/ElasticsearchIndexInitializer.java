@@ -77,6 +77,7 @@ public class ElasticsearchIndexInitializer implements ApplicationRunner {
                   "courseId":   { "type": "long" },
                   "folderId":   { "type": "long" },
                   "slideCount": { "type": "integer" },
+                  "viewCount":  { "type": "integer" },
                   "pinned":     { "type": "integer" },
                   "status":     { "type": "keyword" },
                   "createdAt":  { "type": "date", "format": "strict_date_optional_time||epoch_millis" }

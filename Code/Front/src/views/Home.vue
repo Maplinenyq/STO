@@ -159,7 +159,7 @@
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8" />
             <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
           </svg>
-          <span>发现课程</span>
+          <span>推荐课程</span>
           <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true">
             <path :d="showRecommend ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -204,48 +204,81 @@
     </main>
 
     <!-- 课程推荐与页内搜索：提交后替换为课程网格 -->
-    <section id="course-recommendations" class="container recommend" v-show="showRecommend">
-      <div v-if="hasSearched" class="search-results-view" v-loading="searching">
-        <div class="search-result-head">
-          <h2>“{{ submittedKeyword }}” 的搜索结果</h2>
-          <span>共 {{ searchTotal }} 门可收藏课程</span>
-        </div>
-        <div v-if="searchResults.length" class="search-result-grid">
-          <article v-for="c in searchResults" :key="c.id" class="mini-card search-result-card">
-            <div class="mini-cover">
-              <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
-              <span class="page-chip">{{ c.slideCount }} 页</span>
+    <section
+      id="course-recommendations"
+      ref="recommendRef"
+      class="container recommend"
+      :class="{ 'is-revealed': sectionRevealed }"
+      v-show="showRecommend"
+    >
+      <div v-if="hasSearched" class="search-results-view">
+        <!-- 检索中：骨架屏 + 旋转搜索图标，避免长时间空白等待 -->
+        <div v-if="searching" class="search-skeleton" aria-live="polite">
+          <div class="skeleton-head">
+            <svg class="search-spinner" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="22 14" stroke-linecap="round" />
+              <path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span>正在为你检索“{{ submittedKeyword }}”…</span>
+          </div>
+          <div class="skeleton-grid">
+            <div v-for="i in 8" :key="i" class="skeleton-card">
+              <div class="skeleton-cover"></div>
+              <div class="skeleton-line"></div>
             </div>
-            <div class="search-result-footer">
-              <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
-              <button
-                class="favorite-btn"
-                :class="{ done: favoriteIds.has(c.id) }"
-                type="button"
-                :disabled="favoriteIds.has(c.id) || favoritingId === c.id"
-                @click="addFavorite(c)"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M7 4h10v16l-5-3-5 3V4Z" :fill="favoriteIds.has(c.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-                </svg>
-                {{ favoriteIds.has(c.id) ? '已收藏' : (favoritingId === c.id ? '收藏中' : '收藏') }}
-              </button>
-            </div>
-          </article>
+          </div>
         </div>
-        <el-empty v-else-if="!searching" description="没有找到可收藏的相关课程" />
+
+        <template v-else>
+          <div class="search-result-head">
+            <h2 class="section-title">“{{ submittedKeyword }}” 的搜索结果</h2>
+            <span>共 {{ searchTotal }} 门课程</span>
+          </div>
+          <div v-if="searchResults.length" :key="'search-' + searchToken" class="search-result-grid">
+            <article
+              v-for="c in searchResults"
+              :key="c.id"
+              class="mini-card search-result-card"
+              @click="openCourse(c)"
+            >
+              <div class="mini-cover">
+                <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
+                <span class="view-badge" :title="`浏览次数 ${c.viewCount || 0}`">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
+                    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+                  </svg>
+                  {{ c.viewCount || 0 }}
+                </span>
+                <span class="page-chip">{{ c.slideCount }} 页</span>
+              </div>
+              <div class="search-result-footer">
+                <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
+              </div>
+            </article>
+          </div>
+          <el-empty v-else description="没有找到相关课程" />
+        </template>
       </div>
 
       <template v-else>
         <div class="recommend-head">
+          <h2 class="section-title">为您推荐：</h2>
           <button class="refresh" type="button" :disabled="recommendLoading" @click="loadRecommend">换一批</button>
         </div>
 
-        <div v-if="recommendList.length" class="discover-grid" v-loading="recommendLoading">
+        <div v-if="recommendList.length" :key="'rec-' + recommendToken" class="discover-grid" v-loading="recommendLoading">
         <!-- 轮播 -->
         <div class="featured" @mouseenter="stopAuto" @mouseleave="startAuto">
           <button class="featured-cover" type="button" @click="openCourse(featured)">
             <img v-if="covers[featured.id]" :src="covers[featured.id]" :alt="stripExt(featured.fileName)" />
+            <span class="view-badge" :title="`浏览次数 ${featured.viewCount || 0}`">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
+                <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+              </svg>
+              {{ featured.viewCount || 0 }}
+            </span>
             <span class="page-chip">{{ featured.slideCount }} 页</span>
           </button>
           <div class="featured-footer">
@@ -279,16 +312,30 @@
           <article v-for="c in miniList" :key="c.id" class="mini-card" @click="openCourse(c)">
             <div class="mini-cover">
               <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
+              <span class="view-badge" :title="`浏览次数 ${c.viewCount || 0}`">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
+                  <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+                </svg>
+                {{ c.viewCount || 0 }}
+              </span>
               <span class="page-chip">{{ c.slideCount }} 页</span>
             </div>
             <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
           </article>
         </div>
       </div>
-      <div v-if="moreList.length" class="more-cards" v-loading="recommendLoading">
+      <div v-if="moreList.length" :key="'more-' + recommendToken" class="more-cards" v-loading="recommendLoading">
         <article v-for="c in moreList" :key="c.id" class="mini-card" @click="openCourse(c)">
           <div class="mini-cover">
             <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
+            <span class="view-badge" :title="`浏览次数 ${c.viewCount || 0}`">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
+                <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+              </svg>
+              {{ c.viewCount || 0 }}
+            </span>
             <span class="page-chip">{{ c.slideCount }} 页</span>
           </div>
           <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
@@ -305,6 +352,16 @@
         <span>© 2026 STO · 20230144022宁永前 · 毕业设计</span>
       </div>
     </footer>
+
+    <!-- 课件预览弹窗：首页直接弹出，不再跳转课程管理页 -->
+    <CoursewareViewer
+      v-model="homeViewerVisible"
+      :courseware="homeCw"
+      :show-favorite="userStore.isStudent"
+      :favorited="homeCw ? favoriteIds.has(homeCw.id) : false"
+      @view="onHomeViewCount"
+      @toggle-favorite="toggleHomeFavorite"
+    />
   </div>
 </template>
 
@@ -315,9 +372,10 @@ import { ElMessage } from 'element-plus'
 import gsap from 'gsap'
 import logoUrl from '@/assets/logo.png'
 import AmbientBackground from '@/components/AmbientBackground.vue'
+import CoursewareViewer from '@/components/CoursewareViewer.vue'
 import QAvatar from '@/components/QAvatar.vue'
 import { useUserStore } from '@/stores/user'
-import { favoriteCourseware, listFavoriteCoursewares, recommendCoursewares, searchCoursewares } from '@/api'
+import { favoriteCourseware, listFavoriteCoursewares, recommendCoursewares, searchCoursewares, unfavoriteCourseware } from '@/api'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -390,9 +448,13 @@ const searchResults = ref([])
 const searchTotal = ref(0)
 const searching = ref(false)
 const hasSearched = ref(false)
+const searchToken = ref(0)
 const favoriteIds = ref(new Set())
-const favoritingId = ref(null)
 let searchSeq = 0
+
+// 首页课件预览弹窗
+const homeViewerVisible = ref(false)
+const homeCw = ref(null)
 
 async function openCourseSearch() {
   searchOpen.value = true
@@ -450,12 +512,16 @@ async function submitCourseSearch() {
       searchTotal.value = 0
     }
   } finally {
-    if (seq === searchSeq) searching.value = false
+    if (seq === searchSeq) {
+      searching.value = false
+      searchToken.value++
+    }
   }
 }
 
 async function loadFavoriteIds() {
-  if (!userStore.isLoggedIn) return
+  // 管理员页面不需要收藏功能，直接跳过收藏状态查询
+  if (!userStore.isLoggedIn || userStore.isAdmin) return
   try {
     const res = await listFavoriteCoursewares()
     favoriteIds.value = new Set((res.data || []).map((c) => c.id))
@@ -464,29 +530,17 @@ async function loadFavoriteIds() {
   }
 }
 
-async function addFavorite(courseware) {
-  if (!userStore.isLoggedIn) {
-    ElMessage.info('登录后即可收藏课程')
-    router.push('/login')
-    return
-  }
-  if (favoriteIds.value.has(courseware.id)) return
-  favoritingId.value = courseware.id
-  try {
-    await favoriteCourseware(courseware.id)
-    favoriteIds.value = new Set([...favoriteIds.value, courseware.id])
-    ElMessage.success('已收藏，可在我的课程中查看')
-  } catch (e) {
-    // 拦截器已提示
-  } finally {
-    favoritingId.value = null
-  }
-}
-
 // ---------- 课程推荐：随机真实课件 + 轮播 ----------
 const recommendList = ref([])
 const recommendLoading = ref(false)
 const showRecommend = ref(true)
+// 推荐区滚入视口后再播放入场动画，避免首屏下方内容在看不见时就播完
+const recommendRef = ref(null)
+const sectionRevealed = ref(false)
+let revealObserver = null
+let revealTimer = null
+// 每次加载递增，配合 :key 强制重建网格以重新播放入场动画
+const recommendToken = ref(0)
 const covers = ref({})
 const activeIndex = ref(0)
 let autoTimer = null
@@ -523,6 +577,8 @@ async function loadRecommend() {
     // 拦截器已提示
   } finally {
     recommendLoading.value = false
+    // 换 key 让网格重新挂载，触发 CSS 入场动画（刷新与换一批都能生效）
+    recommendToken.value++
   }
 }
 
@@ -562,9 +618,45 @@ function stopAuto() {
   }
 }
 
+// 首页直接打开预览弹窗，不跳转课程管理页
 function openCourse(c) {
   if (!c) return
-  router.push({ path: '/courses', query: { open: c.id } })
+  homeCw.value = c
+  homeViewerVisible.value = true
+}
+
+// 弹窗内收藏 / 取消收藏
+async function toggleHomeFavorite() {
+  const c = homeCw.value
+  if (!c) return
+  if (!userStore.isLoggedIn) {
+    ElMessage.info('登录后即可收藏课程')
+    return
+  }
+  try {
+    if (favoriteIds.value.has(c.id)) {
+      await unfavoriteCourseware(c.id)
+      favoriteIds.value = new Set([...favoriteIds.value].filter((id) => id !== c.id))
+      ElMessage.success('已取消收藏')
+    } else {
+      await favoriteCourseware(c.id)
+      favoriteIds.value = new Set([...favoriteIds.value, c.id])
+      ElMessage.success('已收藏')
+    }
+  } catch (e) {
+    // 拦截器已提示
+  }
+}
+
+// 弹窗上报浏览次数后同步到卡片
+function onHomeViewCount({ id, count }) {
+  recommendList.value.forEach((item) => {
+    if (item.id === id) item.viewCount = count
+  })
+  searchResults.value.forEach((item) => {
+    if (item.id === id) item.viewCount = count
+  })
+  if (homeCw.value && homeCw.value.id === id) homeCw.value.viewCount = count
 }
 
 function onSubmit() {
@@ -597,20 +689,47 @@ onMounted(() => {
       .from('.hero-subtitle', { y: 16, opacity: 0, duration: 0.6 }, '-=0.5')
       .from('.composer', { y: 32, opacity: 0, scale: 0.985, duration: 0.75 }, '-=0.45')
       .from('.support-pills .pill', { y: 14, opacity: 0, duration: 0.5, stagger: 0.06 }, '-=0.4')
-      .from('.recommend-head', { y: 14, opacity: 0, duration: 0.5 }, '-=0.3')
-      .from('.recommend .discover-grid, .recommend .el-empty', { y: 24, opacity: 0, duration: 0.6 }, '-=0.2')
       .from('.footer-inner', { opacity: 0, duration: 0.5 }, '-=0.25')
   }, homeRef.value)
 })
 
+// 推荐区进入视口后再触发入场动画：首屏看不到下方卡片时先不播放
+function setupReveal() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    || !recommendRef.value
+    || typeof IntersectionObserver === 'undefined') {
+    sectionRevealed.value = true
+    return
+  }
+  // 首屏其余内容的入场约 2s 结束，推荐区排在其后作为最后一块入场
+  const INTRO_DURATION = 2000
+  const startedAt = performance.now()
+  revealObserver = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return
+    revealObserver?.disconnect()
+    revealObserver = null
+    const wait = Math.max(0, INTRO_DURATION - (performance.now() - startedAt))
+    revealTimer = setTimeout(() => {
+      sectionRevealed.value = true
+      revealTimer = null
+    }, wait)
+  }, { threshold: 0.25 })
+  revealObserver.observe(recommendRef.value)
+}
+
 onMounted(() => {
   document.addEventListener('click', onDocumentClick)
+  setupReveal()
   loadRecommend()
   loadFavoriteIds()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick)
+  revealObserver?.disconnect()
+  revealObserver = null
+  if (revealTimer) clearTimeout(revealTimer)
+  revealTimer = null
   stopAuto()
   Object.values(covers.value).forEach((url) => URL.revokeObjectURL(url))
   introCtx?.revert()
@@ -1173,8 +1292,18 @@ onBeforeUnmount(() => {
 .recommend-head {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   margin-bottom: 28px;
+}
+
+/* 区块标题：与搜索标题共用同一套优雅字体 */
+.section-title {
+  margin: 0;
+  font-family: var(--sto-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--sto-text-secondary);
 }
 .discover-toggle .chevron {
   margin-left: 4px;
@@ -1293,6 +1422,27 @@ onBeforeUnmount(() => {
 }
 .featured-cover:hover img {
   transform: scale(1.03);
+}
+/* 卡片左上角浏览次数 */
+.view-badge {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: var(--sto-radius-pill);
+  background: rgba(22, 35, 59, 0.5);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.4;
+  backdrop-filter: blur(4px);
+}
+.view-badge svg {
+  width: 11px;
+  height: 11px;
 }
 .page-chip {
   display: none;
@@ -1425,24 +1575,151 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
+/* 推荐 / 搜索结果入场：未进入视口前完全不可见，进入后卡片按从左到右的顺序依次向上浮现 */
+.recommend:not(.is-revealed) .recommend-head,
+.recommend:not(.is-revealed) .discover-grid,
+.recommend:not(.is-revealed) .more-cards,
+.recommend:not(.is-revealed) .search-result-head,
+.recommend:not(.is-revealed) .search-result-grid {
+  opacity: 0;
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.recommend.is-revealed .recommend-head,
+.recommend.is-revealed .search-result-head {
+  animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.recommend.is-revealed .discover-grid .featured,
+.recommend.is-revealed .discover-grid .mini-card,
+.recommend.is-revealed .more-cards .mini-card,
+.recommend.is-revealed .search-result-grid .mini-card {
+  animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.discover-grid .mini-card:nth-child(1),
+.more-cards .mini-card:nth-child(1),
+.search-result-grid .mini-card:nth-child(1) {
+  animation-delay: 0.12s;
+}
+.discover-grid .mini-card:nth-child(2),
+.more-cards .mini-card:nth-child(2),
+.search-result-grid .mini-card:nth-child(2) {
+  animation-delay: 0.19s;
+}
+.discover-grid .mini-card:nth-child(3),
+.more-cards .mini-card:nth-child(3),
+.search-result-grid .mini-card:nth-child(3) {
+  animation-delay: 0.26s;
+}
+.discover-grid .mini-card:nth-child(4),
+.more-cards .mini-card:nth-child(4),
+.search-result-grid .mini-card:nth-child(4) {
+  animation-delay: 0.33s;
+}
+.search-result-grid .mini-card:nth-child(5) {
+  animation-delay: 0.4s;
+}
+.search-result-grid .mini-card:nth-child(6) {
+  animation-delay: 0.47s;
+}
+.search-result-grid .mini-card:nth-child(7) {
+  animation-delay: 0.54s;
+}
+.search-result-grid .mini-card:nth-child(8) {
+  animation-delay: 0.61s;
+}
+
 /* 搜索后的课程网格，与「我的课程」卡片布局一致 */
 .search-results-view {
   position: relative;
   min-height: 180px;
 }
+
+/* 检索中的骨架屏：让长耗时搜索有明确的等待反馈 */
+.search-skeleton {
+  position: relative;
+}
+.skeleton-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-family: var(--sto-font);
+  font-size: 13px;
+  color: var(--sto-text-muted);
+}
+.search-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--sto-primary);
+  animation: skeleton-spin 0.9s linear infinite;
+}
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 30px 24px;
+}
+.skeleton-card {
+  min-width: 0;
+}
+.skeleton-cover {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.42) 28%,
+    rgba(255, 255, 255, 0.92) 46%,
+    rgba(255, 255, 255, 0.42) 64%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-line {
+  width: 68%;
+  height: 12px;
+  margin-top: 12px;
+  border-radius: var(--sto-radius-pill);
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.42) 28%,
+    rgba(255, 255, 255, 0.92) 46%,
+    rgba(255, 255, 255, 0.42) 64%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-card:nth-child(2n) .skeleton-cover,
+.skeleton-card:nth-child(2n) .skeleton-line {
+  animation-delay: 0.16s;
+}
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -50% 0;
+  }
+}
+@keyframes skeleton-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .search-result-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 24px;
-}
-.search-result-head h2 {
-  margin: 0;
-  font-family: var(--sto-font);
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--sto-text-dark);
 }
 .search-result-head span {
   flex-shrink: 0;
@@ -1455,7 +1732,7 @@ onBeforeUnmount(() => {
   gap: 30px 24px;
 }
 .search-result-card {
-  cursor: default;
+  cursor: pointer;
 }
 .search-result-footer {
   display: flex;
@@ -1465,36 +1742,6 @@ onBeforeUnmount(() => {
 .search-result-footer .mini-title {
   flex: 1;
   min-width: 0;
-}
-.favorite-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  gap: 4px;
-  margin-top: 10px;
-  padding: 4px 8px;
-  border: 1px solid rgba(109, 74, 255, 0.16);
-  border-radius: var(--sto-radius-pill);
-  background: rgba(255, 255, 255, 0.65);
-  color: var(--sto-primary);
-  font-family: var(--sto-font);
-  font-size: 11px;
-  cursor: pointer;
-}
-.favorite-btn svg {
-  width: 12px;
-  height: 12px;
-}
-.favorite-btn:hover:not(:disabled) {
-  background: var(--sto-primary-soft);
-}
-.favorite-btn.done {
-  background: var(--sto-primary-soft);
-  cursor: default;
-}
-.favorite-btn:disabled {
-  opacity: 0.75;
 }
 
 /* 页脚 */
@@ -1524,7 +1771,8 @@ onBeforeUnmount(() => {
   }
   .mini-cards,
   .more-cards,
-  .search-result-grid {
+  .search-result-grid,
+  .skeleton-grid {
     grid-template-columns: 1fr 1fr;
   }
   .support-pills {
@@ -1542,6 +1790,17 @@ onBeforeUnmount(() => {
     transition: none !important;
     transform: none !important;
     opacity: 1 !important;
+  }
+  .search-spinner,
+  .skeleton-cover,
+  .skeleton-line,
+  .recommend-head,
+  .search-result-head,
+  .discover-grid .featured,
+  .discover-grid .mini-card,
+  .more-cards .mini-card,
+  .search-result-grid .mini-card {
+    animation: none !important;
   }
 }
 </style>

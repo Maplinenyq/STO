@@ -23,6 +23,9 @@ public class CoursewareFolder {
 
     private Long parentId;
 
+    /** 所有者：NULL 表示教师/管理员共享文件夹，否则为学生个人文件夹。 */
+    private Long userId;
+
     private String name;
 
     /** 是否置顶，置顶文件夹排在列表前面。 */

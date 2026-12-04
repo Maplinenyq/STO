@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS courseware_folder (
     id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
     course_id   BIGINT       NOT NULL COMMENT '所属课程',
     parent_id   BIGINT       DEFAULT NULL COMMENT '父文件夹，NULL 为根目录',
+    user_id     BIGINT       DEFAULT NULL COMMENT '所有者，NULL 为教师/管理员共享，否则为学生个人文件夹',
     name        VARCHAR(128) NOT NULL COMMENT '文件夹名称',
     pinned      TINYINT      NOT NULL DEFAULT 0 COMMENT '1 置顶',
     created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -52,6 +53,7 @@ CREATE TABLE IF NOT EXISTS courseware (
     status      VARCHAR(20)   NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PARSING/READY/FAILED',
     chunk_count INT           NOT NULL DEFAULT 0 COMMENT '切片数量',
     slide_count INT           NOT NULL DEFAULT 0 COMMENT '幻灯片页图数量',
+    view_count  INT           NOT NULL DEFAULT 0 COMMENT '浏览次数（打开预览弹窗次数）',
     pinned      TINYINT       NOT NULL DEFAULT 0 COMMENT '1 置顶',
     error_msg   VARCHAR(1024) DEFAULT NULL COMMENT '失败原因',
     created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -60,3 +62,14 @@ CREATE TABLE IF NOT EXISTS courseware (
     KEY idx_course_status (course_id, status),
     KEY idx_folder (folder_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '课件表';
+
+CREATE TABLE IF NOT EXISTS courseware_favorite (
+    id            BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    user_id       BIGINT   NOT NULL COMMENT '用户 ID',
+    courseware_id BIGINT   NOT NULL COMMENT '课件 ID',
+    folder_id     BIGINT   DEFAULT NULL COMMENT '个人文件夹 ID，NULL 为未分类',
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_courseware (user_id, courseware_id),
+    KEY idx_courseware (courseware_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '课件收藏表';

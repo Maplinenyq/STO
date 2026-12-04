@@ -12,6 +12,8 @@ import com.sto.module.courseware.mq.CoursewareParseMessage;
 import com.sto.module.courseware.mq.CoursewareParseProducer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -23,6 +25,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
@@ -42,6 +45,9 @@ public class CoursewareImportService {
     private final FileStorageService storageService;
     private final CoursewareParseProducer producer;
     private final CoursewareSearchService searchService;
+    private final RedissonClient redissonClient;
+
+    private static final String IMPORT_LOCK_KEY = "sto:courseware:import:lock";
 
     @Value("${sto.courseware.import-dir:./Class}")
     private String importDir;
@@ -65,6 +71,26 @@ public class CoursewareImportService {
      * 幂等：同课程下「文件名 + 文件大小」相同则跳过。
      */
     public CoursewareImportResult importFromDirectory(Long courseId, Long folderId) {
+        // 分布式锁：避免启动自动导入与手动导入、或多次点击并发重复导入同一批文件
+        RLock lock = redissonClient.getLock(IMPORT_LOCK_KEY);
+        boolean locked = false;
+        try {
+            locked = lock.tryLock(0, 120, TimeUnit.SECONDS);
+            if (!locked) {
+                return new CoursewareImportResult(0, 0, List.of("已有导入任务正在进行，请稍后再试"));
+            }
+            return doImportFromDirectory(courseId, folderId);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return new CoursewareImportResult(0, 0, List.of("导入被中断，请重试"));
+        } finally {
+            if (locked && lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
+    }
+
+    private CoursewareImportResult doImportFromDirectory(Long courseId, Long folderId) {
         Long targetCourseId = courseId != null ? courseId : defaultCourseId;
         Course course = courseMapper.selectById(targetCourseId);
         if (course == null) {

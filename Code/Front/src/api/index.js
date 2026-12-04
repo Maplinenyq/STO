@@ -21,6 +21,8 @@ export const importCoursewares = (courseId, folderId) =>
 export const listCoursewares = (courseId, folderId) =>
   request.get('/coursewares', { params: { courseId, ...(folderId ? { folderId } : {}) } })
 export const getCourseware = (id) => request.get(`/coursewares/${id}`)
+// 打开预览弹窗时上报一次浏览，返回最新浏览次数
+export const recordCoursewareView = (id) => request.post(`/coursewares/${id}/view`)
 export const listFavoriteCoursewares = (folderId) =>
   request.get('/coursewares/favorites', { params: folderId ? { folderId } : {} })
 export const favoriteCourseware = (id) => request.post(`/coursewares/${id}/favorite`)
