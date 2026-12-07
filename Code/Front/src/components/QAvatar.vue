@@ -1,6 +1,6 @@
 <template>
   <span class="q-avatar" :style="{ width: size + 'px', height: size + 'px' }">
-    <svg viewBox="0 0 64 64" role="img" :aria-label="isTeacher ? '教师头像' : '学生头像'">
+    <svg viewBox="0 0 64 64" role="img" :aria-label="isTeacher ? $t('common.teacherAvatar') : $t('common.studentAvatar')">
       <!-- 底色 -->
       <circle cx="32" cy="32" r="32" fill="#ede7ff" />
 

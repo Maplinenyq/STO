@@ -5,9 +5,9 @@
     <div class="page-inner">
       <header class="page-header">
         <div class="title-wrap">
-          <h1 class="page-title">{{ isAdmin ? '教师管理' : '选择教师' }}</h1>
+          <h1 class="page-title">{{ isAdmin ? $t('teacher.adminTitle') : $t('teacher.studentTitle') }}</h1>
           <p class="page-sub">
-            {{ isAdmin ? '维护数字教师形象与介绍，学生只能从已启用的教师中选择' : '选择一位喜欢的教师，进入课堂后将由 TA 为你讲解课件' }}
+            {{ isAdmin ? $t('teacher.adminSub') : $t('teacher.studentSub') }}
           </p>
         </div>
 
@@ -17,19 +17,19 @@
               <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
               <path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
-            <input v-model="keyword" type="text" placeholder="搜索教师 / 标签" />
+            <input v-model="keyword" type="text" :placeholder="$t('teacher.searchPlaceholder')" />
           </div>
           <button v-if="isAdmin" class="ghost-btn" type="button" @click="openCreate">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
-            新建教师
+            {{ $t('teacher.newTeacher') }}
           </button>
           <button class="ghost-btn back-home-btn" type="button" @click="goHome">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M19 12H6m0 0 5-5m-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            返回首页
+            {{ $t('common.backHome') }}
           </button>
         </div>
       </header>
@@ -55,25 +55,25 @@
                 class="card-live2d"
               />
               <img v-else-if="teacher.avatarUrl" :src="teacher.avatarUrl" :alt="teacher.name" class="avatar" />
-              <div v-else class="avatar avatar-fallback">{{ (teacher.name || '师').slice(0, 1) }}</div>
+              <div v-else class="avatar avatar-fallback">{{ (teacher.name || $t('teacher.avatarFallback')).slice(0, 1) }}</div>
               <span class="model-badge" :class="teacher.modelType">
-                {{ teacher.modelType === 'live2d' ? 'Live2D' : '立绘' }}
+                {{ teacher.modelType === 'live2d' ? 'Live2D' : $t('teacher.modelBadgeImage') }}
               </span>
-              <span v-if="!teacher.enabled" class="off-badge">已停用</span>
+              <span v-if="!teacher.enabled" class="off-badge">{{ $t('teacher.disabled') }}</span>
             </div>
 
             <div class="card-meta">
               <div class="name-row">
                 <h3 class="card-title">{{ teacher.name }}</h3>
               </div>
-              <p class="greeting">{{ teacher.greeting || '这位老师还没有填写开场白。' }}</p>
+              <p class="greeting">{{ teacher.greeting || $t('teacher.greetingFallback') }}</p>
               <div v-if="parseTags(teacher.tags).length" class="tag-row">
                 <span v-for="tag in parseTags(teacher.tags)" :key="tag" class="tag">{{ tag }}</span>
               </div>
 
               <div class="card-actions">
-                <button v-if="isAdmin" class="mini-btn" type="button" @click="openEdit(teacher)">编辑</button>
-                <button v-if="teacher.id === selectedId" class="mini-btn selected" type="button" disabled>已选择</button>
+                <button v-if="isAdmin" class="mini-btn" type="button" @click="openEdit(teacher)">{{ $t('teacher.edit') }}</button>
+                <button v-if="teacher.id === selectedId" class="mini-btn selected" type="button" disabled>{{ $t('teacher.selected') }}</button>
                 <button
                   v-else
                   class="mini-btn primary"
@@ -81,7 +81,7 @@
                   :disabled="!teacher.enabled || choosing"
                   @click="choose(teacher)"
                 >
-                  {{ choosing ? '选择中…' : '选择 TA' }}
+                  {{ choosing ? $t('teacher.choosing') : $t('teacher.choose') }}
                 </button>
               </div>
             </div>
@@ -90,14 +90,14 @@
 
         <el-empty
           v-else-if="!loading"
-          :description="keyword ? '没有匹配的教师' : (isAdmin ? '还没有教师，点右上角新建教师' : '暂时没有可选择的教师')"
+          :description="keyword ? $t('teacher.emptySearch') : (isAdmin ? $t('teacher.emptyAdmin') : $t('teacher.emptyStudent'))"
         />
       </div>
 
       <footer class="footer">
         <div class="footer-inner">
-          <span>STO · AI 数字虚拟教师在线教学平台</span>
-          <span>© 2026 STO · 20230144022宁永前 · 毕业设计</span>
+          <span>{{ $t('home.footerPlatform') }}</span>
+          <span>{{ $t('home.footerCredit') }}</span>
         </div>
       </footer>
     </div>
@@ -105,45 +105,45 @@
     <!-- 新建 / 编辑教师 -->
     <BaseDialog
       v-model="editorVisible"
-      :title="editingId ? '编辑教师' : '新建教师'"
-      description="每位教师对应一个 Live2D 模型，课堂上会加载该模型作为数字教师形象。"
+      :title="editingId ? $t('teacher.editTitle') : $t('teacher.createTitle')"
+      :description="$t('teacher.editorDesc')"
       width="560px"
     >
       <div class="form">
         <label class="form-item">
-          <span class="form-label">教师名称</span>
-          <el-input v-model="form.name" maxlength="64" placeholder="例如：林汐" />
+          <span class="form-label">{{ $t('teacher.name') }}</span>
+          <el-input v-model="form.name" maxlength="64" :placeholder="$t('teacher.namePlaceholder')" />
         </label>
 
         <div class="form-row">
           <label class="form-item">
-            <span class="form-label">Live2D 模型路径</span>
+            <span class="form-label">{{ $t('teacher.modelPath') }}</span>
             <el-input v-model="form.live2dModel" placeholder="/live2d/shizuku/shizuku.model.json" />
           </label>
           <label class="form-item form-item--narrow">
-            <span class="form-label">排序</span>
+            <span class="form-label">{{ $t('teacher.sortOrder') }}</span>
             <el-input-number v-model="form.sortOrder" :min="0" :max="999" controls-position="right" />
           </label>
         </div>
 
         <label class="form-item">
-          <span class="form-label">标签（英文或中文逗号分隔）</span>
-          <el-input v-model="form.tags" maxlength="255" placeholder="耐心细致,思路严谨,举一反三" />
+          <span class="form-label">{{ $t('teacher.tagsLabel') }}</span>
+          <el-input v-model="form.tags" maxlength="255" :placeholder="$t('teacher.tagsPlaceholder')" />
         </label>
 
         <label class="form-item">
-          <span class="form-label">开场白</span>
+          <span class="form-label">{{ $t('teacher.greeting') }}</span>
           <el-input
             v-model="form.greeting"
             type="textarea"
             :rows="2"
             maxlength="512"
-            placeholder="进入课堂时老师说的第一句话"
+            :placeholder="$t('teacher.greetingPlaceholder')"
           />
         </label>
 
         <label class="switch-row">
-          <span class="form-label">启用该教师</span>
+          <span class="form-label">{{ $t('teacher.enabled') }}</span>
           <el-switch v-model="form.enabled" />
         </label>
       </div>
@@ -156,12 +156,12 @@
             type="button"
             @click="confirmDeleteEditing"
           >
-            删除教师
+            {{ $t('teacher.deleteTeacher') }}
           </button>
           <div class="dialog-footer-actions">
-            <button class="dialog-btn" type="button" @click="editorVisible = false">取消</button>
+            <button class="dialog-btn" type="button" @click="editorVisible = false">{{ $t('common.cancel') }}</button>
             <button class="dialog-btn dialog-btn--primary" type="button" :disabled="saving" @click="submit">
-              {{ saving ? '保存中…' : '保存' }}
+              {{ saving ? $t('teacher.saving') : $t('teacher.save') }}
             </button>
           </div>
         </div>
@@ -169,11 +169,11 @@
     </BaseDialog>
 
     <!-- 删除确认 -->
-    <BaseDialog v-model="deleteVisible" title="删除教师" :description="deleteDescription" width="440px">
+    <BaseDialog v-model="deleteVisible" :title="$t('teacher.deleteTeacher')" :description="deleteDescription" width="440px">
       <template #footer>
-        <button class="dialog-btn" type="button" @click="deleteVisible = false">取消</button>
+        <button class="dialog-btn" type="button" @click="deleteVisible = false">{{ $t('common.cancel') }}</button>
         <button class="dialog-btn dialog-btn--danger" type="button" :disabled="deleting" @click="submitDelete">
-          {{ deleting ? '删除中…' : '删除' }}
+          {{ deleting ? $t('teacher.deleting') : $t('teacher.delete') }}
         </button>
       </template>
     </BaseDialog>
@@ -183,6 +183,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import BaseDialog from '@/components/BaseDialog.vue'
@@ -198,6 +199,7 @@ import {
 import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
+const { t } = useI18n()
 const userStore = useUserStore()
 const isAdmin = computed(() => userStore.isAdmin)
 
@@ -239,7 +241,7 @@ const deleteTarget = ref(null)
 const deleting = ref(false)
 const deleteDescription = computed(() =>
   deleteTarget.value
-    ? `确定删除教师「${deleteTarget.value.name}」吗？已选择该教师的学生会被清除选择，无法恢复。`
+    ? t('teacher.deleteConfirm', { name: deleteTarget.value.name })
     : ''
 )
 
@@ -306,11 +308,11 @@ function openEdit(teacher) {
 
 async function submit() {
   if (!form.name.trim()) {
-    ElMessage.warning('请输入教师名称')
+    ElMessage.warning(t('teacher.msgEnterName'))
     return
   }
   if (!form.live2dModel.trim()) {
-    ElMessage.warning('请输入 Live2D 模型路径')
+    ElMessage.warning(t('teacher.msgEnterModel'))
     return
   }
   const payload = {
@@ -327,10 +329,10 @@ async function submit() {
   try {
     if (editingId.value) {
       await updateTeacher(editingId.value, payload)
-      ElMessage.success('教师已更新')
+      ElMessage.success(t('teacher.msgUpdated'))
     } else {
       await createTeacher(payload)
-      ElMessage.success('教师已创建')
+      ElMessage.success(t('teacher.msgCreated'))
     }
     editorVisible.value = false
     await load()
@@ -343,7 +345,7 @@ async function submit() {
 
 function confirmDeleteEditing() {
   if (!editingId.value) return
-  deleteTarget.value = { id: editingId.value, name: form.name || '该教师' }
+  deleteTarget.value = { id: editingId.value, name: form.name || t('teacher.thisTeacher') }
   deleteVisible.value = true
 }
 
@@ -354,7 +356,7 @@ async function submitDelete() {
     await deleteTeacher(deleteTarget.value.id)
     deleteVisible.value = false
     editorVisible.value = false
-    ElMessage.success('教师已删除')
+    ElMessage.success(t('teacher.msgDeleted'))
     await load()
   } catch (e) {
     // 拦截器已提示
@@ -369,7 +371,7 @@ async function choose(teacher) {
   try {
     await setTeacherPreference(teacher.id)
     selectedId.value = teacher.id
-    ElMessage.success(`已选择 ${teacher.name} 老师，进入课堂即可体验`)
+    ElMessage.success(t('teacher.msgChosen', { name: teacher.name }))
   } catch (e) {
     // 拦截器已提示
   } finally {
@@ -833,5 +835,116 @@ onBeforeUnmount(() => {
     gap: 6px;
     text-align: center;
   }
+}
+
+/* ===== 深色主题适配 ===== */
+html[data-theme='dark'] .ghost-btn {
+  background: rgba(124, 92, 255, 0.16);
+  border-color: rgba(124, 92, 255, 0.34);
+  color: #e3ddff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme='dark'] .ghost-btn:hover:not(:disabled) {
+  background: rgba(124, 92, 255, 0.26);
+  border-color: rgba(124, 92, 255, 0.55);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .search-box {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(124, 92, 255, 0.28);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme='dark'] .search-box:hover,
+html[data-theme='dark'] .search-box:focus-within {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(124, 92, 255, 0.55);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .search-box input::placeholder {
+  color: var(--sto-text-faint);
+}
+
+html[data-theme='dark'] .teacher-card {
+  background: linear-gradient(180deg, #241f45 0%, #1b2340 40%, #16213a 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme='dark'] .teacher-card:hover {
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] .teacher-card.is-selected {
+  border-color: rgba(124, 92, 255, 0.6);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] .avatar-wrap::after {
+  background: linear-gradient(180deg, rgba(22, 33, 58, 0), rgba(22, 33, 58, 0.96));
+}
+
+html[data-theme='dark'] .avatar-fallback {
+  background: radial-gradient(circle at 30% 22%, #3a2f68, #2b2450 62%, #201a3d 100%);
+  color: #c9bcff;
+}
+
+html[data-theme='dark'] .tag {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark'] .mini-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--sto-text-dark);
+}
+
+html[data-theme='dark'] .mini-btn:hover:not(:disabled) {
+  border-color: rgba(124, 92, 255, 0.5);
+  color: var(--sto-primary-light);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .mini-btn.primary {
+  background: linear-gradient(135deg, #8a6bff, #6d4aff);
+  color: #fff;
+  border: none;
+}
+
+html[data-theme='dark'] .mini-btn.selected {
+  background: rgba(124, 92, 255, 0.18);
+  border-color: rgba(124, 92, 255, 0.5);
+  color: var(--sto-primary-light);
+}
+
+html[data-theme='dark'] .mini-btn.danger {
+  background: rgba(214, 69, 69, 0.12);
+  border-color: rgba(214, 69, 69, 0.4);
+  color: #ff8b99;
+}
+
+html[data-theme='dark'] .mini-btn.danger:hover:not(:disabled) {
+  background: rgba(214, 69, 69, 0.2);
+  border-color: rgba(214, 69, 69, 0.6);
+  color: #ffb3bd;
+}
+
+html[data-theme='dark'] .form :deep(.el-input__wrapper),
+html[data-theme='dark'] .form :deep(.el-textarea__inner) {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+}
+
+html[data-theme='dark'] .form :deep(.el-input__wrapper.is-focus),
+html[data-theme='dark'] .form :deep(.el-textarea__inner:focus) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme='dark'] .footer {
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 </style>

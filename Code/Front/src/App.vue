@@ -1,13 +1,31 @@
 <template>
-  <router-view v-slot="{ Component }">
-    <transition name="page" mode="out-in">
-      <component :is="Component" />
-    </transition>
-  </router-view>
+  <el-config-provider :locale="elLocale">
+    <router-view v-slot="{ Component }">
+      <transition name="page" mode="out-in">
+        <component :is="Component" />
+      </transition>
+    </router-view>
+  </el-config-provider>
 </template>
 
 <script setup>
-// STO 前端根组件：路由出口统一在此渲染，页面级布局由各 view 自行组织。
+import { computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import en from 'element-plus/es/locale/lang/en'
+
+// 跟随应用语言切换 Element Plus 组件内部文案
+const { locale, t } = useI18n()
+const route = useRoute()
+const elLocale = computed(() => (locale.value === 'en-US' ? en : zhCn))
+
+// 语言切换后同步刷新页面标题
+watch(locale, () => {
+  document.title = route.meta.titleKey
+    ? t(route.meta.titleKey)
+    : t('routeTitle.home')
+})
 </script>
 
 <style>

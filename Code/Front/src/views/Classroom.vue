@@ -5,27 +5,27 @@
     <!-- ===== 顶栏 ===== -->
     <header class="topbar">
       <div class="tb-left">
-        <button class="icon-btn" type="button" title="返回" @click="leave">
+        <button class="icon-btn" type="button" :title="$t('classroom.back')" @click="leave">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
         <div class="tb-meta">
           <h1 class="tb-title">{{ title }}</h1>
-          <p class="tb-sub">AI 数字课堂 · 第 {{ pageNo }} / {{ total || '–' }} 页</p>
+          <p class="tb-sub">{{ $t('classroom.pageIndicator', { page: pageNo, total: total || '–' }) }}</p>
         </div>
       </div>
 
       <div class="tb-right">
-        <span class="live-pill"><i class="live-dot"></i>AI 教师在线</span>
+        <span class="live-pill"><i class="live-dot"></i>{{ $t('classroom.online') }}</span>
         <span class="tb-chip">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 5h7v14H4zM13 5h7v14h-7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
           </svg>
-          课件同步
+          {{ $t('classroom.slideSync') }}
         </span>
         <!-- 编辑 / 上课 模式切换 -->
-        <div class="mode-switch" role="tablist" aria-label="课堂模式">
+        <div class="mode-switch" role="tablist" :aria-label="$t('classroom.modeAria')">
           <button
             type="button"
             role="tab"
@@ -33,7 +33,7 @@
             :class="{ on: mode === 'edit' }"
             @click="mode = 'edit'"
           >
-            编辑模式
+            {{ $t('classroom.editMode') }}
           </button>
           <button
             type="button"
@@ -42,10 +42,10 @@
             :class="{ on: mode === 'class' }"
             @click="mode = 'class'"
           >
-            上课模式
+            {{ $t('classroom.classMode') }}
           </button>
         </div>
-        <button class="ghost-btn" type="button" @click="leave">退出课堂</button>
+        <button class="ghost-btn" type="button" @click="leave">{{ $t('classroom.exitClass') }}</button>
       </div>
     </header>
 
@@ -60,8 +60,8 @@
             <span class="orb-ring"></span>
           </div>
           <div class="chat-ident">
-            <strong>{{ teacherName }} · AI 数字教师</strong>
-            <span>{{ speaking ? '正在讲解…' : '随时提问，我会结合当前页作答' }}</span>
+            <strong>{{ $t('classroom.aiTeacher', { name: teacherName }) }}</strong>
+            <span>{{ speaking ? $t('classroom.speaking') : $t('classroom.askHint') }}</span>
           </div>
         </header>
 
@@ -75,7 +75,7 @@
               <div class="ai-block">
                 <div class="ai-meta">
                   <span class="ai-dot"></span>
-                  已思考 · 参考第 {{ m.page || pageNo }} 页
+                  {{ $t('classroom.thought', { page: m.page || pageNo }) }}
                 </div>
                 <div class="ai-card">
                   <p class="ai-text">
@@ -100,7 +100,7 @@
           <div v-if="thinking" class="msg assistant">
             <div class="think-row">
               <span class="think-dot"></span>
-              <span class="think-text">正在结合课件思考</span>
+              <span class="think-text">{{ $t('classroom.thinking') }}</span>
               <span class="think-dots"><i></i><i></i><i></i></span>
             </div>
           </div>
@@ -110,22 +110,22 @@
           <textarea
             v-model="draft"
             rows="1"
-            placeholder="继续提问，回车发送…"
+            :placeholder="$t('classroom.composerPlaceholder')"
             @keydown.enter.exact.prevent="send()"
           ></textarea>
           <div class="composer-bar">
             <div class="composer-tools">
-              <button class="tool-btn" type="button" title="上一页" @click="prevPage">
+              <button class="tool-btn" type="button" :title="$t('pager.prev')" @click="prevPage">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </button>
-              <button class="tool-btn" type="button" title="下一页" @click="nextPage">
+              <button class="tool-btn" type="button" :title="$t('pager.next')" @click="nextPage">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M10 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </button>
-              <span class="tool-hint">可让我翻页、解释代码或出题</span>
+              <span class="tool-hint">{{ $t('classroom.toolHint') }}</span>
             </div>
             <button class="send-btn" type="button" :disabled="!draft.trim() || thinking" @click="send()">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -143,7 +143,7 @@
 
         <header class="ts-head">
           <strong class="ts-teacher-name">{{ teacherName }}</strong>
-          <span class="live-pill"><i class="live-dot"></i>{{ speaking ? '正在讲解' : '在线' }}</span>
+          <span class="live-pill"><i class="live-dot"></i>{{ speaking ? $t('classroom.speakingStatus') : $t('classroom.onlineStatus') }}</span>
         </header>
 
         <div class="ts-figure" :class="{ speaking }">
@@ -165,11 +165,11 @@
         </div>
 
         <div class="ts-tags">
-          <span>语音讲解</span>
-          <span>随堂答疑</span>
-          <span>智能出题</span>
+          <span>{{ $t('classroom.tagVoice') }}</span>
+          <span>{{ $t('classroom.tagQA') }}</span>
+          <span>{{ $t('classroom.tagQuiz') }}</span>
         </div>
-        <p class="ts-credit">{{ isLive2D ? 'Live2D 数字人形象' : 'AI 生成教师形象' }}</p>
+        <p class="ts-credit">{{ isLive2D ? $t('classroom.creditLive2d') : $t('classroom.creditAi') }}</p>
       </section>
 
       <!-- 右：课件 + 讲稿/课堂互动 -->
@@ -178,21 +178,21 @@
           <div class="slide-stage" :class="{ loading: imgLoading }">
             <Transition name="slide-fade" mode="out-in">
               <div v-if="currentUrl" :key="pageNo" class="slide-frame">
-                <img class="slide-img" :src="currentUrl" :alt="`第 ${pageNo} 页`" />
+                <img class="slide-img" :src="currentUrl" :alt="$t('classroom.slideAlt', { n: pageNo })" />
               </div>
               <div v-else class="slide-holder">
                 <div v-if="imgLoading" class="slide-skeleton"></div>
-                <p v-else>课件页正在准备中…</p>
+                <p v-else>{{ $t('classroom.slidePreparing') }}</p>
               </div>
             </Transition>
 
             <!-- 左右翻页按钮，占用两侧留白，不遮挡课件 -->
-            <button class="slide-arrow prev" type="button" :disabled="pageNo <= 1" title="上一页" @click="prevPage">
+            <button class="slide-arrow prev" type="button" :disabled="pageNo <= 1" :title="$t('pager.prev')" @click="prevPage">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </button>
-            <button class="slide-arrow next" type="button" :disabled="pageNo >= (total || 1)" title="下一页" @click="nextPage">
+            <button class="slide-arrow next" type="button" :disabled="pageNo >= (total || 1)" :title="$t('pager.next')" @click="nextPage">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M10 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
@@ -206,8 +206,8 @@
 
         <div v-if="mode === 'edit'" class="script-panel">
           <header class="script-head">
-            <strong>课堂讲稿</strong>
-            <span>跟随课件自动高亮，可点击跳转</span>
+            <strong>{{ $t('classroom.scriptTitle') }}</strong>
+            <span>{{ $t('classroom.scriptSub') }}</span>
           </header>
           <div class="script-track">
             <button
@@ -228,8 +228,8 @@
         <!-- 上课模式：教师与学生互动聊天 -->
         <div v-else class="class-chat">
           <header class="cc-head">
-            <strong>课堂互动</strong>
-            <span>教师与学生实时对话</span>
+            <strong>{{ $t('classroom.interactionTitle') }}</strong>
+            <span>{{ $t('classroom.interactionSub') }}</span>
           </header>
 
           <div ref="classListRef" class="cc-list">
@@ -245,7 +245,7 @@
                     <p>
                       {{ m.text }}<span v-if="m.streaming" class="caret"></span>
                     </p>
-                    <button class="cc-play" type="button" title="播放语音">
+                    <button class="cc-play" type="button" :title="$t('classroom.playVoice')">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor" />
                       </svg>
@@ -272,7 +272,7 @@
 
             <div v-if="thinking" class="cc-thinking">
               <span class="think-dot"></span>
-              {{ teacherName }}正在思考<span class="think-dots"><i></i><i></i><i></i></span>
+              {{ $t('classroom.thinkingName', { name: teacherName }) }}<span class="think-dots"><i></i><i></i><i></i></span>
             </div>
           </div>
 
@@ -280,10 +280,10 @@
             <input
               v-model="draft"
               type="text"
-              :placeholder="`向 ${teacherName} 老师提问，回车发送…`"
+              :placeholder="$t('classroom.askPlaceholder', { name: teacherName })"
               @keydown.enter.prevent="send()"
             />
-            <button type="button" :disabled="!draft.trim() || thinking" @click="send()">发送</button>
+            <button type="button" :disabled="!draft.trim() || thinking" @click="send()">{{ $t('classroom.send') }}</button>
           </div>
         </div>
       </section>
@@ -294,6 +294,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
@@ -302,6 +303,7 @@ import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const userStore = useUserStore()
 
 // 当前学生选择的教师；未选择时回退到默认数字教师
@@ -311,7 +313,7 @@ const teacherAvatar = computed(() => teacher.value?.avatarUrl || '')
 const isLive2D = computed(() => (teacher.value?.modelType || 'live2d') === 'live2d')
 const modelUrl = computed(() => teacher.value?.live2dModel || '/live2d/shizuku/shizuku.model.json')
 const teacherGreeting = computed(
-  () => teacher.value?.greeting || `你好，我是 AI 数字教师${teacherName.value}。课件已解析完成，想先从哪一部分开始？`
+  () => teacher.value?.greeting || t('classroom.greetingDefault', { name: teacherName.value })
 )
 
 async function loadTeacherPreference() {
@@ -329,7 +331,7 @@ const pageNo = ref(1)
 // edit：编辑模式；class：上课模式
 const mode = ref('edit')
 const title = computed(() => {
-  const name = cw.value?.fileName || String(route.query.title || 'AI 数字课堂')
+  const name = cw.value?.fileName || String(route.query.title || t('classroom.defaultTitle'))
   return name.replace(/\.[^.]+$/, '')
 })
 
@@ -370,7 +372,7 @@ async function showPage(page) {
   try {
     await ensureSlide(page)
   } catch (e) {
-    ElMessage.error('页图加载失败')
+    ElMessage.error(t('classroom.loadFailed'))
   } finally {
     if (pageNo.value === page) imgLoading.value = false
   }
@@ -412,22 +414,23 @@ const speaking = computed(() => thinking.value || streamingCount.value > 0)
 const latestTeacherText = computed(() => {
   const last = [...messages.value].reverse().find((m) => m.role === 'assistant' && m.text)
   if (last) return last.text
-  return '同学们好，我们开始上课。跟着课件往下看，有疑问随时问我。'
+  return t('classroom.startLine')
 })
 
-const PAGE_NOTES = [
-  { title: '开场：先看清目标', line: '带着问题进入这一页，先观察标题和示意图。' },
-  { title: '概念：一句话讲透', line: '用一句话解释核心概念，再对应到课件里的代码或公式。' },
-  { title: '演示：让代码跑起来', line: '跟着代码块逐步执行，关注输入和输出之间的对应关系。' },
-  { title: '小结：回到终点线', line: '回顾本节结论，确认下一步要学什么。' }
-]
+const PAGE_NOTES = computed(() => [
+  { title: t('classroom.note1Title'), line: t('classroom.note1Line') },
+  { title: t('classroom.note2Title'), line: t('classroom.note2Line') },
+  { title: t('classroom.note3Title'), line: t('classroom.note3Line') },
+  { title: t('classroom.note4Title'), line: t('classroom.note4Line') }
+])
 
 const scriptCards = computed(() => {
   const count = Math.min(total.value || 1, 8)
+  const notes = PAGE_NOTES.value
   return Array.from({ length: count }, (_, i) => ({
     page: i + 1,
-    title: PAGE_NOTES[i % PAGE_NOTES.length].title,
-    text: PAGE_NOTES[i % PAGE_NOTES.length].line
+    title: notes[i % notes.length].title,
+    text: notes[i % notes.length].line
   }))
 })
 
@@ -438,7 +441,7 @@ function seedMessages() {
       role: 'assistant',
       page: 1,
       text: teacherGreeting.value,
-      options: ['先看这一页的重点', '帮我梳理整节课结构', '出一道练习题'],
+      options: [t('classroom.optionHighlights'), t('classroom.optionOutline'), t('classroom.optionQuiz')],
       streaming: false
     }
   ]
@@ -453,33 +456,34 @@ async function scrollToBottom() {
 
 function buildReply(question) {
   const page = pageNo.value
-  const note = PAGE_NOTES[(page - 1) % PAGE_NOTES.length]
+  const notes = PAGE_NOTES.value
+  const note = notes[(page - 1) % notes.length]
   if (/下一页|翻页|下一张/.test(question)) {
     const target = Math.min(page + 1, total.value || page + 1)
     if (target !== page) {
       goPage(target)
       return {
-        text: `好，我们翻到第 ${target} 页。${PAGE_NOTES[(target - 1) % PAGE_NOTES.length].line}你可以先看左侧标题，再看右侧的代码或示意图，我在这里等你。`,
-        options: ['讲讲这一页的代码', '举个例子', '出一道练习题']
+        text: t('classroom.replyNext', { page: target, line: notes[(target - 1) % notes.length].line }),
+        options: [t('classroom.optionExplainCode'), t('classroom.optionExample'), t('classroom.optionQuiz')]
       }
     }
-    return { text: '已经是最后一页了，我们可以回到前面复习，或者我基于整节课给你出一组综合练习。', options: ['回到第一页', '出一道练习题'] }
+    return { text: t('classroom.replyLast'), options: [t('classroom.optionFirstPage'), t('classroom.optionQuiz')] }
   }
   if (/练习|题目|测验/.test(question)) {
     return {
-      text: `基于第 ${page} 页，先来一道小题：如果把示例里的输入换成一个新的值，输出会怎样变化？先自己猜一猜，再对照课件里的执行过程，把答案告诉我，我来判断你的思路。`,
-      options: ['我猜对了', '我还不太确定', '再出难一点的']
+      text: t('classroom.replyQuiz', { page }),
+      options: [t('classroom.optionRight'), t('classroom.optionUnsure'), t('classroom.optionHarder')]
     }
   }
   if (/结构|梳理|目录|大纲/.test(question)) {
     return {
-      text: `整节课可以拆成四步：先看目标，再理解核心概念，然后跟着代码跑一遍，最后回到结论。当前第 ${page} 页对应「${note.title}」，${note.line}`,
-      options: ['从第一步开始讲', '直接讲重点', '出一道练习题']
+      text: t('classroom.replyOutline', { page, title: note.title, line: note.line }),
+      options: [t('classroom.optionFromStart'), t('classroom.optionKeyPoints'), t('classroom.optionQuiz')]
     }
   }
   return {
-    text: `第 ${page} 页的重点是「${note.title}」。${note.line}如果你愿意，我可以把这一页拆成更小的步骤，或者换一个更贴近生活的例子。`,
-    options: ['拆成更小的步骤', '换个例子', '出一道练习题']
+    text: t('classroom.replyDefault', { page, title: note.title, line: note.line }),
+    options: [t('classroom.optionSmaller'), t('classroom.optionNewExample'), t('classroom.optionQuiz')]
   }
 }
 
@@ -552,7 +556,7 @@ onMounted(async () => {
     const res = await getCourseware(route.params.id)
     cw.value = res.data
     total.value = res.data?.slideCount || 0
-    if (!total.value) ElMessage.warning('课件还在解析中，页图稍后才能查看')
+    if (!total.value) ElMessage.warning(t('classroom.parsing'))
   } catch (e) {
     // 详情失败时仍保留聊天界面
   }

@@ -4,7 +4,7 @@
       class="pager-nav"
       type="button"
       :disabled="currentPage <= 1"
-      aria-label="上一页"
+      :aria-label="$t('pager.prev')"
       @click="go(currentPage - 1)"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -19,6 +19,7 @@
       :class="{ active: item.page === currentPage, dots: item.dots }"
       type="button"
       :disabled="item.dots"
+      :aria-label="item.dots ? undefined : $t('pager.page', { n: item.page })"
       @click="!item.dots && go(item.page)"
     >
       {{ item.dots ? '…' : item.page }}
@@ -28,7 +29,7 @@
       class="pager-nav"
       type="button"
       :disabled="currentPage >= totalPages"
-      aria-label="下一页"
+      :aria-label="$t('pager.next')"
       @click="go(currentPage + 1)"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -37,7 +38,7 @@
     </button>
 
     <div class="pager-jump">
-      <span class="jump-label">跳至</span>
+      <span class="jump-label">{{ $t('pager.jumpTo') }}</span>
       <input
         v-model="jumpValue"
         class="jump-input"
@@ -47,7 +48,7 @@
         @keyup.enter="submitJump"
         @blur="submitJump"
       />
-      <span class="jump-label">/ {{ totalPages }} 页</span>
+      <span class="jump-label">{{ $t('pager.ofPages', { n: totalPages }) }}</span>
     </div>
   </div>
 </template>
@@ -203,5 +204,51 @@ function submitJump() {
   background: #fff;
   border-color: rgba(109, 74, 255, 0.45);
   box-shadow: 0 0 0 3px rgba(109, 74, 255, 0.1);
+}
+
+/* ===== 深色主题 ===== */
+html[data-theme='dark'] .pager-nav,
+html[data-theme='dark'] .pager-num {
+  border-color: rgba(124, 92, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--sto-text-secondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme='dark'] .pager-nav:hover:not(:disabled),
+html[data-theme='dark'] .pager-num:hover:not(:disabled):not(.dots) {
+  background: rgba(124, 92, 255, 0.2);
+  border-color: rgba(124, 92, 255, 0.5);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .pager-num.active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #8a6bff 0%, #6d4aff 100%);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(109, 74, 255, 0.35);
+}
+
+html[data-theme='dark'] .pager-num.dots {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-theme='dark'] .jump-input {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--sto-text-dark);
+}
+
+html[data-theme='dark'] .jump-input::placeholder {
+  color: var(--sto-text-faint);
+}
+
+html[data-theme='dark'] .jump-input:focus {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(124, 92, 255, 0.5);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.15);
 }
 </style>

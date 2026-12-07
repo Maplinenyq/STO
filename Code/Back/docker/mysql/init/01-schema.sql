@@ -77,7 +77,6 @@ CREATE TABLE IF NOT EXISTS courseware_favorite (
 CREATE TABLE IF NOT EXISTS teacher (
     id           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
     name         VARCHAR(64)  NOT NULL COMMENT '教师名称',
-    subject      VARCHAR(64)  DEFAULT NULL COMMENT '任教学科',
     avatar_url   VARCHAR(512) DEFAULT NULL COMMENT '形象图片地址',
     model_type   VARCHAR(16)  NOT NULL DEFAULT 'image' COMMENT 'live2d/image',
     live2d_model VARCHAR(512) DEFAULT NULL COMMENT 'Live2D 模型配置路径',

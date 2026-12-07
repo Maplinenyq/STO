@@ -132,3 +132,37 @@ a:hover {
   font-weight: 600;
   letter-spacing: 0.01em;
 }
+
+/* ===== 深色主题：覆盖 STO 设计令牌 ===== */
+:root[data-theme='dark'] {
+  --sto-bg: #0e1526;
+  --sto-body-bg: #0a1120;
+
+  --sto-text-dark: #eef2fb;
+  --sto-text: #c9d3e4;
+  --sto-text-secondary: #aab7cc;
+  --sto-text-muted: #8c9ab2;
+  --sto-text-faint: #6d7b94;
+
+  --sto-white: #16213a;
+  --sto-card: rgba(26, 38, 64, 0.72);
+  --sto-card-strong: rgba(32, 46, 76, 0.88);
+  --sto-glass: rgba(20, 30, 52, 0.72);
+  --sto-dark-surface: #060c18;
+
+  --sto-primary-soft: rgba(124, 92, 255, 0.2);
+  --sto-primary-glow: rgba(124, 92, 255, 0.38);
+
+  --sto-shadow-card: 0 10px 26px rgba(0, 0, 0, 0.38);
+  --sto-shadow-card-lg: 0 14px 40px rgba(0, 0, 0, 0.48);
+}
+
+:root[data-theme='dark'] .el-message {
+  background: rgba(34, 28, 62, 0.94) !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(124, 92, 255, 0.22) inset !important;
+}
+
+:root[data-theme='dark'] .el-empty__description p {
+  color: var(--sto-text-muted);
+}
+

@@ -6,7 +6,7 @@
     <!-- 顶栏 -->
     <header class="topbar">
       <div class="container topbar-inner">
-        <a class="brand" href="/" aria-label="STO 首页">
+        <a class="brand" href="/" :aria-label="$t('home.footerPlatform')">
           <img class="brand-logo" :src="logoUrl" alt="STO logo" />
           <span class="brand-text">
             <span class="brand-name">STO</span>
@@ -23,26 +23,66 @@
                 <path d="M24 8v3" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
                 <circle cx="24" cy="8" r="2" stroke="currentColor" stroke-width="4" />
               </svg>
-              <span>设置</span>
+              <span>{{ $t('settings.title') }}</span>
             </button>
 
             <Transition name="menu">
-              <div v-if="openMenu === 'settings'" class="menu-panel">
-                <p class="menu-title">{{ userStore.isLoggedIn ? '功能导航' : '设置' }}</p>
-                <template v-if="userStore.isLoggedIn">
-                  <button
-                    v-for="item in settingsItems"
-                    :key="item.key"
-                    class="menu-item"
-                    type="button"
-                    @click="onMenuItem(item)"
-                  >
-                    <span class="menu-dot"></span>
-                    <span>{{ item.label }}</span>
-                    <span class="menu-arrow">→</span>
-                  </button>
-                </template>
-                <p v-else class="menu-empty">登录后可查看{{ '' }}对应角色的功能</p>
+              <div v-if="openMenu === 'settings'" class="menu-panel settings-panel">
+                <p class="menu-title">{{ $t('settings.title') }}</p>
+
+                <div class="pref-block">
+                  <div class="pref-row">
+                    <span class="pref-label">{{ $t('settings.theme') }}</span>
+                    <div class="pref-seg theme-seg">
+                      <button
+                        type="button"
+                        :class="{ active: theme === 'light' }"
+                        :title="$t('settings.light')"
+                        :aria-label="$t('settings.light')"
+                        @click="setTheme('light')"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6" />
+                          <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        :class="{ active: theme === 'dark' }"
+                        :title="$t('settings.dark')"
+                        :aria-label="$t('settings.dark')"
+                        @click="setTheme('dark')"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        :class="{ active: theme === 'system' }"
+                        :title="$t('settings.followSystem')"
+                        :aria-label="$t('settings.followSystem')"
+                        @click="setTheme('system')"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+                          <path d="M9 20h6M12 16v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="pref-row">
+                    <span class="pref-label">{{ $t('settings.language') }}</span>
+                    <div class="pref-seg lang-seg">
+                      <button type="button" :class="{ active: locale === 'zh-CN' }" @click="setLocale('zh-CN')">
+                        {{ $t('settings.chinese') }}
+                      </button>
+                      <button type="button" :class="{ active: locale === 'en-US' }" @click="setLocale('en-US')">
+                        {{ $t('settings.english') }}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </Transition>
           </div>
@@ -53,7 +93,7 @@
             type="button"
             @click="$router.push('/login')"
           >
-            登录
+            {{ $t('common.login') }}
           </button>
 
           <div v-else ref="userRef" class="menu-anchor">
@@ -71,20 +111,20 @@
                   <QAvatar :size="38" />
                   <div class="user-meta-text">
                     <strong>{{ userStore.displayName }}</strong>
-                    <em>{{ userStore.isAdmin ? '管理员' : '学生' }}</em>
+                    <em>{{ userStore.isAdmin ? $t('common.admin') : $t('common.student') }}</em>
                   </div>
                 </div>
                 <button class="menu-item" type="button" @click="goCourseware">
                   <span class="menu-dot"></span>
-                  <span>{{ userStore.isAdmin ? '课件管理' : '我的课件' }}</span>
+                  <span>{{ userStore.isAdmin ? $t('settings.courseware') : $t('settings.myCourseware') }}</span>
                 </button>
                 <button class="menu-item" type="button" @click="goTeachers">
                   <span class="menu-dot"></span>
-                  <span>{{ userStore.isAdmin ? '教师管理' : '选择教师' }}</span>
+                  <span>{{ userStore.isAdmin ? $t('settings.teacher') : $t('settings.chooseTeacher') }}</span>
                 </button>
                 <button class="menu-item danger" type="button" @click="onLogout">
                   <span class="menu-dot"></span>
-                  <span>退出登录</span>
+                  <span>{{ $t('common.logout') }}</span>
                 </button>
               </div>
             </Transition>
@@ -99,11 +139,11 @@
         <svg class="icon spark" viewBox="0 0 48 48" aria-hidden="true">
           <path d="M27.8 5.2c.06-.07.18-.03.18.09L28 21l10.8-.03c.09 0 .13.1.08.17L20.2 42.8c-.06.07-.18.03-.18-.09L20 27l-10.8.03c-.09 0-.13-.1-.08-.17L27.8 5.2Z" fill="none" stroke="currentColor" stroke-width="4" />
         </svg>
-        STO 1.0 上线 · 虚拟教师实时讲解、追问答疑与随堂测评，新增课件一键导入 →
+        {{ $t('home.announce') }}
       </a>
 
-      <h1 class="hero-title">与虚拟教师，随时开课</h1>
-      <p class="hero-subtitle">AI 数字虚拟教师在线教学平台 · 备课 · 授课 · 学情分析</p>
+      <h1 class="hero-title">{{ $t('home.title') }}</h1>
+      <p class="hero-subtitle">{{ $t('home.subtitle') }}</p>
 
       <!-- 输入卡片 -->
       <div class="composer">
@@ -111,7 +151,7 @@
           class="composer-input"
           v-model="prompt"
           type="text"
-          placeholder="想让虚拟教师讲点什么？输入主题，开始备课…"
+          :placeholder="$t('home.placeholder')"
           @keyup.enter="onSubmit"
         />
         <div class="composer-toolbar">
@@ -127,7 +167,7 @@
                 <path d="M15 15h16a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H15" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
                 <path d="M35 22h3a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-3" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
               </svg>
-              虚拟教师讲解
+              {{ $t('home.lecture') }}
             </button>
             <button
               class="chip"
@@ -138,10 +178,10 @@
               <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
                 <path d="M27.8 5.2c.06-.07.18-.03.18.09L28 21l10.8-.03c.09 0 .13.1.08.17L20.2 42.8c-.06.07-.18.03-.18-.09L20 27l-10.8.03c-.09 0-.13-.1-.08-.17L27.8 5.2Z" fill="none" stroke="currentColor" stroke-width="4" />
               </svg>
-              智能备课
+              {{ $t('home.prep') }}
             </button>
           </div>
-          <button class="send-btn" type="button" aria-label="发送" @click="onSubmit">
+          <button class="send-btn" type="button" :aria-label="$t('home.send')" @click="onSubmit">
             <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
               <path d="M24 6v36" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
               <path d="M12 18 24 6l12 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
@@ -163,7 +203,7 @@
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8" />
             <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
           </svg>
-          <span>推荐课程</span>
+          <span>{{ $t('home.recommend') }}</span>
           <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true">
             <path :d="showRecommend ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -174,7 +214,7 @@
               <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
               <path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
-            搜索新课程
+            {{ $t('home.searchCourse') }}
           </button>
           <form v-else class="course-search-form" @submit.prevent="submitCourseSearch">
             <svg class="search-input-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -185,14 +225,14 @@
               ref="searchInput"
               v-model="searchKeyword"
               type="text"
-              placeholder="输入课程名称"
-              aria-label="搜索新课程"
+              :placeholder="$t('home.courseNamePlaceholder')"
+              :aria-label="$t('home.searchCourse')"
               @keyup.esc="closeCourseSearch"
             />
-            <button class="search-submit" type="submit" :disabled="searching" aria-label="搜索">
+            <button class="search-submit" type="submit" :disabled="searching" :aria-label="$t('home.searchCourse')">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </button>
-            <button class="search-close" type="button" aria-label="关闭搜索" @click="closeCourseSearch">
+            <button class="search-close" type="button" :aria-label="$t('common.close')" @click="closeCourseSearch">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
             </button>
           </form>
@@ -202,7 +242,7 @@
             <path d="M24 41c-8.8 0-16-5.4-16-12s7.2-12 16-12 16 5.4 16 12-7.2 12-16 12Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
             <path d="M21 29.5c.8.9 1.9 1.5 3 1.5s2.2-.6 3-1.5M24 34v3" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
           </svg>
-          关于 STO
+          {{ $t('home.about') }}
         </button>
       </div>
     </main>
@@ -223,7 +263,7 @@
               <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="22 14" stroke-linecap="round" />
               <path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
-            <span>正在为你检索“{{ submittedKeyword }}”…</span>
+            <span>{{ $t('home.searching', { keyword: submittedKeyword }) }}</span>
           </div>
           <div class="skeleton-grid">
             <div v-for="i in 8" :key="i" class="skeleton-card">
@@ -235,8 +275,8 @@
 
         <template v-else>
           <div class="search-result-head">
-            <h2 class="section-title">“{{ submittedKeyword }}” 的搜索结果</h2>
-            <span>共 {{ searchTotal }} 门课程</span>
+            <h2 class="section-title">{{ $t('home.searchResultTitle', { keyword: submittedKeyword }) }}</h2>
+            <span>{{ $t('home.totalCourses', { n: searchTotal }) }}</span>
           </div>
           <div v-if="searchResults.length" :key="'search-' + searchToken" class="search-result-grid">
             <article
@@ -247,28 +287,28 @@
             >
               <div class="mini-cover">
                 <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
-                <span class="view-badge" :title="`浏览次数 ${c.viewCount || 0}`">
+                <span class="view-badge" :title="$t('common.views', { n: c.viewCount || 0 })">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
                     <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
                   </svg>
                   {{ c.viewCount || 0 }}
                 </span>
-                <span class="page-chip">{{ c.slideCount }} 页</span>
+                <span class="page-chip">{{ $t('common.pages', { n: c.slideCount }) }}</span>
               </div>
               <div class="search-result-footer">
                 <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
               </div>
             </article>
           </div>
-          <el-empty v-else description="没有找到相关课程" />
+          <el-empty v-else :description="$t('home.noResult')" />
         </template>
       </div>
 
       <template v-else>
         <div class="recommend-head">
-          <h2 class="section-title">为您推荐：</h2>
-          <button class="refresh" type="button" :disabled="recommendLoading" @click="loadRecommend">换一批</button>
+          <h2 class="section-title">{{ $t('home.forYou') }}</h2>
+          <button class="refresh" type="button" :disabled="recommendLoading" @click="loadRecommend">{{ $t('home.refresh') }}</button>
         </div>
 
         <div v-if="recommendList.length" :key="'rec-' + recommendToken" class="discover-grid" v-loading="recommendLoading">
@@ -276,14 +316,14 @@
         <div class="featured" @mouseenter="stopAuto" @mouseleave="startAuto">
           <button class="featured-cover" type="button" @click="openCourse(featured)">
             <img v-if="covers[featured.id]" :src="covers[featured.id]" :alt="stripExt(featured.fileName)" />
-            <span class="view-badge" :title="`浏览次数 ${featured.viewCount || 0}`">
+            <span class="view-badge" :title="$t('common.views', { n: featured.viewCount || 0 })">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
                 <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
               </svg>
               {{ featured.viewCount || 0 }}
             </span>
-            <span class="page-chip">{{ featured.slideCount }} 页</span>
+            <span class="page-chip">{{ $t('common.pages', { n: featured.slideCount }) }}</span>
           </button>
           <div class="featured-footer">
             <h3 class="featured-title">{{ stripExt(featured.fileName) }}</h3>
@@ -295,15 +335,15 @@
                   class="dot"
                   :class="{ active: i === activeIndex }"
                   type="button"
-                  :aria-label="'切换到第 ' + (i + 1) + ' 个课件'"
+                  :aria-label="$t('home.slideTo', { n: i + 1 })"
                   @click="goSlide(i)"
                 ></button>
               </div>
               <div class="arrows">
-                <button class="arrow-btn" type="button" aria-label="上一个课程" @click="goSlide(activeIndex - 1)">
+                <button class="arrow-btn" type="button" :aria-label="$t('home.prevCourse')" @click="goSlide(activeIndex - 1)">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </button>
-                <button class="arrow-btn" type="button" aria-label="下一个课程" @click="goSlide(activeIndex + 1)">
+                <button class="arrow-btn" type="button" :aria-label="$t('home.nextCourse')" @click="goSlide(activeIndex + 1)">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </button>
               </div>
@@ -316,14 +356,14 @@
           <article v-for="c in miniList" :key="c.id" class="mini-card" @click="openCourse(c)">
             <div class="mini-cover">
               <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
-              <span class="view-badge" :title="`浏览次数 ${c.viewCount || 0}`">
+              <span class="view-badge" :title="$t('common.views', { n: c.viewCount || 0 })">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
                   <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
                 </svg>
                 {{ c.viewCount || 0 }}
               </span>
-              <span class="page-chip">{{ c.slideCount }} 页</span>
+              <span class="page-chip">{{ $t('common.pages', { n: c.slideCount }) }}</span>
             </div>
             <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
           </article>
@@ -333,27 +373,27 @@
         <article v-for="c in moreList" :key="c.id" class="mini-card" @click="openCourse(c)">
           <div class="mini-cover">
             <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
-            <span class="view-badge" :title="`浏览次数 ${c.viewCount || 0}`">
+            <span class="view-badge" :title="$t('common.views', { n: c.viewCount || 0 })">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
                 <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
               </svg>
               {{ c.viewCount || 0 }}
             </span>
-            <span class="page-chip">{{ c.slideCount }} 页</span>
+            <span class="page-chip">{{ $t('common.pages', { n: c.slideCount }) }}</span>
           </div>
           <h3 class="mini-title">{{ stripExt(c.fileName) }}</h3>
         </article>
       </div>
-        <el-empty v-if="!recommendList.length && !recommendLoading" description="还没有可展示的课件，去课程中心导入一个吧" />
+        <el-empty v-if="!recommendList.length && !recommendLoading" :description="$t('home.emptyCourseware')" />
       </template>
     </section>
 
     <!-- 页脚 -->
     <footer class="footer">
       <div class="container footer-inner">
-        <span>STO · AI 数字虚拟教师在线教学平台</span>
-        <span>© 2026 STO · 20230144022宁永前 · 毕业设计</span>
+        <span>{{ $t('home.footerPlatform') }}</span>
+        <span>{{ $t('home.footerCredit') }}</span>
       </div>
     </footer>
 
@@ -372,6 +412,7 @@
 <script setup>
 import { computed, nextTick, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import gsap from 'gsap'
 import logoUrl from '@/assets/logo.png'
@@ -379,10 +420,14 @@ import AmbientBackground from '@/components/AmbientBackground.vue'
 import CoursewareViewer from '@/components/CoursewareViewer.vue'
 import QAvatar from '@/components/QAvatar.vue'
 import { useUserStore } from '@/stores/user'
+import { setLocale } from '@/i18n'
+import { useTheme } from '@/composables/useTheme'
 import { favoriteCourseware, listFavoriteCoursewares, recommendCoursewares, searchCoursewares, unfavoriteCourseware } from '@/api'
 
 const router = useRouter()
 const userStore = useUserStore()
+const { t, locale } = useI18n()
+const { theme, setTheme } = useTheme()
 
 const homeRef = ref(null)
 const prompt = ref('')
@@ -393,39 +438,8 @@ const openMenu = ref('')
 const settingsRef = ref(null)
 const userRef = ref(null)
 
-const ADMIN_SETTINGS = [
-  { key: 'system', label: '系统设置' },
-  { key: 'course', label: '课程管理' },
-  { key: 'courseware', label: '课件管理' },
-  { key: 'teacher', label: '教师管理' },
-  { key: 'stats', label: '学情统计' },
-  { key: 'user', label: '用户管理' }
-]
-
-const STUDENT_SETTINGS = [
-  { key: 'system', label: '系统设置' },
-  { key: 'my-course', label: '我的课程' },
-  { key: 'record', label: '学习记录' },
-  { key: 'favorite', label: '我的收藏' },
-  { key: 'teacher', label: '选择教师' }
-]
-
-const settingsItems = computed(() => {
-  if (!userStore.isLoggedIn) return []
-  return userStore.isAdmin ? ADMIN_SETTINGS : STUDENT_SETTINGS
-})
-
 function toggleMenu(name) {
   openMenu.value = openMenu.value === name ? '' : name
-}
-
-function onMenuItem(item) {
-  openMenu.value = ''
-  if (item.key === 'teacher') {
-    router.push('/teachers')
-    return
-  }
-  ElMessage.info(`${item.label}功能开发中`)
 }
 
 // 课件入口：管理员看全部课件，学生先复用同一页面，后续接入收藏后再区分
@@ -443,7 +457,7 @@ function goTeachers() {
 function onLogout() {
   openMenu.value = ''
   userStore.logout()
-  ElMessage.success('已退出登录')
+  ElMessage.success(t('settings.loggedOut'))
   router.replace('/')
 }
 
@@ -497,7 +511,7 @@ function closeCourseSearch() {
 async function submitCourseSearch() {
   const keyword = searchKeyword.value.trim()
   if (!keyword) {
-    ElMessage.info('输入课程名称再搜索')
+    ElMessage.info(t('home.searchEmpty'))
     searchInput.value?.focus()
     return
   }
@@ -646,18 +660,18 @@ async function toggleHomeFavorite() {
   const c = homeCw.value
   if (!c) return
   if (!userStore.isLoggedIn) {
-    ElMessage.info('登录后即可收藏课程')
+    ElMessage.info(t('home.loginToFavorite'))
     return
   }
   try {
     if (favoriteIds.value.has(c.id)) {
       await unfavoriteCourseware(c.id)
       favoriteIds.value = new Set([...favoriteIds.value].filter((id) => id !== c.id))
-      ElMessage.success('已取消收藏')
+      ElMessage.success(t('home.unfavorited'))
     } else {
       await favoriteCourseware(c.id)
       favoriteIds.value = new Set([...favoriteIds.value, c.id])
-      ElMessage.success('已收藏')
+      ElMessage.success(t('home.favorited'))
     }
   } catch (e) {
     // 拦截器已提示
@@ -678,11 +692,11 @@ function onHomeViewCount({ id, count }) {
 function onSubmit() {
   const text = prompt.value.trim()
   if (!text) {
-    ElMessage.info('先输入一个主题，再开始备课吧')
+    ElMessage.info(t('home.enterTopic'))
     return
   }
   // TODO：对接后端「智能备课 / 虚拟教师讲解」主链路，先跳转课堂占位页
-  ElMessage.success(`已接收主题：${text}`)
+  ElMessage.success(t('home.topicAccepted', { topic: text }))
   prompt.value = ''
 }
 
@@ -842,6 +856,11 @@ onBeforeUnmount(() => {
   z-index: 40;
 }
 
+.settings-panel {
+  min-width: 256px;
+  max-width: calc(100vw - 32px);
+}
+
 .menu-title {
   margin: 4px 8px 8px;
   font-size: 11px;
@@ -850,11 +869,68 @@ onBeforeUnmount(() => {
   text-transform: uppercase;
 }
 
-.menu-empty {
-  margin: 6px 8px 8px;
+/* 主题 / 语言偏好 */
+.pref-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 8px 6px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pref-label {
   font-size: 12.5px;
   color: var(--sto-text-muted);
-  line-height: 1.6;
+}
+
+.pref-seg {
+  display: grid;
+  width: 138px;
+  padding: 2px;
+  border-radius: var(--sto-radius-pill);
+  background: rgba(22, 35, 59, 0.06);
+}
+
+.theme-seg {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.lang-seg {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.pref-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: var(--sto-radius-pill);
+  background: transparent;
+  color: var(--sto-text-muted);
+  font-family: var(--sto-font);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pref-seg button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.pref-seg button.active {
+  background: var(--sto-primary);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(109, 74, 255, 0.28);
 }
 
 .menu-item {
@@ -1818,5 +1894,58 @@ onBeforeUnmount(() => {
   .search-result-grid .mini-card {
     animation: none !important;
   }
+}
+
+/* ===== 深色主题局部适配 ===== */
+html[data-theme='dark'] .menu-panel {
+  background: rgba(22, 31, 52, 0.96);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+html[data-theme='dark'] .pref-seg {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark'] .ghost-pill,
+html[data-theme='dark'] .user-pill,
+html[data-theme='dark'] .pill.user-pill {
+  background: rgba(124, 92, 255, 0.16);
+  border: 1px solid rgba(124, 92, 255, 0.32);
+  color: #e3ddff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme='dark'] .ghost-pill:hover,
+html[data-theme='dark'] .pill.user-pill:hover {
+  background: rgba(124, 92, 255, 0.26);
+  border-color: rgba(124, 92, 255, 0.5);
+  color: #fff;
+}
+
+html[data-theme='dark'] .menu-item.danger:hover {
+  background: rgba(226, 74, 96, 0.18);
+  color: #ff8193;
+}
+
+html[data-theme='dark'] .chip {
+  background: rgba(30, 43, 70, 0.85);
+}
+
+html[data-theme='dark'] .chip:hover {
+  background: rgba(40, 56, 90, 0.95);
+}
+
+html[data-theme='dark'] .chip.active,
+html[data-theme='dark'] .chip.active:hover {
+  background: var(--sto-primary-soft);
+}
+
+html[data-theme='dark'] .arrow-btn {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(30, 43, 70, 0.6);
+}
+
+html[data-theme='dark'] .arrow-btn:hover {
+  background: rgba(45, 60, 95, 0.9);
 }
 </style>

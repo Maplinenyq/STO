@@ -26,7 +26,7 @@
               class="hero-slide"
               :class="{ active: idx === heroIndex }"
             >
-              <img :src="src" alt="AI 教师课堂插画 {{ idx + 1 }}" />
+              <img :src="src" :alt="$t('login.heroAlt', { n: idx + 1 })" />
             </div>
             <div class="hero-dots">
               <span
@@ -47,7 +47,7 @@
                 :style="{ animationDelay: `${0.18 + i * 0.075}s` }"
               >{{ ch }}</span>
             </h1>
-            <p class="visual-sub">与虚拟教师，随时开课</p>
+            <p class="visual-sub">{{ $t('login.heroSub') }}</p>
             <ul class="feature-list">
               <li v-for="item in features" :key="item.title">
                 <span class="feature-dot"></span>
@@ -56,7 +56,7 @@
             </ul>
           </div>
 
-          <button class="ghost-link" type="button" @click="goHome">← 返回首页</button>
+          <button class="ghost-link" type="button" @click="goHome">← {{ $t('login.backHome') }}</button>
         </div>
       </section>
 
@@ -67,8 +67,8 @@
             <!-- ---------- 登录 ---------- -->
             <div v-if="view === 'login'" key="login" class="view">
               <header class="view-head">
-                <h2>登录 STO</h2>
-                <p>选择身份后输入账号信息</p>
+                <h2>{{ $t('login.loginTitle') }}</h2>
+                <p>{{ $t('login.loginDesc') }}</p>
               </header>
 
               <div class="seg" role="tablist">
@@ -80,7 +80,7 @@
                   role="tab"
                   @click="switchMode('ADMIN')"
                 >
-                  管理员
+                  {{ $t('login.admin') }}
                 </button>
                 <button
                   class="seg-btn"
@@ -89,12 +89,12 @@
                   role="tab"
                   @click="switchMode('STUDENT')"
                 >
-                  学生
+                  {{ $t('login.student') }}
                 </button>
               </div>
 
               <p class="mode-hint">
-                {{ mode === 'ADMIN' ? '演示账号：admin / admin123' : '演示账号：student / 123456' }}
+                {{ mode === 'ADMIN' ? $t('login.demoAdmin') : $t('login.demoStudent') }}
               </p>
 
               <div class="field">
@@ -112,17 +112,17 @@
               </div>
 
               <div class="field">
-                <label for="login-password">密码</label>
+                <label for="login-password">{{ $t('login.password') }}</label>
                 <div class="input-wrap" :class="{ invalid: errors.password }">
                   <input
                     id="login-password"
                     v-model="loginForm.password"
                     :type="showPwd ? 'text' : 'password'"
-                    placeholder="请输入密码"
+                    :placeholder="$t('login.passwordPlaceholder')"
                     autocomplete="current-password"
                     @keyup.enter="submitLogin"
                   />
-                  <button class="eye" type="button" :aria-label="showPwd ? '隐藏密码' : '显示密码'" @click="showPwd = !showPwd">
+                  <button class="eye" type="button" :aria-label="showPwd ? $t('login.hidePwd') : $t('login.showPwd')" @click="showPwd = !showPwd">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
                       <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" stroke-linejoin="round" />
                       <circle cx="12" cy="12" r="2.8" />
@@ -134,14 +134,14 @@
               </div>
 
               <div class="field">
-                <label for="login-captcha">图形验证码</label>
+                <label for="login-captcha">{{ $t('login.captcha') }}</label>
                 <div class="captcha-row">
                   <div class="input-wrap" :class="{ invalid: errors.captcha }">
                     <input
                       id="login-captcha"
                       v-model="loginForm.captcha"
                       maxlength="4"
-                      placeholder="请输入右侧字符"
+                      :placeholder="$t('login.captchaPlaceholder')"
                       autocomplete="off"
                       @keyup.enter="submitLogin"
                     />
@@ -154,128 +154,128 @@
               <div class="row-between">
                 <label class="remember">
                   <input v-model="loginForm.remember" type="checkbox" />
-                  <span>记住我</span>
+                  <span>{{ $t('login.remember') }}</span>
                 </label>
-                <button class="link" type="button" @click="goView('reset')">忘记密码？</button>
+                <button class="link" type="button" @click="goView('reset')">{{ $t('login.forgot') }}</button>
               </div>
 
               <p v-if="errors.form" class="form-err">{{ errors.form }}</p>
 
               <button class="submit" type="button" :disabled="loading" @click="submitLogin">
-                <span v-if="!loading">登 录</span>
-                <span v-else class="spinner" aria-label="登录中"></span>
+                <span v-if="!loading">{{ $t('login.submitLogin') }}</span>
+                <span v-else class="spinner" :aria-label="$t('login.loggingIn')"></span>
               </button>
 
               <p class="switch-line">
-                还没有账号？<button class="link" type="button" @click="goView('register')">立即注册</button>
+                {{ $t('login.noAccount') }}<button class="link" type="button" @click="goView('register')">{{ $t('login.registerNow') }}</button>
               </p>
             </div>
 
             <!-- ---------- 注册 ---------- -->
             <div v-else-if="view === 'register'" key="register" class="view">
               <header class="view-head">
-                <h2>注册学生账号</h2>
-                <p>使用手机号完成注册，注册后自动登录</p>
+                <h2>{{ $t('login.registerTitle') }}</h2>
+                <p>{{ $t('login.registerDesc') }}</p>
               </header>
 
               <div class="field">
-                <label for="reg-phone">手机号</label>
+                <label for="reg-phone">{{ $t('login.phone') }}</label>
                 <div class="input-wrap" :class="{ invalid: errors.phone }">
-                  <input id="reg-phone" v-model="regForm.phone" maxlength="11" placeholder="请输入 11 位手机号" />
+                  <input id="reg-phone" v-model="regForm.phone" maxlength="11" :placeholder="$t('login.phonePlaceholder')" />
                 </div>
                 <p v-if="errors.phone" class="err">{{ errors.phone }}</p>
               </div>
 
               <div class="field">
-                <label for="reg-sms">短信验证码</label>
+                <label for="reg-sms">{{ $t('login.sms') }}</label>
                 <div class="captcha-row">
                   <div class="input-wrap" :class="{ invalid: errors.sms }">
-                    <input id="reg-sms" v-model="regForm.sms" maxlength="6" placeholder="请输入 6 位验证码" />
+                    <input id="reg-sms" v-model="regForm.sms" maxlength="6" :placeholder="$t('login.smsPlaceholder')" />
                   </div>
                   <button class="sms-btn" type="button" :disabled="smsState.seconds > 0" @click="sendSms(regForm.phone, false)">
-                    {{ smsState.seconds > 0 ? `${smsState.seconds}s 后重发` : '获取验证码' }}
+                    {{ smsState.seconds > 0 ? $t('login.resend', { s: smsState.seconds }) : $t('login.getSms') }}
                   </button>
                 </div>
                 <p v-if="errors.sms" class="err">{{ errors.sms }}</p>
               </div>
 
               <div class="field">
-                <label for="reg-pwd">设置密码</label>
+                <label for="reg-pwd">{{ $t('login.setPwd') }}</label>
                 <div class="input-wrap" :class="{ invalid: errors.password }">
-                  <input id="reg-pwd" v-model="regForm.password" type="password" maxlength="20" placeholder="6-20 位字母或数字" />
+                  <input id="reg-pwd" v-model="regForm.password" type="password" maxlength="20" :placeholder="$t('login.pwdRulePlaceholder')" />
                 </div>
                 <p v-if="errors.password" class="err">{{ errors.password }}</p>
               </div>
 
               <div class="field">
-                <label for="reg-confirm">确认密码</label>
+                <label for="reg-confirm">{{ $t('login.confirmPwd') }}</label>
                 <div class="input-wrap" :class="{ invalid: errors.confirm }">
-                  <input id="reg-confirm" v-model="regForm.confirm" type="password" maxlength="20" placeholder="请再次输入密码" @keyup.enter="submitRegister" />
+                  <input id="reg-confirm" v-model="regForm.confirm" type="password" maxlength="20" :placeholder="$t('login.confirmPwdPlaceholder')" @keyup.enter="submitRegister" />
                 </div>
                 <p v-if="errors.confirm" class="err">{{ errors.confirm }}</p>
               </div>
 
               <button class="submit" type="button" :disabled="loading" @click="submitRegister">
-                <span v-if="!loading">注册并登录</span>
+                <span v-if="!loading">{{ $t('login.submitRegister') }}</span>
                 <span v-else class="spinner"></span>
               </button>
 
               <p class="switch-line">
-                已有账号？<button class="link" type="button" @click="goView('login')">返回登录</button>
+                {{ $t('login.haveAccount') }}<button class="link" type="button" @click="goView('login')">{{ $t('login.backLogin') }}</button>
               </p>
             </div>
 
             <!-- ---------- 找回密码 ---------- -->
             <div v-else key="reset" class="view">
               <header class="view-head">
-                <h2>找回密码</h2>
-                <p>通过注册手机号验证后重置密码</p>
+                <h2>{{ $t('login.resetTitle') }}</h2>
+                <p>{{ $t('login.resetDesc') }}</p>
               </header>
 
               <div class="field">
-                <label for="reset-phone">手机号</label>
+                <label for="reset-phone">{{ $t('login.phone') }}</label>
                 <div class="input-wrap" :class="{ invalid: errors.phone }">
-                  <input id="reset-phone" v-model="resetForm.phone" maxlength="11" placeholder="请输入注册时的手机号" />
+                  <input id="reset-phone" v-model="resetForm.phone" maxlength="11" :placeholder="$t('login.resetPhonePlaceholder')" />
                 </div>
                 <p v-if="errors.phone" class="err">{{ errors.phone }}</p>
               </div>
 
               <div class="field">
-                <label for="reset-sms">短信验证码</label>
+                <label for="reset-sms">{{ $t('login.sms') }}</label>
                 <div class="captcha-row">
                   <div class="input-wrap" :class="{ invalid: errors.sms }">
-                    <input id="reset-sms" v-model="resetForm.sms" maxlength="6" placeholder="请输入 6 位验证码" />
+                    <input id="reset-sms" v-model="resetForm.sms" maxlength="6" :placeholder="$t('login.smsPlaceholder')" />
                   </div>
                   <button class="sms-btn" type="button" :disabled="smsState.seconds > 0" @click="sendSms(resetForm.phone, true)">
-                    {{ smsState.seconds > 0 ? `${smsState.seconds}s 后重发` : '获取验证码' }}
+                    {{ smsState.seconds > 0 ? $t('login.resend', { s: smsState.seconds }) : $t('login.getSms') }}
                   </button>
                 </div>
                 <p v-if="errors.sms" class="err">{{ errors.sms }}</p>
               </div>
 
               <div class="field">
-                <label for="reset-pwd">新密码</label>
+                <label for="reset-pwd">{{ $t('login.newPwd') }}</label>
                 <div class="input-wrap" :class="{ invalid: errors.password }">
-                  <input id="reset-pwd" v-model="resetForm.password" type="password" maxlength="20" placeholder="6-20 位字母或数字" />
+                  <input id="reset-pwd" v-model="resetForm.password" type="password" maxlength="20" :placeholder="$t('login.pwdRulePlaceholder')" />
                 </div>
                 <p v-if="errors.password" class="err">{{ errors.password }}</p>
               </div>
 
               <div class="field">
-                <label for="reset-confirm">确认新密码</label>
+                <label for="reset-confirm">{{ $t('login.confirmNewPwd') }}</label>
                 <div class="input-wrap" :class="{ invalid: errors.confirm }">
-                  <input id="reset-confirm" v-model="resetForm.confirm" type="password" maxlength="20" placeholder="请再次输入新密码" @keyup.enter="submitReset" />
+                  <input id="reset-confirm" v-model="resetForm.confirm" type="password" maxlength="20" :placeholder="$t('login.confirmNewPwdPlaceholder')" @keyup.enter="submitReset" />
                 </div>
                 <p v-if="errors.confirm" class="err">{{ errors.confirm }}</p>
               </div>
 
               <button class="submit" type="button" :disabled="loading" @click="submitReset">
-                <span v-if="!loading">重置密码</span>
+                <span v-if="!loading">{{ $t('login.submitReset') }}</span>
                 <span v-else class="spinner"></span>
               </button>
 
               <p class="switch-line">
-                想起密码了？<button class="link" type="button" @click="goView('login')">返回登录</button>
+                {{ $t('login.rememberPwd') }}<button class="link" type="button" @click="goView('login')">{{ $t('login.backLogin') }}</button>
               </p>
             </div>
           </Transition>
@@ -290,6 +290,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import CaptchaCanvas from '@/components/CaptchaCanvas.vue'
@@ -305,6 +306,7 @@ import heroUrl5 from '@/assets/login-hero5.png'
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
+const { t } = useI18n()
 
 const bgVariants = ['aurora', 'mesh']
 const heroSlides = [heroUrl3, heroUrl4, heroUrl5]
@@ -321,7 +323,7 @@ function resetHeroTimer() {
 }
 
 // ---------- 交互动效 ----------
-const heroChars = ['欢', '迎', '回', '来']
+const heroChars = computed(() => t('login.heroChars').split(''))
 const pageRef = ref(null)
 
 function onPageMove(e) {
@@ -336,11 +338,11 @@ onMounted(() => {
   startHeroTimer()
 })
 
-const features = [
-  { title: '虚拟教师随时答疑' },
-  { title: '课件智能解析' },
-  { title: '学情数据可视化' }
-]
+const features = computed(() => [
+  { title: t('login.feature1') },
+  { title: t('login.feature2') },
+  { title: t('login.feature3') }
+])
 
 // ---------- 视图与模式 ----------
 const view = ref('login')
@@ -353,9 +355,9 @@ const thumbStyle = computed(() => ({
   transform: mode.value === 'ADMIN' ? 'translateX(0)' : 'translateX(100%)'
 }))
 
-const accountLabel = computed(() => (mode.value === 'ADMIN' ? '管理员账号' : '手机号'))
+const accountLabel = computed(() => (mode.value === 'ADMIN' ? t('login.accountAdmin') : t('login.accountStudent')))
 const accountPlaceholder = computed(() =>
-  mode.value === 'ADMIN' ? '请输入管理员账号' : '请输入注册时使用的手机号'
+  mode.value === 'ADMIN' ? t('login.accountPlaceholderAdmin') : t('login.accountPlaceholderStudent')
 )
 
 // ---------- 表单 ----------
@@ -418,11 +420,11 @@ function sendSms(phone, mustExist) {
   clearErrors()
   if (smsState.seconds > 0) return
   if (!PHONE_RE.test(phone)) {
-    errors.phone = '请输入正确的 11 位手机号'
+    errors.phone = t('login.errInvalidPhone')
     return
   }
   if (mustExist && !phoneExists(phone)) {
-    errors.phone = '该手机号未注册，请先注册账号'
+    errors.phone = t('login.errPhoneNotRegistered')
     return
   }
   const code = createSmsCode()
@@ -433,10 +435,10 @@ function sendSms(phone, mustExist) {
 }
 
 function checkSms(input, phone) {
-  if (!/^\d{6}$/.test(input)) return '请输入 6 位数字验证码'
-  if (!smsState.code) return '请先获取短信验证码'
-  if (smsState.phone !== phone) return '手机号已变更，请重新获取验证码'
-  if (input !== smsState.code) return '验证码不正确'
+  if (!/^\d{6}$/.test(input)) return t('login.errSms6')
+  if (!smsState.code) return t('login.errSmsFirst')
+  if (smsState.phone !== phone) return t('login.errPhoneChanged')
+  if (input !== smsState.code) return t('login.errSmsWrong')
   return ''
 }
 
@@ -445,18 +447,18 @@ function validateLogin() {
   clearErrors()
   let ok = true
   if (!loginForm.username.trim()) {
-    errors.username = mode.value === 'ADMIN' ? '请输入管理员账号' : '请输入手机号'
+    errors.username = mode.value === 'ADMIN' ? t('login.errEnterAdmin') : t('login.errEnterPhone')
     ok = false
   }
   if (!loginForm.password) {
-    errors.password = '请输入密码'
+    errors.password = t('login.errEnterPassword')
     ok = false
   }
   if (!loginForm.captcha.trim()) {
-    errors.captcha = '请输入图形验证码'
+    errors.captcha = t('login.errEnterCaptcha')
     ok = false
   } else if (!captchaRef.value?.validate(loginForm.captcha)) {
-    errors.captcha = '图形验证码不正确'
+    errors.captcha = t('login.errCaptchaWrong')
     captchaRef.value?.refresh()
     loginForm.captcha = ''
     ok = false
@@ -480,11 +482,11 @@ async function submitLogin() {
     const data = res.data
     if (data.role !== mode.value) {
       throw new Error(mode.value === 'ADMIN'
-        ? '该账号不是管理员账号，请切换为学生登录'
-        : '该账号不是学生账号，请切换为管理员登录')
+        ? t('login.errWrongRoleAdmin')
+        : t('login.errWrongRoleStudent'))
     }
     userStore.setLogin(data, loginForm.remember)
-    ElMessage.success(`欢迎回来，${data.realName || data.username}`)
+    ElMessage.success(t('login.welcomeBack', { name: data.realName || data.username }))
     const redirect = route.query.redirect
     router.replace(typeof redirect === 'string' && redirect ? redirect : '/')
   } catch (error) {
@@ -503,7 +505,7 @@ function validateRegister() {
   let ok = true
 
   if (!PHONE_RE.test(regForm.phone)) {
-    errors.phone = '请输入正确的 11 位手机号'
+    errors.phone = t('login.errInvalidPhone')
     ok = false
   }
   const smsError = checkSms(regForm.sms, regForm.phone)
@@ -512,11 +514,11 @@ function validateRegister() {
     ok = false
   }
   if (regForm.password.length < 6 || regForm.password.length > 20) {
-    errors.password = '密码长度需为 6-20 位'
+    errors.password = t('login.errPwdLength')
     ok = false
   }
   if (regForm.confirm !== regForm.password) {
-    errors.confirm = '两次输入的密码不一致'
+    errors.confirm = t('login.errPwdMismatch')
     ok = false
   }
   return ok
@@ -537,7 +539,7 @@ async function submitRegister() {
       password: regForm.password
     })
     userStore.setLogin(res)
-    ElMessage.success('注册成功，已为你自动登录')
+    ElMessage.success(t('login.registerSuccess'))
     router.replace('/')
   } catch (error) {
     errors.phone = error.message
@@ -553,7 +555,7 @@ function validateReset() {
   let ok = true
 
   if (!PHONE_RE.test(resetForm.phone)) {
-    errors.phone = '请输入正确的 11 位手机号'
+    errors.phone = t('login.errInvalidPhone')
     ok = false
   }
   const smsError = checkSms(resetForm.sms, resetForm.phone)
@@ -562,11 +564,11 @@ function validateReset() {
     ok = false
   }
   if (resetForm.password.length < 6 || resetForm.password.length > 20) {
-    errors.password = '密码长度需为 6-20 位'
+    errors.password = t('login.errPwdLength')
     ok = false
   }
   if (resetForm.confirm !== resetForm.password) {
-    errors.confirm = '两次输入的密码不一致'
+    errors.confirm = t('login.errPwdMismatch')
     ok = false
   }
   return ok
@@ -582,7 +584,7 @@ async function submitReset() {
   loading.value = true
   try {
     await mockResetPassword({ phone: resetForm.phone, password: resetForm.password })
-    ElMessage.success('密码已重置，请使用新密码登录')
+    ElMessage.success(t('login.resetSuccess'))
     loginForm.username = resetForm.phone
     loginForm.password = ''
     loginForm.captcha = ''
@@ -1303,5 +1305,50 @@ onBeforeUnmount(() => {
   .spotlight {
     display: none;
   }
+}
+
+/* ===== 深色主题适配 ===== */
+html[data-theme='dark'] .form-wrap {
+  background: rgba(20, 29, 48, 0.94);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+html[data-theme='dark'] .input-wrap {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+}
+
+html[data-theme='dark'] .input-wrap:focus-within {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme='dark'] .input-wrap input:-webkit-autofill,
+html[data-theme='dark'] .input-wrap input:-webkit-autofill:hover,
+html[data-theme='dark'] .input-wrap input:-webkit-autofill:focus,
+html[data-theme='dark'] .input-wrap input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #1a2438 inset;
+  box-shadow: 0 0 0 1000px #1a2438 inset;
+}
+
+html[data-theme='dark'] .input-wrap:focus-within input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #202c45 inset;
+  box-shadow: 0 0 0 1000px #202c45 inset;
+}
+
+html[data-theme='dark'] .seg {
+  background: rgba(124, 92, 255, 0.14);
+}
+
+html[data-theme='dark'] .ghost-link {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--sto-text);
+}
+
+html[data-theme='dark'] .ghost-link:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme='dark'] .sms-btn {
+  background: rgba(124, 92, 255, 0.14);
 }
 </style>

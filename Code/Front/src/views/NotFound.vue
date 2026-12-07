@@ -1,8 +1,8 @@
 <template>
   <div class="placeholder">
     <h1>404</h1>
-    <p>页面不存在。</p>
-    <button class="back" type="button" @click="$router.push('/')">返回首页</button>
+    <p>{{ $t('notFound.title') }}</p>
+    <button class="back" type="button" @click="$router.push('/')">{{ $t('notFound.back') }}</button>
   </div>
 </template>
 

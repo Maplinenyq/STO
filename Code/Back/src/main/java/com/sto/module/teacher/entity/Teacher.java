@@ -21,9 +21,6 @@ public class Teacher {
 
     private String name;
 
-    /** 任教学科。 */
-    private String subject;
-
     /** 静态形象图片地址，model_type=image 时展示。 */
     private String avatarUrl;
 

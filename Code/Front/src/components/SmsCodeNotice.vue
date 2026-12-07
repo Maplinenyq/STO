@@ -3,10 +3,10 @@
     <div v-if="visible" class="sms-notice" role="status">
       <div class="sms-card">
         <span class="sms-dot"></span>
-        <span class="sms-label">【STO】演示短信</span>
+        <span class="sms-label">{{ $t('common.smsLabel') }}</span>
         <span class="sms-code">{{ code }}</span>
-        <span class="sms-hint">已发送至 {{ maskedPhone }}，5 分钟内有效</span>
-        <button class="sms-close" type="button" aria-label="关闭" @click="hide">×</button>
+        <span class="sms-hint">{{ $t('common.smsHint', { phone: maskedPhone }) }}</span>
+        <button class="sms-close" type="button" :aria-label="$t('common.close')" @click="hide">×</button>
       </div>
     </div>
   </Transition>

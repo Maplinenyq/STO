@@ -3,7 +3,7 @@
     class="captcha"
     role="button"
     tabindex="0"
-    title="点击刷新验证码"
+    :title="$t('common.refreshCaptcha')"
     @click="refresh"
     @keydown.enter.prevent="refresh"
   >

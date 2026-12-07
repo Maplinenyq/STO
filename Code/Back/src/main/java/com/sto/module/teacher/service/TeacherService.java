@@ -109,7 +109,6 @@ public class TeacherService extends ServiceImpl<TeacherMapper, Teacher> {
 
     private void apply(Teacher teacher, TeacherRequest request) {
         teacher.setName(request.name().trim());
-        teacher.setSubject(trimToNull(request.subject()));
         teacher.setAvatarUrl(trimToNull(request.avatarUrl()));
         String modelType = StringUtils.hasText(request.modelType()) ? request.modelType().trim() : "live2d";
         if (!"live2d".equals(modelType) && !"image".equals(modelType)) {

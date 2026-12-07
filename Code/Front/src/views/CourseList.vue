@@ -4,7 +4,7 @@
 
     <div class="page-inner">
       <header class="page-header">
-        <h1 class="page-title">{{ isAdmin ? '课件管理' : '我的收藏' }}</h1>
+        <h1 class="page-title">{{ isAdmin ? $t('course.adminTitle') : $t('course.studentTitle') }}</h1>
 
         <div class="header-actions">
           <div class="search-box">
@@ -15,7 +15,7 @@
             <input
               v-model="keyword"
               type="text"
-              :placeholder="isAdmin ? '搜索课程' : '搜索我的收藏'"
+              :placeholder="isAdmin ? $t('course.searchAdmin') : $t('course.searchStudent')"
             />
           </div>
           <button class="ghost-btn" type="button" :disabled="importing" @click="fileInput?.click()">
@@ -23,7 +23,7 @@
               <path d="M12 16V5m0 0 4 4m-4-4L8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
-            {{ importing ? '上传中…' : '导入课件' }}
+            {{ importing ? $t('course.importing') : $t('course.import') }}
           </button>
           <input
             ref="fileInput"
@@ -38,13 +38,13 @@
               <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
               <path d="M12 11v5M9.5 13.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
             </svg>
-            新建文件夹
+            {{ $t('course.newFolder') }}
           </button>
           <button class="ghost-btn back-home-btn" type="button" @click="goHome">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M19 12H6m0 0 5-5m-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            返回首页
+            {{ $t('common.backHome') }}
           </button>
         </div>
       </header>
@@ -52,7 +52,7 @@
       <!-- 路径面包屑 -->
       <nav class="crumbs" v-if="userStore.isLoggedIn">
         <button class="crumb" type="button" @click="goToCrumb(-1)">
-          {{ isAdmin ? '课件管理' : '我的收藏' }}
+          {{ isAdmin ? $t('course.adminTitle') : $t('course.studentTitle') }}
         </button>
         <template v-for="(crumb, index) in trail" :key="crumb.id">
           <span class="crumb-sep">/</span>
@@ -78,7 +78,7 @@
             @click="entry.type === 'folder' ? openFolder(entry.data) : openViewer(entry.data)"
           >
             <div v-if="entry.type === 'folder'" class="thumb folder-thumb">
-              <span class="badge count-badge">{{ entry.data.itemCount || 0 }} 门课程</span>
+              <span class="badge count-badge">{{ $t('course.folderCount', { n: entry.data.itemCount || 0 }) }}</span>
               <el-dropdown
                 class="card-menu"
                 trigger="click"
@@ -87,7 +87,7 @@
                 @command="(cmd) => onFolderCommand(cmd, entry.data)"
                 @click.stop
               >
-                <button class="dots-btn" type="button" aria-label="文件夹操作" @click.stop>
+                <button class="dots-btn" type="button" :aria-label="$t('course.folderActions')" @click.stop>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="5" cy="12" r="1.8" fill="currentColor" />
                     <circle cx="12" cy="12" r="1.8" fill="currentColor" />
@@ -101,20 +101,20 @@
                         <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M14.5 7.5 17 10" fill="none" stroke="currentColor" stroke-width="1.8" />
                       </svg>
-                      重命名
+                      {{ $t('course.rename') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="pin">
                       <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M12 14v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                       </svg>
-                      {{ entry.data.pinned ? '取消置顶' : '置顶' }}
+                      {{ entry.data.pinned ? $t('course.unpin') : $t('course.pin') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="delete" divided class="danger-item">
                       <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
-                      删除
+                      {{ $t('course.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -132,7 +132,7 @@
                 @command="(cmd) => onFileCommand(cmd, entry.data)"
                 @click.stop
               >
-                <button class="dots-btn" type="button" aria-label="课件操作" @click.stop>
+                <button class="dots-btn" type="button" :aria-label="$t('course.coursewareActions')" @click.stop>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="5" cy="12" r="1.8" fill="currentColor" />
                     <circle cx="12" cy="12" r="1.8" fill="currentColor" />
@@ -146,27 +146,27 @@
                         <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M14.5 7.5 17 10" fill="none" stroke="currentColor" stroke-width="1.8" />
                       </svg>
-                      重命名
+                      {{ $t('course.rename') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="pin">
                       <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M12 14v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                       </svg>
-                      {{ entry.data.pinned ? '取消置顶' : '置顶' }}
+                      {{ entry.data.pinned ? $t('course.unpin') : $t('course.pin') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="move">
                       <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M9 14h6m0 0-2.5-2.5M15 14l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
-                      移动到文件夹
+                      {{ $t('course.moveToFolder') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="delete" divided class="danger-item">
                       <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
-                      删除
+                      {{ $t('course.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>
                   <el-dropdown-menu v-else>
@@ -175,14 +175,14 @@
                         <path d="M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="M9 14h6m0 0-2.5-2.5M15 14l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
-                      移动到文件夹
+                      {{ $t('course.moveToFolder') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="unfavorite">
                       <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
                         <path d="m5 19 14-14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                       </svg>
-                      取消收藏
+                      {{ $t('course.removeFavorite') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -193,13 +193,13 @@
                   <path d="M10 6h20l8 8v28a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
                   <path d="M30 6v8h8M16 24h16M16 31h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
                 </svg>
-                <span v-if="entry.data.status === 'PARSING' || entry.data.status === 'PENDING'" class="parsing">解析中…</span>
+                <span v-if="entry.data.status === 'PARSING' || entry.data.status === 'PENDING'" class="parsing">{{ $t('course.parsing') }}</span>
               </div>
               <!-- 左上角浏览次数：打开预览弹窗的次数 -->
               <span
                 v-if="entry.data.status !== 'FAILED'"
                 class="view-badge"
-                :title="`浏览次数 ${entry.data.viewCount || 0}`"
+                :title="$t('common.views', { n: entry.data.viewCount || 0 })"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
@@ -207,22 +207,22 @@
                 </svg>
                 {{ entry.data.viewCount || 0 }}
               </span>
-              <span v-if="entry.data.status === 'FAILED'" class="badge danger">解析失败</span>
+              <span v-if="entry.data.status === 'FAILED'" class="badge danger">{{ $t('course.parseFailed') }}</span>
             </div>
 
             <div class="card-meta">
               <template v-if="entry.type === 'folder'">
-                <span class="folder-tag">文件夹</span>
+                <span class="folder-tag">{{ $t('course.folderTag') }}</span>
                 <h3 class="card-title">{{ entry.data.name }}</h3>
               </template>
               <template v-else>
-                <span v-if="entry.data.pinned" class="pin-tag">置顶</span>
+                <span v-if="entry.data.pinned" class="pin-tag">{{ $t('course.pinnedTag') }}</span>
                 <h3 class="card-title">{{ stripExt(entry.data.fileName) }}</h3>
                 <p class="card-sub">
                   <svg class="sub-icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.6" />
                   </svg>
-                  {{ entry.data.slideCount || 0 }} 页 · {{ formatDate(entry.data.createdAt) }}
+                  {{ $t('common.pages', { n: entry.data.slideCount || 0 }) }} · {{ formatDate(entry.data.createdAt) }}
                 </p>
               </template>
             </div>
@@ -231,7 +231,7 @@
 
         <el-empty
           v-else-if="!loading && !searching"
-          :description="keyword ? '没有匹配的内容' : (isAdmin ? '这里还没有内容，点右上角新建文件夹或导入课件' : '还没有收藏课件，可点右上角导入课件，或稍后在首页搜索收藏')"
+          :description="keyword ? $t('course.emptySearch') : (isAdmin ? $t('course.emptyAdmin') : $t('course.emptyStudent'))"
         />
 
         <BasePagination
@@ -245,8 +245,8 @@
       <!-- 页脚 -->
       <footer class="footer">
         <div class="footer-inner">
-          <span>STO · AI 数字虚拟教师在线教学平台</span>
-          <span>© 2026 STO · 20230144022宁永前 · 毕业设计</span>
+          <span>{{ $t('home.footerPlatform') }}</span>
+          <span>{{ $t('home.footerCredit') }}</span>
         </div>
       </footer>
     </div>
@@ -254,21 +254,21 @@
     <!-- 新建文件夹 -->
     <BaseDialog
       v-model="folderDialog"
-      title="新建文件夹"
-      description="在当前位置创建一个新的文件夹，方便归类课件。"
+      :title="$t('course.newFolderTitle')"
+      :description="$t('course.newFolderDesc')"
       width="440px"
     >
       <el-input
         v-model="newFolderName"
         class="dialog-input"
         maxlength="128"
-        placeholder="请输入文件夹名称"
+        :placeholder="$t('course.folderNamePlaceholder')"
         @keyup.enter="submitFolder"
       />
       <template #footer>
-        <button class="dialog-btn" type="button" @click="folderDialog = false">取消</button>
+        <button class="dialog-btn" type="button" @click="folderDialog = false">{{ $t('common.cancel') }}</button>
         <button class="dialog-btn dialog-btn--primary" type="button" :disabled="creating" @click="submitFolder">
-          {{ creating ? '创建中…' : '创建' }}
+          {{ creating ? $t('course.creating') : $t('course.create') }}
         </button>
       </template>
     </BaseDialog>
@@ -276,21 +276,21 @@
     <!-- 重命名文件夹 -->
     <BaseDialog
       v-model="renameDialog"
-      title="重命名文件夹"
-      description="修改文件夹名称，同一级目录下不能重名。"
+      :title="$t('course.renameFolderTitle')"
+      :description="$t('course.renameFolderDesc')"
       width="440px"
     >
       <el-input
         v-model="renameValue"
         class="dialog-input"
         maxlength="128"
-        placeholder="请输入文件夹名称"
+        :placeholder="$t('course.folderNamePlaceholder')"
         @keyup.enter="submitRename"
       />
       <template #footer>
-        <button class="dialog-btn" type="button" @click="renameDialog = false">取消</button>
+        <button class="dialog-btn" type="button" @click="renameDialog = false">{{ $t('common.cancel') }}</button>
         <button class="dialog-btn dialog-btn--primary" type="button" :disabled="renaming" @click="submitRename">
-          {{ renaming ? '保存中…' : '保存' }}
+          {{ renaming ? $t('course.saving') : $t('course.save') }}
         </button>
       </template>
     </BaseDialog>
@@ -298,14 +298,14 @@
     <!-- 删除文件夹确认 -->
     <BaseDialog
       v-model="deleteDialog"
-      title="删除文件夹"
+      :title="$t('course.deleteFolderTitle')"
       :description="deleteDescription"
       width="440px"
     >
       <template #footer>
-        <button class="dialog-btn" type="button" @click="deleteDialog = false">取消</button>
+        <button class="dialog-btn" type="button" @click="deleteDialog = false">{{ $t('common.cancel') }}</button>
         <button class="dialog-btn dialog-btn--danger" type="button" :disabled="deleting" @click="submitDelete">
-          {{ deleting ? '删除中…' : '删除' }}
+          {{ deleting ? $t('course.deleting') : $t('course.delete') }}
         </button>
       </template>
     </BaseDialog>
@@ -313,35 +313,35 @@
     <!-- 课件操作：重命名 / 删除 -->
     <BaseDialog
       v-model="fileRenameDialog"
-      title="重命名课件"
-      description="扩展名会自动沿用原文件格式，无需手动输入。"
+      :title="$t('course.renameCoursewareTitle')"
+      :description="$t('course.renameCoursewareDesc')"
       width="440px"
     >
       <el-input
         v-model="fileRenameValue"
         class="dialog-input"
         maxlength="200"
-        placeholder="请输入课件名称"
+        :placeholder="$t('course.coursewareNamePlaceholder')"
         @keyup.enter="submitFileRename"
       />
       <template #footer>
-        <button class="dialog-btn" type="button" @click="fileRenameDialog = false">取消</button>
+        <button class="dialog-btn" type="button" @click="fileRenameDialog = false">{{ $t('common.cancel') }}</button>
         <button class="dialog-btn dialog-btn--primary" type="button" :disabled="fileRenaming" @click="submitFileRename">
-          {{ fileRenaming ? '保存中…' : '保存' }}
+          {{ fileRenaming ? $t('course.saving') : $t('course.save') }}
         </button>
       </template>
     </BaseDialog>
 
     <BaseDialog
       v-model="fileDeleteDialog"
-      title="删除课件"
+      :title="$t('course.deleteCoursewareTitle')"
       :description="fileDeleteDescription"
       width="440px"
     >
       <template #footer>
-        <button class="dialog-btn" type="button" @click="fileDeleteDialog = false">取消</button>
+        <button class="dialog-btn" type="button" @click="fileDeleteDialog = false">{{ $t('common.cancel') }}</button>
         <button class="dialog-btn dialog-btn--danger" type="button" :disabled="fileDeleting" @click="submitFileDelete">
-          {{ fileDeleting ? '删除中…' : '删除' }}
+          {{ fileDeleting ? $t('course.deleting') : $t('course.delete') }}
         </button>
       </template>
     </BaseDialog>
@@ -349,12 +349,12 @@
     <!-- 移动到文件夹 -->
     <BaseDialog
       v-model="moveDialog"
-      title="移动到文件夹"
-      description="选择当前课程下的目标文件夹，移动后原目录不再显示该课件。"
+      :title="$t('course.moveTitle')"
+      :description="$t('course.moveDesc')"
       width="460px"
     >
-      <el-select v-model="moveTargetFolder" class="dialog-select" placeholder="选择目标文件夹">
-        <el-option :value="0" label="根目录（不放文件夹）" />
+      <el-select v-model="moveTargetFolder" class="dialog-select" :placeholder="$t('course.movePlaceholder')">
+        <el-option :value="0" :label="$t('course.rootOption')" />
         <el-option
           v-for="folder in moveFolderOptions"
           :key="folder.id"
@@ -363,9 +363,9 @@
         />
       </el-select>
       <template #footer>
-        <button class="dialog-btn" type="button" @click="moveDialog = false">取消</button>
+        <button class="dialog-btn" type="button" @click="moveDialog = false">{{ $t('common.cancel') }}</button>
         <button class="dialog-btn dialog-btn--primary" type="button" :disabled="moving" @click="submitMove">
-          {{ moving ? '移动中…' : '移动' }}
+          {{ moving ? $t('course.moving') : $t('course.move') }}
         </button>
       </template>
     </BaseDialog>
@@ -409,10 +409,12 @@ import {
   uploadCourseware
 } from '@/api'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 
 // 入场动效：纯 CSS 关键帧（与登录页一致），只播放一次，结束后不影响 hover
 const entering = ref(true)
@@ -460,7 +462,7 @@ const deleteTarget = ref(null)
 const deleting = ref(false)
 const deleteDescription = computed(() =>
   deleteTarget.value
-    ? `确定删除文件夹「${deleteTarget.value.name}」吗？文件夹内还有内容时无法删除。`
+    ? t('course.deleteFolderConfirm', { name: deleteTarget.value.name })
     : ''
 )
 
@@ -474,7 +476,7 @@ const fileDeleteTarget = ref(null)
 const fileDeleting = ref(false)
 const fileDeleteDescription = computed(() =>
   fileDeleteTarget.value
-    ? `确定删除课件「${stripExt(fileDeleteTarget.value.fileName)}」吗？原文件、页图与搜索索引会一并删除，无法恢复。`
+    ? t('course.deleteCoursewareConfirm', { name: stripExt(fileDeleteTarget.value.fileName) })
     : ''
 )
 
@@ -664,7 +666,7 @@ function openCreateFolder() {
 async function submitFolder() {
   const name = newFolderName.value.trim()
   if (!name) {
-    ElMessage.warning('请输入文件夹名称')
+    ElMessage.warning(t('course.msgEnterFolderName'))
     return
   }
   creating.value = true
@@ -675,7 +677,7 @@ async function submitFolder() {
       name
     })
     folderDialog.value = false
-    ElMessage.success('文件夹已创建')
+    ElMessage.success(t('course.msgFolderCreated'))
     await loadAll()
   } catch (e) {
     // 拦截器已提示
@@ -700,7 +702,7 @@ function onFolderCommand(command, folder) {
 async function togglePin(folder) {
   try {
     await updateFolder(folder.id, { pinned: !folder.pinned })
-    ElMessage.success(folder.pinned ? '已取消置顶' : '已置顶')
+    ElMessage.success(folder.pinned ? t('course.msgUnpinned') : t('course.msgPinned'))
     await loadAll()
   } catch (e) {
     // 拦截器已提示
@@ -718,7 +720,7 @@ async function submitDelete() {
   try {
     await deleteFolder(deleteTarget.value.id)
     deleteDialog.value = false
-    ElMessage.success('文件夹已删除')
+    ElMessage.success(t('course.msgFolderDeleted'))
     await loadAll()
   } catch (e) {
     // 拦截器已提示（文件夹非空等）
@@ -748,7 +750,7 @@ function onFileCommand(command, item) {
 async function unfavoriteFile(item) {
   try {
     await unfavoriteCourseware(item.id)
-    ElMessage.success('已取消收藏')
+    ElMessage.success(t('course.msgUnfavorited'))
     await loadAll()
   } catch (e) {
     // 拦截器已提示
@@ -758,7 +760,7 @@ async function unfavoriteFile(item) {
 async function toggleFilePin(item) {
   try {
     await pinCourseware(item.id, !item.pinned)
-    ElMessage.success(item.pinned ? '已取消置顶' : '已置顶')
+    ElMessage.success(item.pinned ? t('course.msgUnpinned') : t('course.msgPinned'))
     await refreshAfterMutation()
   } catch (e) {
     // 拦截器已提示
@@ -807,7 +809,7 @@ async function submitMove() {
       await moveFavoriteCourseware(moveTarget.value.id, folderId)
     }
     moveDialog.value = false
-    ElMessage.success('已移动到目标文件夹')
+    ElMessage.success(t('course.msgMoved'))
     await refreshAfterMutation()
   } catch (e) {
     // 拦截器已提示
@@ -830,14 +832,14 @@ async function submitFileRename() {
   if (!fileRenameTarget.value) return
   const name = fileRenameValue.value.trim()
   if (!name) {
-    ElMessage.warning('请输入课件名称')
+    ElMessage.warning(t('course.msgEnterCoursewareName'))
     return
   }
   fileRenaming.value = true
   try {
     await renameCourseware(fileRenameTarget.value.id, name)
     fileRenameDialog.value = false
-    ElMessage.success('重命名成功')
+    ElMessage.success(t('course.msgRenamed'))
     await refreshAfterMutation()
   } catch (e) {
     // 拦截器已提示
@@ -853,7 +855,7 @@ async function submitFileDelete() {
     await deleteCourseware(fileDeleteTarget.value.id)
     delete covers.value[fileDeleteTarget.value.id]
     fileDeleteDialog.value = false
-    ElMessage.success('课件已删除')
+    ElMessage.success(t('course.msgCoursewareDeleted'))
     await refreshAfterMutation()
   } catch (e) {
     // 拦截器已提示
@@ -865,14 +867,14 @@ async function submitFileDelete() {
 async function submitRename() {
   const name = renameValue.value.trim()
   if (!name) {
-    ElMessage.warning('请输入文件夹名称')
+    ElMessage.warning(t('course.msgEnterFolderName'))
     return
   }
   renaming.value = true
   try {
     await updateFolder(renameTarget.value.id, { name })
     renameDialog.value = false
-    ElMessage.success('重命名成功')
+    ElMessage.success(t('course.msgRenamed'))
     await loadAll()
   } catch (e) {
     // 拦截器已提示
@@ -886,7 +888,7 @@ async function onFilesPicked(event) {
   event.target.value = ''
   if (!files.length) return
   if (!course.value) {
-    ElMessage.warning('还没有课程，请先创建课程')
+    ElMessage.warning(t('course.msgNoCourse'))
     return
   }
   const allowed = ['pptx', 'pdf']
@@ -897,11 +899,11 @@ async function onFilesPicked(event) {
   for (const file of files) {
     const ext = (file.name.split('.').pop() || '').toLowerCase()
     if (!allowed.includes(ext)) {
-      failures.push(`${file.name}（仅支持 pptx/pdf）`)
+      failures.push(t('course.uploadUnsupported', { name: file.name }))
       continue
     }
     if (file.size > maxSize) {
-      failures.push(`${file.name}（超过 50MB）`)
+      failures.push(t('course.uploadTooLarge', { name: file.name }))
       continue
     }
     const formData = new FormData()
@@ -918,10 +920,10 @@ async function onFilesPicked(event) {
   }
   importing.value = false
   if (success) {
-    ElMessage.success(`已上传 ${success} 个课件，正在解析`)
+    ElMessage.success(t('course.uploadSuccess', { n: success }))
   }
   if (failures.length) {
-    ElMessage.warning(`部分文件未上传：${failures.join('、')}`)
+    ElMessage.warning(t('course.uploadPartial', { names: failures.join(t('common.listSeparator')) }))
   }
   await loadAll()
 }
@@ -956,11 +958,11 @@ async function toggleViewerFavorite() {
       viewerFavorited.value = false
       files.value = files.value.filter((item) => item.id !== cw.id)
       searchResults.value = searchResults.value.filter((item) => item.id !== cw.id)
-      ElMessage.success('已取消收藏')
+      ElMessage.success(t('course.msgUnfavorited'))
     } else {
       await favoriteCourseware(cw.id)
       viewerFavorited.value = true
-      ElMessage.success('已收藏')
+      ElMessage.success(t('course.msgFavorited'))
     }
   } catch (e) {
     // 拦截器已提示
@@ -979,7 +981,7 @@ onMounted(async () => {
   const list = res.data || []
   course.value = list[0] || null
   if (!course.value) {
-    ElMessage.warning('还没有课程，请先创建课程')
+    ElMessage.warning(t('course.msgNoCourse'))
     return
   }
   await loadAll()
@@ -1466,6 +1468,78 @@ onBeforeUnmount(() => {
     gap: 6px;
     text-align: center;
   }
+}
+
+/* ===== 深色主题适配 ===== */
+html[data-theme='dark'] .ghost-btn {
+  background: rgba(124, 92, 255, 0.16);
+  border-color: rgba(124, 92, 255, 0.34);
+  color: #e3ddff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme='dark'] .ghost-btn:hover:not(:disabled) {
+  background: rgba(124, 92, 255, 0.26);
+  border-color: rgba(124, 92, 255, 0.55);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .search-box {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(124, 92, 255, 0.28);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme='dark'] .search-box:hover,
+html[data-theme='dark'] .search-box:focus-within {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(124, 92, 255, 0.55);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .search-box input::placeholder {
+  color: var(--sto-text-faint);
+}
+
+html[data-theme='dark'] .thumb {
+  background: #1a2438;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .folder-thumb {
+  background: linear-gradient(150deg, #241f45 0%, #2a2452 55%, #241f45 100%);
+}
+
+html[data-theme='dark'] .file-thumb {
+  background: #1a2438;
+}
+
+html[data-theme='dark'] .dots-btn {
+  background: rgba(22, 31, 52, 0.9);
+  color: var(--sto-text-muted);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme='dark'] .dots-btn:hover {
+  background: rgba(124, 92, 255, 0.3);
+  color: #fff;
+}
+
+html[data-theme='dark'] .dialog-input :deep(.el-input__wrapper),
+html[data-theme='dark'] .dialog-select :deep(.el-select__wrapper) {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+}
+
+html[data-theme='dark'] .dialog-input :deep(.el-input__wrapper.is-focus),
+html[data-theme='dark'] .dialog-select :deep(.el-select__wrapper.is-focused) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme='dark'] .footer {
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 </style>
 

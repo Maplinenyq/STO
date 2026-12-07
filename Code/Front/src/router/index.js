@@ -1,42 +1,43 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import i18n from '@/i18n'
 
 const routes = [
   {
     path: '/',
     name: 'home',
     component: () => import('@/views/Home.vue'),
-    meta: { title: 'STO · AI 数字虚拟教师在线教学平台' }
+    meta: { titleKey: 'routeTitle.home' }
   },
   {
     path: '/login',
     name: 'login',
     component: () => import('@/views/Login.vue'),
-    meta: { title: '登录 · STO' }
+    meta: { titleKey: 'routeTitle.login' }
   },
   {
     path: '/courses',
     name: 'course-list',
     component: () => import('@/views/CourseList.vue'),
-    meta: { title: '课程 · STO', requiresAuth: true }
+    meta: { titleKey: 'routeTitle.courseList', requiresAuth: true }
   },
   {
     path: '/teachers',
     name: 'teacher-list',
     component: () => import('@/views/TeacherList.vue'),
-    meta: { title: '教师 · STO', requiresAuth: true }
+    meta: { titleKey: 'routeTitle.teacherList', requiresAuth: true }
   },
   {
     path: '/classroom/:id',
     name: 'classroom',
     component: () => import('@/views/Classroom.vue'),
-    meta: { title: '课堂 · STO', requiresAuth: true }
+    meta: { titleKey: 'routeTitle.classroom', requiresAuth: true }
   },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/views/NotFound.vue'),
-    meta: { title: '页面不存在 · STO' }
+    meta: { titleKey: 'routeTitle.notFound' }
   }
 ]
 
@@ -61,7 +62,9 @@ router.beforeEach((to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title || 'STO · AI 数字虚拟教师在线教学平台'
+  document.title = to.meta.titleKey
+    ? i18n.global.t(to.meta.titleKey)
+    : i18n.global.t('routeTitle.home')
 })
 
 export default router

@@ -1,16 +1,16 @@
 <template>
   <BaseDialog
     :model-value="modelValue"
-    title="课件预览"
+    :title="$t('viewer.title')"
     :description="subtitle"
-    width="82%"
+    width="min(1080px, calc(110vh + 56px))"
     hide-footer
     @update:model-value="(value) => emit('update:modelValue', value)"
   >
     <div v-if="courseware" class="viewer">
       <div class="viewer-toolbar">
         <div class="viewer-pager">
-          <button class="viewer-nav" type="button" :disabled="pageNo <= 1" aria-label="上一页" @click="pageNo--">
+          <button class="viewer-nav" type="button" :disabled="pageNo <= 1" :aria-label="$t('pager.prev')" @click="pageNo--">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -19,7 +19,7 @@
             <strong>{{ pageNo }}</strong>
             <em>/ {{ courseware.slideCount || 0 }}</em>
           </span>
-          <button class="viewer-nav" type="button" :disabled="pageNo >= courseware.slideCount" aria-label="下一页" @click="pageNo++">
+          <button class="viewer-nav" type="button" :disabled="pageNo >= courseware.slideCount" :aria-label="$t('pager.next')" @click="pageNo++">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -43,19 +43,19 @@
                 stroke-linejoin="round"
               />
             </svg>
-            {{ favorited ? '已收藏' : '收藏' }}
+            {{ favorited ? $t('viewer.favorited') : $t('viewer.favorite') }}
           </button>
 
           <button class="start-class-btn" type="button" @click="startClass">
             <span class="start-icon">
               <QAvatar :size="30" variant="teacher" />
             </span>
-            <span class="start-text">智能解析并开始上课</span>
+            <span class="start-text">{{ $t('viewer.startClass') }}</span>
           </button>
         </div>
       </div>
 
-      <p v-if="courseware.status === 'FAILED'" class="fail-msg">解析失败：{{ courseware.errorMsg }}</p>
+      <p v-if="courseware.status === 'FAILED'" class="fail-msg">{{ $t('viewer.parseFailed', { msg: courseware.errorMsg }) }}</p>
 
       <div class="slide-wrap">
         <img
@@ -64,7 +64,7 @@
           :src="layer.url || undefined"
           class="slide-layer"
           :class="[layer.dirClass, { 'is-front': frontIndex === i, 'is-visible': layer.visible }]"
-          alt="幻灯片页图"
+          :alt="$t('viewer.slideAlt')"
         />
         <Transition name="fade">
           <div v-if="imgLoading" class="slide-loading">
@@ -79,6 +79,7 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import BaseDialog from '@/components/BaseDialog.vue'
 import QAvatar from '@/components/QAvatar.vue'
@@ -96,6 +97,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'view', 'toggle-favorite'])
 
 const router = useRouter()
+const { t } = useI18n()
 const userStore = useUserStore()
 
 const pageNo = ref(1)
@@ -197,7 +199,7 @@ async function loadSlide() {
     showSlide(url, target)
     preloadAdjacent()
   } catch (e) {
-    if (seq === loadSeq) ElMessage.error('加载页图失败：' + e.message)
+    if (seq === loadSeq) ElMessage.error(t('viewer.loadFailed', { msg: e.message }))
   } finally {
     if (seq === loadSeq) {
       clearTimeout(loadingTimer)
@@ -292,7 +294,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 .viewer-pager {
   display: inline-flex;
@@ -438,20 +440,21 @@ onBeforeUnmount(() => {
 }
 .slide-wrap {
   position: relative;
-  height: 62vh;
-  min-height: 380px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
   border-radius: 16px;
   background: linear-gradient(180deg, #f7f8fc 0%, #eef1f8 100%);
   border: 1px solid rgba(22, 35, 59, 0.05);
   overflow: hidden;
 }
-/* 双图层：固定高度 + 绝对定位，切换只改 opacity/transform，不重排不卸载 */
+/* 双图层：固定比例 + 绝对定位，切换只改 opacity/transform，不重排不卸载 */
 .slide-layer {
   position: absolute;
-  inset: 18px;
+  inset: 12px;
   margin: auto;
-  max-width: calc(100% - 36px);
-  max-height: calc(100% - 36px);
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
   border-radius: 8px;
   box-shadow: 0 14px 36px rgba(22, 35, 59, 0.16);
   opacity: 0;
@@ -501,5 +504,71 @@ onBeforeUnmount(() => {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ===== 深色主题：预览弹窗 ===== */
+html[data-theme='dark'] .viewer-pager {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(124, 92, 255, 0.28);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+html[data-theme='dark'] .viewer-nav {
+  background: rgba(124, 92, 255, 0.14);
+  color: var(--sto-text-secondary);
+}
+
+html[data-theme='dark'] .viewer-nav:hover:not(:disabled) {
+  background: rgba(124, 92, 255, 0.26);
+  color: #fff;
+}
+
+html[data-theme='dark'] .page-info em {
+  color: var(--sto-text-muted);
+}
+
+html[data-theme='dark'] .fav-toggle {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(124, 92, 255, 0.35);
+  color: var(--sto-primary-light);
+}
+
+html[data-theme='dark'] .fav-toggle:hover {
+  background: rgba(124, 92, 255, 0.18);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .fav-toggle.done {
+  background: rgba(124, 92, 255, 0.22);
+  border-color: rgba(124, 92, 255, 0.5);
+}
+
+html[data-theme='dark'] .start-class-btn {
+  background: linear-gradient(135deg, #8a6bff 0%, #6d4aff 100%) padding-box;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(109, 74, 255, 0.3);
+}
+
+html[data-theme='dark'] .start-class-btn:hover {
+  color: #fff;
+  box-shadow: 0 12px 26px rgba(109, 74, 255, 0.4);
+}
+
+html[data-theme='dark'] .start-icon :deep(.q-avatar) {
+  box-shadow: 0 0 0 2px #16213a, 0 0 0 3px rgba(124, 92, 255, 0.4);
+}
+
+html[data-theme='dark'] .slide-wrap {
+  background: linear-gradient(180deg, #1a2438 0%, #131c31 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark'] .slide-layer {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] .slide-loading {
+  background: rgba(19, 28, 49, 0.6);
 }
 </style>

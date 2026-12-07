@@ -15,7 +15,7 @@
           <h3 class="sto-dialog-title">{{ title }}</h3>
           <p v-if="description" class="sto-dialog-desc">{{ description }}</p>
         </div>
-        <button class="sto-dialog-close" type="button" aria-label="关闭" @click="close">
+        <button class="sto-dialog-close" type="button" :aria-label="$t('common.close')" @click="close">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
           </svg>
@@ -30,8 +30,8 @@
     <template v-if="!hideFooter" #footer>
       <div class="sto-dialog-footer">
         <slot name="footer">
-          <button class="dialog-btn" type="button" @click="close">取消</button>
-          <button class="dialog-btn dialog-btn--primary" type="button" @click="emit('confirm')">确定</button>
+          <button class="dialog-btn" type="button" @click="close">{{ $t('common.cancel') }}</button>
+          <button class="dialog-btn dialog-btn--primary" type="button" @click="emit('confirm')">{{ $t('common.confirm') }}</button>
         </slot>
       </div>
     </template>
@@ -59,11 +59,43 @@ function close() {
 <style>
 /* 弹窗挂载在 body 上，样式需全局；类名限定在 .sto-dialog 内避免污染 */
 .sto-dialog {
+  position: relative;
   padding: 0;
   border-radius: 20px;
   overflow: hidden;
-  background: #fff;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfaff 100%);
   box-shadow: 0 24px 64px rgba(22, 35, 59, 0.18);
+}
+
+/* 顶部品牌色细线，弱化纯白弹窗的单调感 */
+.sto-dialog::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #8a6bff 0%, #6d4aff 50%, #b9a7ff 100%);
+  z-index: 2;
+}
+
+/* 遮罩层加一点模糊，弹窗层级更清晰 */
+.el-overlay {
+  background-color: rgba(10, 17, 32, 0.46);
+  backdrop-filter: blur(3px);
+}
+
+/* 表单类弹窗内容较高时可滚动，预览类弹窗不受限 */
+.sto-dialog:not(.sto-dialog--no-footer) .el-dialog__body {
+  max-height: calc(84vh - 190px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 640px) {
+  .sto-dialog {
+    width: calc(100vw - 28px) !important;
+  }
 }
 .sto-dialog .el-dialog__header {
   padding: 0;
@@ -131,7 +163,8 @@ function close() {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  padding: 24px 28px 26px;
+  padding: 20px 28px 24px;
+  border-top: 1px solid rgba(22, 35, 59, 0.07);
 }
 .dialog-btn {
   height: 40px;
@@ -182,5 +215,34 @@ function close() {
   color: #fff;
   border: none;
   box-shadow: 0 12px 26px rgba(214, 69, 69, 0.36);
+}
+
+/* ===== 深色主题适配 ===== */
+html[data-theme='dark'] .sto-dialog {
+  background: linear-gradient(180deg, #182342 0%, #131c31 100%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+html[data-theme='dark'] .el-overlay {
+  background-color: rgba(3, 7, 16, 0.62);
+}
+html[data-theme='dark'] .sto-dialog-footer {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark'] .sto-dialog-close {
+  color: #8c9ab2;
+}
+html[data-theme='dark'] .sto-dialog-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--sto-text-dark);
+}
+html[data-theme='dark'] .dialog-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--sto-text-dark);
+}
+html[data-theme='dark'] .dialog-btn:hover:not(:disabled) {
+  border-color: rgba(124, 92, 255, 0.5);
+  color: var(--sto-primary-light);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
 }
 </style>
