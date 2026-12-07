@@ -1175,21 +1175,58 @@ onBeforeUnmount(() => {
   letter-spacing: 4px;
   color: var(--sto-text-dark);
 }
+
+/* 英文标题较长：压缩字号并保持单行 */
+html[lang^='en'] .hero-title {
+  font-size: clamp(30px, 3.6vw, 46px);
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
 .hero-subtitle {
   margin: 12px 0 0;
   font-size: 13.5px;
   color: var(--sto-text-muted);
 }
 
-/* 输入卡片 */
+/* 输入卡片：紫色渐变描边 + 柔和外发光 */
 .composer {
+  position: relative;
   width: 100%;
   margin-top: 40px;
   padding: 36px 48px 20px;
   background: var(--sto-glass);
   border-radius: var(--sto-radius-lg);
-  box-shadow: var(--sto-shadow-card-lg);
+  box-shadow:
+    0 0 0 1px rgba(124, 92, 255, 0.22),
+    0 0 26px rgba(124, 92, 255, 0.16),
+    0 18px 48px rgba(20, 10, 60, 0.14);
   text-align: left;
+  transition: box-shadow 0.3s ease;
+}
+.composer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    120deg,
+    rgba(168, 142, 255, 0.9),
+    rgba(124, 92, 255, 0.35) 36%,
+    rgba(124, 92, 255, 0.16) 62%,
+    rgba(168, 142, 255, 0.72)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.composer:focus-within {
+  box-shadow:
+    0 0 0 1px rgba(124, 92, 255, 0.5),
+    0 0 36px rgba(124, 92, 255, 0.26),
+    0 18px 48px rgba(20, 10, 60, 0.18);
 }
 .composer-input {
   width: 100%;
@@ -1858,6 +1895,10 @@ onBeforeUnmount(() => {
     font-size: 40px;
     letter-spacing: 2px;
   }
+  html[lang^='en'] .hero-title {
+    font-size: 34px;
+    letter-spacing: 1px;
+  }
   .discover-grid {
     grid-template-columns: 1fr;
   }
@@ -1870,6 +1911,13 @@ onBeforeUnmount(() => {
   .support-pills {
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  html[lang^='en'] .hero-title {
+    white-space: normal;
+    font-size: 30px;
   }
 }
 
@@ -1897,6 +1945,20 @@ onBeforeUnmount(() => {
 }
 
 /* ===== 深色主题局部适配 ===== */
+html[data-theme='dark'] .composer {
+  box-shadow:
+    0 0 0 1px rgba(124, 92, 255, 0.32),
+    0 0 30px rgba(124, 92, 255, 0.2),
+    0 18px 48px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] .composer:focus-within {
+  box-shadow:
+    0 0 0 1px rgba(124, 92, 255, 0.58),
+    0 0 40px rgba(124, 92, 255, 0.3),
+    0 18px 48px rgba(0, 0, 0, 0.55);
+}
+
 html[data-theme='dark'] .menu-panel {
   background: rgba(22, 31, 52, 0.96);
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;

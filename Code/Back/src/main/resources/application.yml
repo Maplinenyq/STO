@@ -5,6 +5,9 @@ server:
 spring:
   application:
     name: sto-backend
+  # 本地私密配置（不入库），可放 DashScope Key 等敏感信息
+  config:
+    import: optional:file:./config/local.yml
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:sto}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true

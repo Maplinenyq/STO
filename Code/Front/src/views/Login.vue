@@ -1314,12 +1314,13 @@ html[data-theme='dark'] .form-wrap {
 }
 
 html[data-theme='dark'] .input-wrap {
-  background: rgba(255, 255, 255, 0.06);
+  /* 与浏览器自动填充色保持一致，避免输入框两侧露出浅色内边距 */
+  background: #1a2438;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
 }
 
 html[data-theme='dark'] .input-wrap:focus-within {
-  background: rgba(255, 255, 255, 0.1);
+  background: #202c45;
 }
 
 html[data-theme='dark'] .input-wrap input:-webkit-autofill,

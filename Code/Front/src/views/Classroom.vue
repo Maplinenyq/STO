@@ -543,7 +543,12 @@ function onKeydown(event) {
 }
 
 function leave() {
-  router.push('/courses')
+  // 返回来时的页面；直接打开课堂时兜底回首页
+  if (window.history.state?.back) {
+    router.back()
+  } else {
+    router.push('/')
+  }
 }
 
 onMounted(async () => {
@@ -586,13 +591,14 @@ onBeforeUnmount(() => {
 .topbar {
   position: relative;
   z-index: 4;
-  height: 64px;
+  height: 48px;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 0 22px;
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 0 14px;
   background: rgba(255, 255, 255, 0.82);
   border-bottom: 1px solid rgba(22, 35, 59, 0.06);
   backdrop-filter: blur(16px);
@@ -708,8 +714,8 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: grid;
   grid-template-columns: 460px minmax(0, 1fr);
-  gap: 18px;
-  padding: 18px 20px 20px;
+  gap: 8px;
+  padding: 8px 12px 10px;
 }
 
 /* ===== 聊天 ===== */
@@ -973,7 +979,7 @@ onBeforeUnmount(() => {
 .board {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
   min-height: 0;
   min-width: 0;
 }
@@ -982,7 +988,7 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 14px;
+  padding: 8px 10px;
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(22, 35, 59, 0.06);
@@ -1233,13 +1239,15 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(22, 35, 59, 0.06);
 }
 .mode-switch button {
-  padding: 5px 12px;
+  width: 72px;
+  padding: 5px 0;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: var(--sto-text-secondary);
   font-family: var(--sto-font);
   font-size: 11px;
+  text-align: center;
   cursor: pointer;
   transition: all 0.22s ease;
 }
@@ -1396,7 +1404,8 @@ onBeforeUnmount(() => {
 /* ===== 上课模式：课堂互动 ===== */
 .class-chat {
   flex: none;
-  height: 240px;
+  /* 与编辑模式的讲稿面板同高，切换模式时课件区域不跳动 */
+  height: 208px;
   display: flex;
   flex-direction: column;
   padding: 12px 16px;
@@ -1728,5 +1737,171 @@ onBeforeUnmount(() => {
   .slide-fade-leave-active {
     transition: none;
   }
+}
+
+/* ===== 深色主题适配 ===== */
+html[data-theme='dark'] .classroom {
+  background: var(--sto-bg);
+}
+
+html[data-theme='dark'] .topbar {
+  background: rgba(13, 20, 36, 0.86);
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+html[data-theme='dark'] .icon-btn,
+html[data-theme='dark'] .ghost-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--sto-text-secondary);
+}
+html[data-theme='dark'] .icon-btn:hover,
+html[data-theme='dark'] .ghost-btn:hover {
+  border-color: rgba(124, 92, 255, 0.45);
+  color: var(--sto-primary-light);
+}
+html[data-theme='dark'] .tb-chip {
+  background: rgba(124, 92, 255, 0.16);
+  color: var(--sto-primary-light);
+}
+html[data-theme='dark'] .live-pill {
+  background: rgba(34, 197, 94, 0.16);
+  color: #6ee7a8;
+}
+
+/* 面板与卡片 */
+html[data-theme='dark'] .chat-panel,
+html[data-theme='dark'] .slide-panel,
+html[data-theme='dark'] .script-panel,
+html[data-theme='dark'] .class-chat {
+  background: rgba(20, 29, 48, 0.92);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+}
+html[data-theme='dark'] .chat-head {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+html[data-theme='dark'] .ai-card,
+html[data-theme='dark'] .script-card,
+html[data-theme='dark'] .composer,
+html[data-theme='dark'] .cc-input {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+html[data-theme='dark'] .ai-card {
+  box-shadow: none;
+}
+html[data-theme='dark'] .ai-text,
+html[data-theme='dark'] .cc-bubble p {
+  color: var(--sto-text);
+}
+html[data-theme='dark'] .opt-chip {
+  background: rgba(124, 92, 255, 0.14);
+}
+html[data-theme='dark'] .think-row {
+  background: rgba(255, 255, 255, 0.06);
+}
+html[data-theme='dark'] .composer:focus-within,
+html[data-theme='dark'] .cc-input:focus-within {
+  border-color: rgba(124, 92, 255, 0.5);
+}
+html[data-theme='dark'] .composer textarea::placeholder,
+html[data-theme='dark'] .cc-input input::placeholder {
+  color: var(--sto-text-faint);
+}
+html[data-theme='dark'] .tool-btn {
+  color: var(--sto-text-muted);
+}
+html[data-theme='dark'] .tool-btn:hover {
+  background: rgba(124, 92, 255, 0.16);
+  color: var(--sto-primary-light);
+}
+html[data-theme='dark'] .tool-hint {
+  color: var(--sto-text-faint);
+}
+
+/* 课件区与讲稿 */
+html[data-theme='dark'] .slide-stage {
+  background: #0b1322;
+}
+html[data-theme='dark'] .progress-line {
+  background: rgba(124, 92, 255, 0.18);
+}
+html[data-theme='dark'] .slide-arrow {
+  background: rgba(22, 31, 52, 0.92);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--sto-text-secondary);
+}
+html[data-theme='dark'] .slide-skeleton {
+  background: linear-gradient(100deg, #16213a 20%, #1e2b47 40%, #16213a 60%);
+  background-size: 200% 100%;
+}
+html[data-theme='dark'] .script-card {
+  background: rgba(255, 255, 255, 0.04);
+}
+html[data-theme='dark'] .script-card.active {
+  background: linear-gradient(180deg, rgba(124, 92, 255, 0.2), rgba(255, 255, 255, 0.04));
+}
+html[data-theme='dark'] .script-idx {
+  color: var(--sto-text-faint);
+}
+html[data-theme='dark'] .script-track::-webkit-scrollbar-thumb,
+html[data-theme='dark'] .chat-list::-webkit-scrollbar-thumb,
+html[data-theme='dark'] .cc-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* 模式切换 */
+html[data-theme='dark'] .mode-switch {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark'] .mode-switch button.on {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--sto-primary-light);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* 数字教师舞台 */
+html[data-theme='dark'] .teacher-stage {
+  background: linear-gradient(165deg, #141d32 0%, #171e35 48%, #121a2c 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+}
+html[data-theme='dark'] .glow-a {
+  background: #6d4aff;
+  opacity: 0.3;
+}
+html[data-theme='dark'] .glow-b {
+  background: #3b6bd6;
+  opacity: 0.24;
+}
+html[data-theme='dark'] .ts-caption {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(124, 92, 255, 0.24);
+}
+html[data-theme='dark'] .ts-caption p {
+  color: var(--sto-text);
+}
+html[data-theme='dark'] .ts-tags span {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark'] .ts-credit {
+  color: var(--sto-text-faint);
+}
+
+/* 课堂互动 */
+html[data-theme='dark'] .cc-bubble {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark'] .cc-bubble.me {
+  background: linear-gradient(135deg, #7c5cff, #a78bfa);
+  border-color: transparent;
+  color: #fff;
+}
+html[data-theme='dark'] .cc-play {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--sto-primary-light);
 }
 </style>
