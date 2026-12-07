@@ -54,3 +54,13 @@ export const getChatHistory = (courseId) => request.get(`/qa/messages`, { params
 
 // 学情统计
 export const getLearningStats = (params) => request.get('/stats', { params })
+
+// 教师：管理员维护教师形象，学生选择自己喜欢的教师
+export const getTeacherList = (keyword) =>
+  request.get('/teachers', { params: keyword ? { keyword } : {} })
+export const getTeacher = (id) => request.get(`/teachers/${id}`)
+export const getTeacherPreference = () => request.get('/teachers/preference')
+export const setTeacherPreference = (teacherId) => request.put('/teachers/preference', { teacherId })
+export const createTeacher = (data) => request.post('/teachers', data)
+export const updateTeacher = (id, data) => request.put(`/teachers/${id}`, data)
+export const deleteTeacher = (id) => request.delete(`/teachers/${id}`)

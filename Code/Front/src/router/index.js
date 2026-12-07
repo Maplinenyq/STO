@@ -21,6 +21,12 @@ const routes = [
     meta: { title: '课程 · STO', requiresAuth: true }
   },
   {
+    path: '/teachers',
+    name: 'teacher-list',
+    component: () => import('@/views/TeacherList.vue'),
+    meta: { title: '教师 · STO', requiresAuth: true }
+  },
+  {
     path: '/classroom/:id',
     name: 'classroom',
     component: () => import('@/views/Classroom.vue'),

@@ -73,3 +73,30 @@ CREATE TABLE IF NOT EXISTS courseware_favorite (
     UNIQUE KEY uk_user_courseware (user_id, courseware_id),
     KEY idx_courseware (courseware_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '课件收藏表';
+
+CREATE TABLE IF NOT EXISTS teacher (
+    id           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    name         VARCHAR(64)  NOT NULL COMMENT '教师名称',
+    subject      VARCHAR(64)  DEFAULT NULL COMMENT '任教学科',
+    avatar_url   VARCHAR(512) DEFAULT NULL COMMENT '形象图片地址',
+    model_type   VARCHAR(16)  NOT NULL DEFAULT 'image' COMMENT 'live2d/image',
+    live2d_model VARCHAR(512) DEFAULT NULL COMMENT 'Live2D 模型配置路径',
+    greeting     VARCHAR(512) DEFAULT NULL COMMENT '开场白',
+    tags         VARCHAR(255) DEFAULT NULL COMMENT '标签，逗号分隔',
+    sort_order   INT          NOT NULL DEFAULT 0 COMMENT '排序值，越小越靠前',
+    enabled      TINYINT      NOT NULL DEFAULT 1 COMMENT '1 启用 0 停用',
+    created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_enabled_sort (enabled, sort_order)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '教师表';
+
+CREATE TABLE IF NOT EXISTS user_teacher (
+    id         BIGINT   NOT NULL AUTO_INCREMENT COMMENT '主键',
+    user_id    BIGINT   NOT NULL COMMENT '用户 ID',
+    teacher_id BIGINT   NOT NULL COMMENT '选择的教师 ID',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user (user_id),
+    KEY idx_teacher (teacher_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '学生选择的教师';

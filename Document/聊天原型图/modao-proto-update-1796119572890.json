@@ -1,0 +1,8460 @@
+{
+ "mode": "update",
+ "reason": "将首页改为上下结构的透明设计：STO 标识 + 登录/设置 + 居中输入区 + 推荐内容",
+ "operations": [
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeE108FASb",
+    "sup": "rbpVcXcDDMA2mck9A",
+    "sub": [],
+    "hotAttr": {
+     "type": "rResCanvas",
+     "name": "首页 - 透明上下结构",
+     "zIndex": 1,
+     "x": 720,
+     "y": 580,
+     "r": 0,
+     "w": 1440,
+     "h": 1160,
+     "device": "customize",
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "orientation": "portrait",
+     "isClipContent": true,
+     "stickyHeaderHeight": 0,
+     "stickyFooterHeight": 0,
+     "interactions": [],
+     "asOverlay": false,
+     "layoutGrid": {
+      "isGridLayout": false,
+      "gridSize": 10,
+      "isRowLayout": false,
+      "rowHeight": 20,
+      "rowGutter": 10,
+      "isColLayout": false,
+      "colCount": 10,
+      "colGutter": 10
+     },
+     "alignH": [],
+     "alignV": [],
+     "order": 1,
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "fill": {
+      "fillIsVisible": false,
+      "fill": "solid",
+      "solidColor": 4294967295
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "update",
+   "item": {
+    "key": "rbpVcXcDDMA2mck9A",
+    "hotAttr": {
+     "defaultCanvasKey": "llmVcXkDeE108FASb",
+     "deviceW": 1440,
+     "deviceH": 1160
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeEmUvNN5u",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "背景底色",
+     "zIndex": 1,
+     "x": 720,
+     "y": 580,
+     "r": 0,
+     "w": 1440,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4076272895
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeF9Pgxd03",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wOval",
+     "name": "背景圆形光斑",
+     "zIndex": 2,
+     "x": 280,
+     "y": 260,
+     "r": 0,
+     "w": 500,
+     "h": 500,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967168
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFjRlE4qG",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wOval",
+     "name": "背景圆形光斑",
+     "zIndex": 2,
+     "x": 1200,
+     "y": 280,
+     "r": 0,
+     "w": 460,
+     "h": 460,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 3336171642
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFr3k6NVJ",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wOval",
+     "name": "背景圆形光斑",
+     "zIndex": 2,
+     "x": 400,
+     "y": 900,
+     "r": 0,
+     "w": 520,
+     "h": 520,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967142
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFccNZ7SF",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wOval",
+     "name": "背景圆形光斑",
+     "zIndex": 2,
+     "x": 1120,
+     "y": 950,
+     "r": 0,
+     "w": 400,
+     "h": 400,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 3639015290
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeF20GmuKT",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 80,
+     "y": 580,
+     "r": 0,
+     "w": 1,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFvDs772c",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 240,
+     "y": 580,
+     "r": 0,
+     "w": 1,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFaeVbjxV",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 400,
+     "y": 580,
+     "r": 0,
+     "w": 1,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFpsNDJyC",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 560,
+     "y": 580,
+     "r": 0,
+     "w": 1,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeF6LowLcS",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 720,
+     "y": 580,
+     "r": 0,
+     "w": 1,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFIWLVEZp",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 880,
+     "y": 580,
+     "r": 0,
+     "w": 1,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFTTXSX1r",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 1040,
+     "y": 580,
+     "r": 0,
+     "w": 1,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFQHN5bfs",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 1200,
+     "y": 580,
+     "r": 0,
+     "w": 1,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFE1f28HO",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 1360,
+     "y": 580,
+     "r": 0,
+     "w": 1,
+     "h": 1160,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFth0OOZI",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 720,
+     "y": 80,
+     "r": 0,
+     "w": 1440,
+     "h": 1,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFepp6qjj",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 720,
+     "y": 240,
+     "r": 0,
+     "w": 1440,
+     "h": 1,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFf3R7yY4",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 720,
+     "y": 400,
+     "r": 0,
+     "w": 1440,
+     "h": 1,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFDqxb9BA",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 720,
+     "y": 560,
+     "r": 0,
+     "w": 1440,
+     "h": 1,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFiTywx9R",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 720,
+     "y": 720,
+     "r": 0,
+     "w": 1440,
+     "h": 1,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFqlPDNSu",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 720,
+     "y": 880,
+     "r": 0,
+     "w": 1440,
+     "h": 1,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFhpppZln",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "网格线",
+     "zIndex": 3,
+     "x": 720,
+     "y": 1040,
+     "r": 0,
+     "w": 1440,
+     "h": 1,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301194
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFOlgZkhx",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "品牌图标",
+     "zIndex": 10,
+     "x": 108,
+     "y": 40,
+     "r": 0,
+     "w": 40,
+     "h": 40,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631743
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 1833631552,
+      "offsetX": 0,
+      "offsetY": 8,
+      "blurRadius": 20,
+      "spreadRadius": 0
+     },
+     "borderRadius": 12,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFqxVv9vr",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "图标装饰块",
+     "zIndex": 11,
+     "x": 133,
+     "y": 24,
+     "r": 45,
+     "w": 16,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 3114795007
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 5,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeFKp5v9Ot",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wIcon",
+     "name": "arcoDesign-thunderbolt",
+     "zIndex": 12,
+     "x": 108,
+     "y": 40,
+     "r": 0,
+     "w": 19,
+     "h": 19,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967295
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "flip": {
+      "flipH": false,
+      "flipV": false
+     },
+     "iconData": {
+      "viewBox": "0 0 48 48",
+      "path": "<path d=\"M27.8253 5.20342C27.8859 5.1333 28.001 5.17613 28.001 5.26878L28.001 21L38.7825 21C38.8681 21 38.9141 21.1006 38.8582 21.1654L20.1767 42.7966C20.1161 42.8667 20.001 42.8239 20.001 42.7312L20.001 27L9.21948 27C9.13387 27 9.08784 26.8994 9.1438 26.8347L27.8253 5.20342Z\" stroke=\"#4E5969\" stroke-width=\"4\"></path>",
+      "iconName": "arcoDesign-thunderbolt",
+      "iconSize": 19,
+      "iconColor": "#FFFFFF",
+      "svgAttr": {},
+      "isMultiColorIcon": false
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGjdYEmLE",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 183,
+     "y": 34,
+     "r": 0,
+     "w": 86,
+     "h": 26,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "SourceHanSansSC",
+      "fontWeight": "bold",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 3,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 22,
+      "lineHeight": 31,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "STO",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeG5PIeC4G",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 206,
+     "y": 56,
+     "r": 0,
+     "w": 130,
+     "h": 12,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 1.8,
+      "paraSpacing": 0,
+      "textColor": "#7C8BA1",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 8.5,
+      "lineHeight": 12,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "AI CLASSROOM",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGCnwKNRh",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "设置按钮",
+     "zIndex": 10,
+     "x": 1310,
+     "y": 40,
+     "r": 0,
+     "w": 84,
+     "h": 40,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967200
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 371407629,
+      "offsetX": 0,
+      "offsetY": 4,
+      "blurRadius": 12,
+      "spreadRadius": 0
+     },
+     "borderRadius": 20,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGNqWmqQ4",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wIcon",
+     "name": "ze-setting-o",
+     "zIndex": 11,
+     "x": 1286,
+     "y": 40,
+     "r": 0,
+     "w": 15,
+     "h": 15,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 977953791
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "flip": {
+      "flipH": false,
+      "flipV": false
+     },
+     "iconData": {
+      "viewBox": "0 0 32 32",
+      "path": "<path d=\"M7.268 6.52c0.395 1.366 0.236 2.863-0.505 4.147-0.742 1.285-1.961 2.171-3.342 2.512-0.205 0.918-0.309 1.862-0.309 2.821s0.105 1.904 0.309 2.821c1.381 0.341 2.6 1.227 3.342 2.512 0.741 1.284 0.9 2.781 0.505 4.147 1.399 1.289 3.066 2.257 4.885 2.825 0.986-1.026 2.363-1.639 3.847-1.639s2.861 0.612 3.847 1.639c1.82-0.568 3.487-1.536 4.885-2.825-0.395-1.366-0.236-2.863 0.505-4.147 0.742-1.285 1.961-2.171 3.342-2.512 0.205-0.918 0.309-1.862 0.309-2.821s-0.105-1.904-0.309-2.821c-1.381-0.341-2.6-1.227-3.342-2.512-0.741-1.284-0.9-2.781-0.505-4.147-1.399-1.289-3.066-2.257-4.885-2.825-0.986 1.026-2.363 1.639-3.847 1.639s-2.861-0.612-3.847-1.639c-1.82 0.568-3.487 1.536-4.885 2.825zM19.14 1.67c3.019 0.658 5.69 2.246 7.699 4.449-0.671 1.078-0.741 2.482-0.061 3.659 0.68 1.178 1.933 1.82 3.204 1.776 0.446 1.402 0.686 2.896 0.686 4.446s-0.24 3.044-0.686 4.446c-1.271-0.043-2.523 0.598-3.204 1.776-0.679 1.177-0.61 2.581 0.061 3.659-2.009 2.202-4.68 3.79-7.699 4.449-0.598-1.122-1.78-1.885-3.14-1.885s-2.542 0.764-3.14 1.885c-3.019-0.658-5.69-2.246-7.699-4.449 0.671-1.078 0.741-2.482 0.061-3.659-0.68-1.178-1.933-1.82-3.204-1.776-0.445-1.402-0.686-2.896-0.686-4.446s0.24-3.044 0.686-4.446c1.271 0.043 2.523-0.598 3.204-1.776 0.679-1.177 0.61-2.581-0.061-3.659 2.009-2.202 4.68-3.79 7.699-4.449 0.598 1.122 1.78 1.885 3.14 1.885s2.542-0.764 3.14-1.885zM16 10.667c-2.945 0-5.333 2.388-5.333 5.333s2.388 5.333 5.333 5.333 5.333-2.388 5.333-5.333-2.388-5.333-5.333-5.333zM16 12.444c1.964 0 3.556 1.592 3.556 3.556s-1.592 3.556-3.556 3.556-3.556-1.592-3.556-3.556 1.592-3.556 3.556-3.556z\"></path>",
+      "iconName": "ze-setting-o",
+      "iconSize": 15,
+      "iconColor": "#3A4A63",
+      "svgAttr": {},
+      "isMultiColorIcon": false
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGnal7D75",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 1320,
+     "y": 40,
+     "r": 0,
+     "w": 44,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 13,
+      "lineHeight": 18,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "设置",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGd7t7M2F",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wButton",
+     "name": "登录按钮",
+     "zIndex": 11,
+     "x": 1214,
+     "y": 40,
+     "r": 0,
+     "w": 84,
+     "h": 40,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631743
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 1833631539,
+      "offsetX": 0,
+      "offsetY": 6,
+      "blurRadius": 16,
+      "spreadRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 20,
+     "borderRadiusIsVisible": true,
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "textV0": {
+      "text": "登录",
+      "fontFamily": "PingFangSC",
+      "fontSize": 13.5,
+      "fontWeight": "medium",
+      "bold": false,
+      "italic": false,
+      "textColor": 4294967295,
+      "textDecoration": "normal",
+      "horizontalAlign": "left",
+      "verticalAlign": "center",
+      "letterSpacing": 0,
+      "lineHeight": 19,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      }
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "medium",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#FFFFFF",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 13.5,
+      "lineHeight": 19,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "styleType": "fill",
+     "stateType": "default",
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeG4K2bCD7",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 10,
+     "x": 720,
+     "y": 210,
+     "r": 0,
+     "w": 940,
+     "h": 20,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#5B6B85",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 13,
+      "lineHeight": 18,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "STO 1.0 上线 · 虚拟教师实时讲解、追问答疑与随堂测评，新增课件一键导入 →",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGs87ghaT",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 10,
+     "x": 720,
+     "y": 318,
+     "r": 0,
+     "w": 940,
+     "h": 84,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "SourceHanSansSC",
+      "fontWeight": "bold",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 4,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 58,
+      "lineHeight": 81,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "与虚拟教师，随时开课",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGa1mRyNF",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 10,
+     "x": 720,
+     "y": 378,
+     "r": 0,
+     "w": 860,
+     "h": 20,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6B7A93",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 13.5,
+      "lineHeight": 19,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "AI 数字虚拟教师在线教学平台 · 备课 · 授课 · 学情分析",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeG3wCJYyB",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "输入卡片",
+     "zIndex": 10,
+     "x": 720,
+     "y": 500,
+     "r": 0,
+     "w": 1120,
+     "h": 176,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967200
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 371407636,
+      "offsetX": 0,
+      "offsetY": 14,
+      "blurRadius": 40,
+      "spreadRadius": 0
+     },
+     "borderRadius": 24,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGxp7dgM6",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wMTextInput",
+     "name": "学习主题输入框",
+     "zIndex": 11,
+     "x": 720,
+     "y": 500,
+     "r": 0,
+     "w": 1120,
+     "h": 176,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "fill": {
+      "fillIsVisible": false,
+      "fill": "solid",
+      "solidColor": 4294967295
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 24,
+     "borderRadiusIsVisible": true,
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "textV0": {
+      "text": "",
+      "fontFamily": "PingFangSC",
+      "fontSize": 16,
+      "fontWeight": "regular",
+      "bold": false,
+      "italic": false,
+      "textColor": 2325195775,
+      "textDecoration": "normal",
+      "horizontalAlign": "left",
+      "verticalAlign": "flex-start",
+      "letterSpacing": 0,
+      "lineHeight": 24,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 40,
+       "pR": 120,
+       "pB": 0,
+       "pL": 48
+      }
+     },
+     "textInput": {
+      "inputTypes": "text",
+      "prefillTextColorV0": 1803195391,
+      "prefillTextV0": "想让虚拟教师讲点什么？输入主题，开始备课…"
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGCywZGtN",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "模式按钮",
+     "zIndex": 11,
+     "x": 528,
+     "y": 552,
+     "r": 0,
+     "w": 152,
+     "h": 40,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967219
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 20,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGHBKzSc7",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wIcon",
+     "name": "iconPark-robot-one",
+     "zIndex": 12,
+     "x": 476,
+     "y": 552,
+     "r": 0,
+     "w": 16,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 977953791
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "flip": {
+      "flipH": false,
+      "flipV": false
+     },
+     "iconData": {
+      "viewBox": "0 0 48 48",
+      "path": "<rect width=\"48\" height=\"48\" fill=\"white\" fill-opacity=\"0.01\"></rect><rect x=\"9\" y=\"18\" width=\"30\" height=\"24\" rx=\"2\" fill=\"none\" stroke=\"#333\" stroke-width=\"4\"></rect><circle cx=\"17\" cy=\"26\" r=\"2\" fill=\"#333\"></circle><circle cx=\"31\" cy=\"26\" r=\"2\" fill=\"#333\"></circle><path d=\"M20 32C18.8954 32 18 32.8954 18 34C18 35.1046 18.8954 36 20 36V32ZM28 36C29.1046 36 30 35.1046 30 34C30 32.8954 29.1046 32 28 32V36ZM20 36H28V32H20V36Z\" fill=\"#333\"></path><path d=\"M24 10V18\" stroke=\"#333\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M4 26V34\" stroke=\"#333\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M44 26V34\" stroke=\"#333\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"24\" cy=\"8\" r=\"2\" stroke=\"#333\" stroke-width=\"4\"></circle>",
+      "iconName": "iconPark-robot-one",
+      "iconSize": 16,
+      "iconColor": "#3A4A63",
+      "svgAttr": {},
+      "isMultiColorIcon": false
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGZwY1mmP",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 540,
+     "y": 552,
+     "r": 0,
+     "w": 100,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 12.5,
+      "lineHeight": 18,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "虚拟教师讲解",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeG8R19xi1",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "模式按钮",
+     "zIndex": 11,
+     "x": 676,
+     "y": 552,
+     "r": 0,
+     "w": 136,
+     "h": 40,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631519
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 20,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGwQ4QHbi",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wIcon",
+     "name": "arcoDesign-thunderbolt",
+     "zIndex": 12,
+     "x": 628,
+     "y": 552,
+     "r": 0,
+     "w": 15,
+     "h": 15,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631743
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "flip": {
+      "flipH": false,
+      "flipV": false
+     },
+     "iconData": {
+      "viewBox": "0 0 48 48",
+      "path": "<path d=\"M27.8253 5.20342C27.8859 5.1333 28.001 5.17613 28.001 5.26878L28.001 21L38.7825 21C38.8681 21 38.9141 21.1006 38.8582 21.1654L20.1767 42.7966C20.1161 42.8667 20.001 42.8239 20.001 42.7312L20.001 27L9.21948 27C9.13387 27 9.08784 26.8994 9.1438 26.8347L27.8253 5.20342Z\" stroke=\"#4E5969\" stroke-width=\"4\"></path>",
+      "iconName": "arcoDesign-thunderbolt",
+      "iconSize": 15,
+      "iconColor": "#6D4AFF",
+      "svgAttr": {},
+      "isMultiColorIcon": false
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGlYnGsXS",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 685,
+     "y": 552,
+     "r": 0,
+     "w": 86,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6D4AFF",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 12.5,
+      "lineHeight": 18,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "智能备课",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGlDw0Av8",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "发送按钮",
+     "zIndex": 11,
+     "x": 1240,
+     "y": 552,
+     "r": 0,
+     "w": 48,
+     "h": 48,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631743
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 1833631552,
+      "offsetX": 0,
+      "offsetY": 8,
+      "blurRadius": 20,
+      "spreadRadius": 0
+     },
+     "borderRadius": 24,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeGIXw5WsC",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wIcon",
+     "name": "iconPark-arrow-up",
+     "zIndex": 12,
+     "x": 1240,
+     "y": 552,
+     "r": 0,
+     "w": 20,
+     "h": 20,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967295
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "flip": {
+      "flipH": false,
+      "flipV": false
+     },
+     "iconData": {
+      "viewBox": "0 0 48 48",
+      "path": "<rect width=\"48\" height=\"48\" fill=\"white\" fill-opacity=\"0.01\"></rect><path d=\"M24 6L24 42\" stroke=\"#333\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M12 18L24 6L36 18\" stroke=\"#333\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>",
+      "iconName": "iconPark-arrow-up",
+      "iconSize": 20,
+      "iconColor": "#FFFFFF",
+      "svgAttr": {},
+      "isMultiColorIcon": false
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHMjJ0d1I",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "入口按钮",
+     "zIndex": 10,
+     "x": 568,
+     "y": 660,
+     "r": 0,
+     "w": 172,
+     "h": 44,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967206
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 371407628,
+      "offsetX": 0,
+      "offsetY": 6,
+      "blurRadius": 18,
+      "spreadRadius": 0
+     },
+     "borderRadius": 22,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHZqfG7E8",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wIcon",
+     "name": "arcoDesign-message",
+     "zIndex": 11,
+     "x": 506,
+     "y": 660,
+     "r": 0,
+     "w": 16,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 977953791
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "flip": {
+      "flipH": false,
+      "flipV": false
+     },
+     "iconData": {
+      "viewBox": "0 0 48 48",
+      "path": "<path d=\"M15 20H33M15 29H24M7 41H24.6296C33.6707 41 41 33.6707 41 24.6296V24C41 14.6112 33.3888 7 24 7C14.6112 7 7 14.6112 7 24V41Z\" stroke=\"#4E5969\" stroke-width=\"4\"></path>",
+      "iconName": "arcoDesign-message",
+      "iconSize": 16,
+      "iconColor": "#3A4A63",
+      "svgAttr": {},
+      "isMultiColorIcon": false
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHfOAePzV",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 580,
+     "y": 660,
+     "r": 0,
+     "w": 116,
+     "h": 18,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 13,
+      "lineHeight": 18,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "和 STO 对话",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHZ3OHxaK",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "入口按钮",
+     "zIndex": 10,
+     "x": 736,
+     "y": 660,
+     "r": 0,
+     "w": 132,
+     "h": 44,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967206
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 371407628,
+      "offsetX": 0,
+      "offsetY": 6,
+      "blurRadius": 18,
+      "spreadRadius": 0
+     },
+     "borderRadius": 22,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHejcFdTg",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wIcon",
+     "name": "iconPark-book-open",
+     "zIndex": 11,
+     "x": 694,
+     "y": 660,
+     "r": 0,
+     "w": 16,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 977953791
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "flip": {
+      "flipH": false,
+      "flipV": false
+     },
+     "iconData": {
+      "viewBox": "0 0 48 48",
+      "path": "<path d=\"M5 7H16C20.4183 7 24 10.5817 24 15V42C24 38.6863 21.3137 36 18 36H5V7Z\" fill=\"none\" stroke=\"#333\" stroke-width=\"4\" stroke-linejoin=\"round\"></path><path d=\"M43 7H32C27.5817 7 24 10.5817 24 15V42C24 38.6863 26.6863 36 30 36H43V7Z\" fill=\"none\" stroke=\"#333\" stroke-width=\"4\" stroke-linejoin=\"round\"></path>",
+      "iconName": "iconPark-book-open",
+      "iconSize": 16,
+      "iconColor": "#3A4A63",
+      "svgAttr": {},
+      "isMultiColorIcon": false
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHhnYH5zo",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 748,
+     "y": 660,
+     "r": 0,
+     "w": 76,
+     "h": 18,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 13,
+      "lineHeight": 18,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "教学指南",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHw2HOLkg",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "入口按钮",
+     "zIndex": 10,
+     "x": 888,
+     "y": 660,
+     "r": 0,
+     "w": 140,
+     "h": 44,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967206
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 371407628,
+      "offsetX": 0,
+      "offsetY": 6,
+      "blurRadius": 18,
+      "spreadRadius": 0
+     },
+     "borderRadius": 22,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHGRoX0o5",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wIcon",
+     "name": "arcoDesign-question",
+     "zIndex": 11,
+     "x": 842,
+     "y": 660,
+     "r": 0,
+     "w": 16,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 977953791
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "flip": {
+      "flipH": false,
+      "flipV": false
+     },
+     "iconData": {
+      "viewBox": "0 0 48 48",
+      "path": "<path d=\"M13 17C13 11.4772 17.9249 7 24 7C30.0751 7 35 11.4772 35 17C35 20.6067 32.8996 23.7675 29.7502 25.5265C26.8572 27.1424 24 29.6863 24 33V36\" stroke=\"#4E5969\" stroke-width=\"4\"></path><path d=\"M24 41H24.02V41.02H24V41Z\" stroke=\"#4E5969\" stroke-width=\"4\"></path>",
+      "iconName": "arcoDesign-question",
+      "iconSize": 16,
+      "iconColor": "#3A4A63",
+      "svgAttr": {},
+      "isMultiColorIcon": false
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHfZ4XEOE",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 900,
+     "y": 660,
+     "r": 0,
+     "w": 84,
+     "h": 18,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 13,
+      "lineHeight": 18,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "关于 STO",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHMh5f9L0",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 10,
+     "x": 230,
+     "y": 742,
+     "r": 0,
+     "w": 140,
+     "h": 24,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "semiBold",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 18,
+      "lineHeight": 25,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "为你推荐",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHkI85EcP",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 10,
+     "x": 1200,
+     "y": 742,
+     "r": 0,
+     "w": 80,
+     "h": 18,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6D4AFF",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 12.5,
+      "lineHeight": 18,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "right",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "换一批",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeH8bPfmmS",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "微课卡片",
+     "zIndex": 10,
+     "x": 340,
+     "y": 910,
+     "r": 0,
+     "w": 360,
+     "h": 260,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967180
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 371407631,
+      "offsetX": 0,
+      "offsetY": 10,
+      "blurRadius": 26,
+      "spreadRadius": 0
+     },
+     "borderRadius": 20,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHGZ3QEbH",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "微课标签",
+     "zIndex": 11,
+     "x": 228,
+     "y": 806,
+     "r": 0,
+     "w": 64,
+     "h": 22,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631514
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 11,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHgrEDgp",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 228,
+     "y": 806,
+     "r": 0,
+     "w": 64,
+     "h": 12,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "medium",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6D4AFF",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 9.5,
+      "lineHeight": 13,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "60″微课",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHMAzI1pb",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 340,
+     "y": 841,
+     "r": 0,
+     "w": 288,
+     "h": 24,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "semiBold",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 16,
+      "lineHeight": 22,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "光合作用为什么需要光？",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHeDseVak",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 340,
+     "y": 872,
+     "r": 0,
+     "w": 288,
+     "h": 34,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6B7A93",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": false,
+      "fontSize": 11.5,
+      "lineHeight": 17,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "flex-start",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "王老师用一杯水、一片叶子，讲清光反应与暗反应",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHG9PBT40",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "微课预览",
+     "zIndex": 11,
+     "x": 340,
+     "y": 966,
+     "r": 0,
+     "w": 288,
+     "h": 92,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 253439487
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 12,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHBQ8LRuC",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wOval",
+     "name": "播放按钮底",
+     "zIndex": 12,
+     "x": 240,
+     "y": 966,
+     "r": 0,
+     "w": 28,
+     "h": 28,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967071
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHiSs85wo",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wIcon",
+     "name": "ze-play",
+     "zIndex": 13,
+     "x": 240,
+     "y": 966,
+     "r": 0,
+     "w": 12,
+     "h": 12,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967295
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "flip": {
+      "flipH": false,
+      "flipV": false
+     },
+     "iconData": {
+      "viewBox": "0 0 32 32",
+      "path": "<path d=\"M24.556 16.873l-12.445 9.956c-0.383 0.307-0.943 0.244-1.249-0.139-0.121-0.151-0.195-0.344-0.195-0.555 0 0 0 0 0 0v0-19.913c0-0.491 0.398-0.889 0.889-0.889 0 0 0 0 0 0 0.211 0 0.405 0.073 0.557 0.196l-0.002-0.001 12.445 9.956c0.383 0.307 0.445 0.866 0.139 1.249-0.042 0.052-0.087 0.097-0.137 0.137l-0.002 0.001z\"></path>",
+      "iconName": "ze-play",
+      "iconSize": 12,
+      "iconColor": "#FFFFFF",
+      "svgAttr": {},
+      "isMultiColorIcon": false
+     }
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHRSnDR65",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 337,
+     "y": 954,
+     "r": 0,
+     "w": 150,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#FFFFFFD9",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 11,
+      "lineHeight": 15,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "光反应与暗反应",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHqf6EHn4",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 436,
+     "y": 966,
+     "r": 0,
+     "w": 36,
+     "h": 12,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#FFFFFF99",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 9.5,
+      "lineHeight": 13,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "right",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "01:24",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHnvHTD0C",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "知识卡片",
+     "zIndex": 10,
+     "x": 720,
+     "y": 910,
+     "r": 0,
+     "w": 360,
+     "h": 260,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967180
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 371407631,
+      "offsetX": 0,
+      "offsetY": 10,
+      "blurRadius": 26,
+      "spreadRadius": 0
+     },
+     "borderRadius": 20,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHq0SeJEE",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "知识标签",
+     "zIndex": 11,
+     "x": 608,
+     "y": 806,
+     "r": 0,
+     "w": 64,
+     "h": 22,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631514
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 11,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHVJnURw9",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 608,
+     "y": 806,
+     "r": 0,
+     "w": 64,
+     "h": 12,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "medium",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6D4AFF",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 9.5,
+      "lineHeight": 13,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "知识卡片",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHiIkshMw",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 720,
+     "y": 841,
+     "r": 0,
+     "w": 288,
+     "h": 24,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "semiBold",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 16,
+      "lineHeight": 22,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "遇见细胞：生命的积木",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHYsvcG3b",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 720,
+     "y": 872,
+     "r": 0,
+     "w": 288,
+     "h": 34,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6B7A93",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": false,
+      "fontSize": 11.5,
+      "lineHeight": 17,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "flex-start",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "从细胞膜到线粒体，一张图看懂细胞结构",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHF6dXlCR",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "结构图面板",
+     "zIndex": 11,
+     "x": 720,
+     "y": 966,
+     "r": 0,
+     "w": 288,
+     "h": 92,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631503
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 12,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHB0nKBZ9",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "结构项",
+     "zIndex": 12,
+     "x": 618,
+     "y": 946,
+     "r": 0,
+     "w": 76,
+     "h": 26,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967219
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 13,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHbsPr09N",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 13,
+     "x": 618,
+     "y": 946,
+     "r": 0,
+     "w": 76,
+     "h": 14,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 9,
+      "lineHeight": 13,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "细胞膜",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeH6VZGhvq",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "结构项",
+     "zIndex": 12,
+     "x": 700,
+     "y": 946,
+     "r": 0,
+     "w": 76,
+     "h": 26,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967219
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 13,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHAyBahzH",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 13,
+     "x": 700,
+     "y": 946,
+     "r": 0,
+     "w": 76,
+     "h": 14,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 9,
+      "lineHeight": 13,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "细胞核",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHTErXaSI",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "结构项",
+     "zIndex": 12,
+     "x": 782,
+     "y": 946,
+     "r": 0,
+     "w": 76,
+     "h": 26,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967219
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 13,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHPip9y8i",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 13,
+     "x": 782,
+     "y": 946,
+     "r": 0,
+     "w": 76,
+     "h": 14,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 9,
+      "lineHeight": 13,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "线粒体",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHaRpctzI",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 692,
+     "y": 990,
+     "r": 0,
+     "w": 200,
+     "h": 12,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#8A97AB",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 8.5,
+      "lineHeight": 12,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "AI 生成 · 细胞结构图",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHrrueijR",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "随堂测卡片",
+     "zIndex": 10,
+     "x": 1100,
+     "y": 910,
+     "r": 0,
+     "w": 360,
+     "h": 260,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967180
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": true,
+      "shadowColor": 371407631,
+      "offsetX": 0,
+      "offsetY": 10,
+      "blurRadius": 26,
+      "spreadRadius": 0
+     },
+     "borderRadius": 20,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeH91jYpbH",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "随堂测标签",
+     "zIndex": 11,
+     "x": 984,
+     "y": 806,
+     "r": 0,
+     "w": 56,
+     "h": 22,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631514
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 11,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHTqaOP0k",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 984,
+     "y": 806,
+     "r": 0,
+     "w": 56,
+     "h": 12,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "medium",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6D4AFF",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 9.5,
+      "lineHeight": 13,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "center",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "随堂测",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHiWonBZt",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 1100,
+     "y": 841,
+     "r": 0,
+     "w": 288,
+     "h": 24,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "semiBold",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 16,
+      "lineHeight": 22,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "你是“函数高手”吗？",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeH4bFEWVG",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 1100,
+     "y": 872,
+     "r": 0,
+     "w": 288,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6B7A93",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 11,
+      "lineHeight": 15,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "10 道题 · 约 5 分钟 · 即时讲解",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeH43a046K",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 1200,
+     "y": 900,
+     "r": 0,
+     "w": 44,
+     "h": 12,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6D4AFF",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 9.5,
+      "lineHeight": 13,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "right",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "40%",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHZFuDGkm",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "进度轨道",
+     "zIndex": 11,
+     "x": 1100,
+     "y": 914,
+     "r": 0,
+     "w": 288,
+     "h": 6,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 3706057471
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 3,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeH6mLzw20",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "进度条",
+     "zIndex": 12,
+     "x": 1013,
+     "y": 914,
+     "r": 0,
+     "w": 115,
+     "h": 6,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 1833631743
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 3,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHsKIDgsh",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "选项",
+     "zIndex": 11,
+     "x": 1100,
+     "y": 940,
+     "r": 0,
+     "w": 288,
+     "h": 36,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967206
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 10,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHzunUAsV",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 1100,
+     "y": 940,
+     "r": 0,
+     "w": 260,
+     "h": 18,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 11,
+      "lineHeight": 15,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "A. 函数是一段可复用的代码",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHyrc9USg",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "选项",
+     "zIndex": 11,
+     "x": 1100,
+     "y": 984,
+     "r": 0,
+     "w": 288,
+     "h": 36,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 4294967206
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 10,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 0,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": false,
+      "bdrIsVisibleB": false,
+      "bdrIsVisibleR": false
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHMMUB8hk",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 12,
+     "x": 1100,
+     "y": 984,
+     "r": 0,
+     "w": 260,
+     "h": 18,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#3A4A63",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 11,
+      "lineHeight": 15,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "B. 函数只能返回一个值",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHG5IIUoe",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 11,
+     "x": 1016,
+     "y": 1020,
+     "r": 0,
+     "w": 120,
+     "h": 18,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "medium",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#6D4AFF",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 12.5,
+      "lineHeight": 18,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "开始答题 →",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHBBxaHqT",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRect",
+     "name": "页脚分隔线",
+     "zIndex": 10,
+     "x": 720,
+     "y": 1082,
+     "r": 0,
+     "w": 1120,
+     "h": 1,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "fill": {
+      "fillIsVisible": true,
+      "fill": "solid",
+      "solidColor": 726301210
+     },
+     "shadow": {
+      "type": "box_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0,
+      "spreadRadius": 0
+     },
+     "borderRadius": 0,
+     "borderRadiusIsVisible": true,
+     "border": {
+      "bdrIsVisible": false,
+      "bdrColor": 255,
+      "bdrWidth": 1,
+      "bdrStyle": "solid"
+     },
+     "borderVisibility": {
+      "bdrIsVisibleT": false,
+      "bdrIsVisibleL": true,
+      "bdrIsVisibleB": true,
+      "bdrIsVisibleR": true
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#16233B",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {},
+      "entityMap": {}
+     },
+     "!ffVersion": 1
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeH8gHr61l",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 10,
+     "x": 370,
+     "y": 1108,
+     "r": 0,
+     "w": 420,
+     "h": 16,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#8A97AB",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 11,
+      "lineHeight": 15,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "left",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "STO · AI 数字虚拟教师在线教学平台",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  },
+  {
+   "op": "create",
+   "item": {
+    "key": "llmVcXkDeHpztpYWW",
+    "sup": "llmVcXkDeE108FASb",
+    "sub": [],
+    "hotAttr": {
+     "type": "wRichText",
+     "name": "layer",
+     "zIndex": 10,
+     "x": 1020,
+     "y": 1108,
+     "r": 0,
+     "w": 260,
+     "h": 14,
+     "opacity": 1,
+     "isLock": false,
+     "isVisible": true,
+     "isLockAspect": false,
+     "fixPosTo": "none",
+     "stickyOffset": null,
+     "interactions": [],
+     "animation": {
+      "aniName": "none",
+      "aniDelay": "0s",
+      "aniDuration": "1s",
+      "aniCount": "1"
+     },
+     "richTextV1": {
+      "fontFamily": "PingFangSC",
+      "fontWeight": "regular",
+      "sizeType": 1,
+      "fontDirection": "horizontal-tb",
+      "letterSpacing": 0,
+      "paraSpacing": 0,
+      "textColor": "#8A97AB",
+      "italic": false,
+      "bold": false,
+      "underline": false,
+      "strikethrough": false,
+      "isClipText": true,
+      "fontSize": 10.5,
+      "lineHeight": 15,
+      "padding": 0,
+      "paddingTuple": {
+       "pT": 0,
+       "pR": 0,
+       "pB": 0,
+       "pL": 0
+      },
+      "verticalAlign": "center",
+      "horizontalAlign": "right",
+      "!lhVersion": 3,
+      "!wbiVersion": 3
+     },
+     "richTextMetric": {
+      "boundingBoxTop": 0,
+      "boundingBoxHeight": 0,
+      "boundingBoxLeft": 0,
+      "boundingBoxWidth": 0
+     },
+     "textV1": {
+      "blocks": {
+       "b1": {
+        "text": "© 2026 STO · 毕业设计原型",
+        "type": "unstyled",
+        "depth": 0,
+        "inlineStyleRanges": [],
+        "entityRanges": [],
+        "data": {}
+       }
+      },
+      "entityMap": {}
+     },
+     "shadow": {
+      "type": "text_shadow",
+      "shadowIsVisible": false,
+      "shadowColor": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "blurRadius": 0
+     },
+     "!liVersion": 3,
+     "!psVersion": 3
+    }
+   }
+  }
+ ],
+ "warnings": [
+  "本版按新要求改为上下结构：顶部为 STO 标识与登录、设置按钮，中部为标题与输入区，下部为推荐内容，整体改为浅色透明质感并叠加淡网格；卡片、输入框和按钮去掉硬描边，改用半透明底色与柔和投影。",
+  "品牌名 STO、课程标题与学员数据均为示例内容，可替换为课题正式名称。",
+  "右侧仅保留“登录”“设置”两个功能入口，其余按钮为占位入口，尚未绑定跳转；示例图片资源未加载，卡片插图使用形状与图标绘制。",
+  "背景装饰由椭圆改为正圆形光斑；页面外框在预览中改为圆角，画布本身在墨刀编辑器中仍为矩形。"
+ ]
+}

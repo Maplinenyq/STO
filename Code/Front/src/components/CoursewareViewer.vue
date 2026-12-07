@@ -78,6 +78,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import BaseDialog from '@/components/BaseDialog.vue'
 import QAvatar from '@/components/QAvatar.vue'
@@ -94,6 +95,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'view', 'toggle-favorite'])
 
+const router = useRouter()
 const userStore = useUserStore()
 
 const pageNo = ref(1)
@@ -242,7 +244,15 @@ function reportView() {
 }
 
 function startClass() {
-  ElMessage.info('上课功能正在开发中，敬请期待')
+  const cw = props.courseware
+  if (!cw || !cw.id) return
+  // 先关闭预览弹窗，再进入课堂页
+  emit('update:modelValue', false)
+  router.push({
+    name: 'classroom',
+    params: { id: cw.id },
+    query: { title: cw.fileName || '' }
+  })
 }
 
 watch(

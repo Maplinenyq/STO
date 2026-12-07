@@ -76,7 +76,11 @@
                 </div>
                 <button class="menu-item" type="button" @click="goCourseware">
                   <span class="menu-dot"></span>
-                  <span>{{ userStore.isAdmin ? '课件管理' : '我的收藏' }}</span>
+                  <span>{{ userStore.isAdmin ? '课件管理' : '我的课件' }}</span>
+                </button>
+                <button class="menu-item" type="button" @click="goTeachers">
+                  <span class="menu-dot"></span>
+                  <span>{{ userStore.isAdmin ? '教师管理' : '选择教师' }}</span>
                 </button>
                 <button class="menu-item danger" type="button" @click="onLogout">
                   <span class="menu-dot"></span>
@@ -391,8 +395,9 @@ const userRef = ref(null)
 
 const ADMIN_SETTINGS = [
   { key: 'system', label: '系统设置' },
-  { key: 'course', label: '收藏课程' },
+  { key: 'course', label: '课程管理' },
   { key: 'courseware', label: '课件管理' },
+  { key: 'teacher', label: '教师管理' },
   { key: 'stats', label: '学情统计' },
   { key: 'user', label: '用户管理' }
 ]
@@ -401,7 +406,8 @@ const STUDENT_SETTINGS = [
   { key: 'system', label: '系统设置' },
   { key: 'my-course', label: '我的课程' },
   { key: 'record', label: '学习记录' },
-  { key: 'favorite', label: '我的收藏' }
+  { key: 'favorite', label: '我的收藏' },
+  { key: 'teacher', label: '选择教师' }
 ]
 
 const settingsItems = computed(() => {
@@ -415,6 +421,10 @@ function toggleMenu(name) {
 
 function onMenuItem(item) {
   openMenu.value = ''
+  if (item.key === 'teacher') {
+    router.push('/teachers')
+    return
+  }
   ElMessage.info(`${item.label}功能开发中`)
 }
 
@@ -422,6 +432,12 @@ function onMenuItem(item) {
 function goCourseware() {
   openMenu.value = ''
   router.push('/courses')
+}
+
+// 教师入口：管理员维护教师，学生选择喜欢的教师
+function goTeachers() {
+  openMenu.value = ''
+  router.push('/teachers')
 }
 
 function onLogout() {

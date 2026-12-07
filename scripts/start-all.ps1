@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [switch]$ForceBuild,   # 强制重新构建前端
+    [switch]$ForceBuild,   # 强制重新构建前端与后端
     [switch]$NoBrowser     # 不自动打开浏览器
 )
 
@@ -17,7 +17,7 @@ $NginxConf = Join-Path $NginxDir 'conf\nginx.conf'
 $BackDir   = Join-Path $Root 'Code\Back'
 
 $FrontPort = 80
-$BackPort  = 8080
+$BackPort  = 8081
 
 # ---------- 输出辅助 ----------
 function Step($n, $msg) {
@@ -51,6 +51,46 @@ function Wait-Port([int]$Port, [int]$TimeoutSec = 15) {
         Start-Sleep -Milliseconds 400
     }
     return $false
+}
+
+function Get-JavaHome {
+    $candidates = @()
+    if ($env:JAVA_HOME) { $candidates += $env:JAVA_HOME }
+    $javaCmd = Get-Command java -ErrorAction SilentlyContinue
+    if ($javaCmd) { $candidates += (Split-Path -Parent (Split-Path -Parent $javaCmd.Source)) }
+
+    # 常见安装目录 + IDEA 下载的 JDK（~\.jdks）与自带 JBR
+    $roots = @(
+        (Join-Path $env:USERPROFILE '.jdks'),
+        (Join-Path $env:ProgramFiles 'Java'),
+        (Join-Path $env:ProgramFiles 'Eclipse Adoptium'),
+        (Join-Path $env:ProgramFiles 'Microsoft'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\Eclipse Adoptium')
+    )
+    foreach ($root in $roots) {
+        if (-not $root -or -not (Test-Path $root)) { continue }
+        foreach ($dir in (Get-ChildItem $root -Directory -ErrorAction SilentlyContinue)) {
+            $candidates += $dir.FullName
+            $jbr = Join-Path $dir.FullName 'jbr'
+            if (Test-Path (Join-Path $jbr 'bin\java.exe')) { $candidates += $jbr }
+        }
+    }
+
+    $valid = @()
+    foreach ($c in $candidates) {
+        if (-not $c) { continue }
+        if ((Test-Path (Join-Path $c 'bin\java.exe')) -and (Test-Path (Join-Path $c 'bin\javac.exe'))) {
+            $valid += $c
+        }
+    }
+    if (-not $valid) { return $null }
+
+    # 项目要求 JDK 17，优先 17，其次 21（避免 JDK 25 等过新版本与 Lombok 冲突）
+    foreach ($pattern in @('jdk-?17', 'ms-17', 'temurin-17', 'jdk-?21', 'ms-21', 'temurin-21')) {
+        $hit = $valid | Where-Object { $_ -match $pattern } | Select-Object -First 1
+        if ($hit) { return $hit }
+    }
+    return ($valid | Select-Object -First 1)
 }
 
 Write-Host '==============================================' -ForegroundColor Magenta
@@ -157,35 +197,110 @@ else {
     Die "Nginx 启动后端口 $FrontPort 未就绪，请查看 Nginx\logs\error.log"
 }
 
-# ---------- 5. 启动后端（预留，找到 jar 才启动） ----------
-Step 5 '启动后端（当前为预留步骤）'
+# ---------- 5. 后端：没有 jar 就先打包，再启动 ----------
+Step 5 "启动后端（端口 $BackPort）"
 
-$jar = $null
-if (Test-Path $BackDir) {
-    $jar = Get-ChildItem -Path $BackDir -Recurse -Filter *.jar -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -notmatch 'sources|javadoc' } |
+function Find-BackendJar {
+    $targetDir = Join-Path $BackDir 'target'
+    if (-not (Test-Path $targetDir)) { return $null }
+    Get-ChildItem -Path $targetDir -Filter *.jar -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notmatch 'sources|javadoc|original' } |
+        Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
 }
 
-if (-not $jar) {
-    Info '未找到后端 jar，跳过（后端完成后放进 Code\Back 即可自动识别）'
+if ($backOwner) {
+    Warn "端口 $BackPort 已被占用：$($backOwner.Name) (PID $($backOwner.Pid))，跳过后端启动。"
 }
-elseif (-not (Get-Command java -ErrorAction SilentlyContinue)) {
-    Warn "找到 $($jar.Name)，但 java 不在 PATH 中，跳过后端启动。"
-}
-elseif ($backOwner) {
-    Warn "端口 $BackPort 已被占用，跳过后端启动。"
+elseif (-not (Test-Path $BackDir)) {
+    Warn "找不到后端工程：$BackDir，跳过后端启动。"
 }
 else {
+    $javaHome = Get-JavaHome
+    if (-not $javaHome) {
+        Die "未检测到 JDK（java/javac）。`n        请安装 JDK 17 或 21，或设置 JAVA_HOME 后重试。"
+    }
+    $javaExe = Join-Path $javaHome 'bin\java.exe'
+    Ok "JDK 就绪：$javaHome"
+
+    # 让 mvnw 与 java 都使用探测到的 JDK
+    $env:JAVA_HOME = $javaHome
+    $env:Path = "$javaHome\bin;$env:Path"
+
+    # 判断是否需要打包：无 jar、或源码/pom 比 jar 新、或强制构建
+    $jar = Find-BackendJar
+    $needBackendBuild = $ForceBuild -or (-not $jar)
+    if (-not $needBackendBuild) {
+        $latestSrc = @(Get-Item (Join-Path $BackDir 'pom.xml') -ErrorAction SilentlyContinue)
+        $srcDir = Join-Path $BackDir 'src'
+        if (Test-Path $srcDir) {
+            $latestSrc += Get-ChildItem $srcDir -Recurse -File -ErrorAction SilentlyContinue
+        }
+        $newest = $latestSrc | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if ($newest -and $newest.LastWriteTime -gt $jar.LastWriteTime) {
+            $needBackendBuild = $true
+            Info "检测到后端源码更新（$($newest.Name)），需要重新打包"
+        }
+    }
+
+    if ($needBackendBuild) {
+        $mvnw = Join-Path $BackDir 'mvnw.cmd'
+        if (Test-Path $mvnw) {
+            $mvnFile = $mvnw
+        }
+        elseif (Get-Command mvn -ErrorAction SilentlyContinue) {
+            $mvnFile = 'mvn'
+        }
+        else {
+            Die '找不到 mvnw.cmd 或 mvn，无法打包后端。'
+        }
+
+        Info '开始打包后端（mvnw -DskipTests package，约 1-2 分钟）…'
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        Push-Location $BackDir
+        try {
+            & $mvnFile -DskipTests -q package
+            $buildExit = $LASTEXITCODE
+        }
+        finally {
+            Pop-Location
+            $ErrorActionPreference = $prevEap
+        }
+        if ($buildExit -ne 0) {
+            Die '后端打包失败，请查看上方 Maven 报错；也可在 Code\Back 下手动执行：mvnw.cmd -DskipTests package'
+        }
+
+        $jar = Find-BackendJar
+        if (-not $jar) { Die '打包完成但未找到 jar，请检查 pom.xml 的打包配置。' }
+        Ok "打包完成：$($jar.Name)"
+    }
+    else {
+        Ok "使用已有 jar（源码无变化）：$($jar.Name)"
+    }
+
+    # 本地运行需对齐 docker 中间件的端口与资源路径
+    $env:MYSQL_HOST = '127.0.0.1'
+    $env:MYSQL_PORT = '3307'
+    $env:MYSQL_USER = 'sto'
+    $env:MYSQL_PASSWORD = 'sto123456'
+    # 数据目录固定到 Code\Back，避免以 target 为工作目录时找不到已有课件文件和页图
+    $env:STORAGE_ROOT = Join-Path $BackDir 'data\uploads'
+    $env:COURSEWARE_IMPORT_DIR = Join-Path $Root 'Class'
+    $env:XXL_JOB_ENABLED = 'true'
+    $env:XXL_JOB_ADMIN = 'http://127.0.0.1:8088/xxl-job-admin'
+    $soffice = 'C:\Program Files\LibreOffice\program\soffice.com'
+    if (Test-Path $soffice) { $env:SOFFICE_PATH = $soffice }
+
     Info "启动 $($jar.Name) …"
     $logDir = Join-Path $Root 'logs'
     if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir | Out-Null }
     $outLog = Join-Path $logDir 'backend.out.log'
     $errLog = Join-Path $logDir 'backend.err.log'
 
-    Start-Process -FilePath 'java' `
+    Start-Process -FilePath $javaExe `
         -ArgumentList '-jar', "`"$($jar.FullName)`"" `
-        -WorkingDirectory (Split-Path -Parent $jar.FullName) `
+        -WorkingDirectory $BackDir `
         -RedirectStandardOutput $outLog `
         -RedirectStandardError $errLog `
         -WindowStyle Hidden
@@ -206,7 +321,7 @@ Write-Host '==============================================' -ForegroundColor Gre
 Write-Host "   前端主页   http://localhost/" -ForegroundColor White
 Write-Host "   后端接口   http://localhost/api/" -ForegroundColor White
 Write-Host ''
-Write-Host '   关闭服务：双击 stop.bat，或 stop.bat 80 8080' -ForegroundColor DarkGray
+Write-Host '   关闭服务：双击 stop.bat，或 stop.bat 80 8081' -ForegroundColor DarkGray
 Write-Host ''
 
 if (-not $NoBrowser) {

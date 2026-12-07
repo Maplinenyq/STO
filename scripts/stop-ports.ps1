@@ -12,7 +12,7 @@ $NginxExe = Join-Path $NginxDir 'nginx.exe'
 
 # 不传参数时默认关闭这三个端口
 if (-not $Ports -or $Ports.Count -eq 0) {
-    $Ports = @('80', '8080', '5173')
+    $Ports = @('80', '8081', '5173')
 }
 
 function Get-Listeners([int]$Port) {
