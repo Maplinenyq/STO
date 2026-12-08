@@ -85,6 +85,13 @@
             <version>${spring-ai-alibaba.version}</version>
         </dependency>
 
+        <!-- 语音识别（Paraformer） -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>dashscope-sdk-java</artifactId>
+            <version>2.23.8</version>
+        </dependency>
+
         <dependency>
             <groupId>org.redisson</groupId>
             <artifactId>redisson</artifactId>

@@ -49,6 +49,7 @@ export const updateFolder = (id, data) => request.put(`/coursewares/folders/${id
 export const deleteFolder = (id) => request.delete(`/coursewares/folders/${id}`)
 
 // 问答：普通 REST 兜底；流式回答由课堂页使用 EventSource(SSE) 处理
+export const prepTitle = (data) => request.post('/chat/prep/title', data)
 export const sendQuestion = (data) => request.post('/qa/messages', data)
 export const getChatHistory = (courseId) => request.get(`/qa/messages`, { params: { courseId } })
 

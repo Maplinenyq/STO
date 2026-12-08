@@ -97,6 +97,15 @@ sto:
     fusion-k: ${RETRIEVAL_FUSION_K:5}
   search:
     index: ${ES_COURSEWARE_INDEX:courseware}
+  ai:
+    model:
+      # 简单问答、标题概括、候选回复等轻量任务
+      light: ${DASHSCOPE_MODEL_LIGHT:qwen-plus}
+      # 生成课件等重任务
+      strong: ${DASHSCOPE_MODEL_STRONG:qwen-max}
+    asr:
+      # 语音识别模型（Paraformer）
+      model: ${DASHSCOPE_ASR_MODEL:paraformer-realtime-v2}
 
 xxl:
   job:

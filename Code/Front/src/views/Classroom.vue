@@ -11,8 +11,7 @@
           </svg>
         </button>
         <div class="tb-meta">
-          <h1 class="tb-title">{{ title }}</h1>
-          <p class="tb-sub">{{ $t('classroom.pageIndicator', { page: pageNo, total: total || '–' }) }}</p>
+          <h1 class="tb-title">{{ $t('classroom.myClassroom') }}</h1>
         </div>
       </div>
 
@@ -55,13 +54,12 @@
       <section v-if="mode === 'edit'" class="chat-panel">
         <header class="chat-head">
           <div class="teacher-orb small" :class="{ speaking: speaking }">
-            <img v-if="teacherAvatar" :src="teacherAvatar" alt="" class="orb-img" />
-            <span v-else class="orb-core">AI</span>
+            <img :src="chatAvatar" alt="" class="orb-img" />
             <span class="orb-ring"></span>
           </div>
           <div class="chat-ident">
-            <strong>{{ $t('classroom.aiTeacher', { name: teacherName }) }}</strong>
-            <span>{{ speaking ? $t('classroom.speaking') : $t('classroom.askHint') }}</span>
+            <strong>{{ chatHeadLabel }} · {{ title }}</strong>
+            <span>{{ headerHint }}</span>
           </div>
         </header>
 
@@ -75,7 +73,7 @@
               <div class="ai-block">
                 <div class="ai-meta">
                   <span class="ai-dot"></span>
-                  {{ $t('classroom.thought', { page: m.page || pageNo }) }}
+                  {{ isPrepMode ? $t('classroom.callStats', { skills: skillCalls, knowledge: kbCalls }) : $t('classroom.thought', { page: m.page || pageNo }) }}
                 </div>
                 <div class="ai-card">
                   <p class="ai-text">
@@ -107,6 +105,18 @@
         </div>
 
         <div class="composer">
+          <div v-if="attachments.length" class="composer-files">
+            <span v-for="(file, i) in attachments" :key="file.name + i" class="file-chip">
+              <svg class="file-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                <path d="M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+              </svg>
+              <span class="file-name">{{ file.name }}</span>
+              <button class="file-remove" type="button" :aria-label="$t('common.remove')" @click="removeAttachment(i)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+              </button>
+            </span>
+          </div>
           <textarea
             v-model="draft"
             rows="1"
@@ -115,23 +125,33 @@
           ></textarea>
           <div class="composer-bar">
             <div class="composer-tools">
-              <button class="tool-btn" type="button" :title="$t('pager.prev')" @click="prevPage">
+              <button class="tool-attach" type="button" :title="$t('classroom.attach')" :aria-label="$t('classroom.attach')" @click="fileInput?.click()">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M21 11.5 12.5 20a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10.5 18a2 2 0 0 1-2.8-2.8l7.8-7.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </button>
-              <button class="tool-btn" type="button" :title="$t('pager.next')" @click="nextPage">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M10 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <span class="tool-hint">{{ $t('classroom.toolHint') }}</span>
+              <input
+                ref="fileInput"
+                class="file-input"
+                type="file"
+                multiple
+                accept=".pdf,.ppt,.pptx,.doc,.docx,.txt,.md"
+                @change="onPickFiles"
+              />
             </div>
-            <button class="send-btn" type="button" :disabled="!draft.trim() || thinking" @click="send()">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
+            <div class="composer-actions">
+              <button class="voice-btn" type="button" :title="$t('classroom.voice')" @click="voicePlaceholder">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </button>
+              <button class="send-btn" type="button" :disabled="!draft.trim() || thinking" @click="send()">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -298,7 +318,8 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
-import { getCourseware, getTeacherPreference } from '@/api'
+import teacherQ from '@/assets/teacher-q.jpg'
+import { getCourseware, getTeacherPreference, prepTitle } from '@/api'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
@@ -310,6 +331,8 @@ const userStore = useUserStore()
 const teacher = ref(null)
 const teacherName = computed(() => teacher.value?.name || '陈数')
 const teacherAvatar = computed(() => teacher.value?.avatarUrl || '')
+// 对话头部的 Q 版助教形象
+const chatAvatar = computed(() => teacherAvatar.value || teacherQ)
 const isLive2D = computed(() => (teacher.value?.modelType || 'live2d') === 'live2d')
 const modelUrl = computed(() => teacher.value?.live2dModel || '/live2d/shizuku/shizuku.model.json')
 const teacherGreeting = computed(
@@ -328,9 +351,22 @@ async function loadTeacherPreference() {
 const cw = ref(null)
 const total = ref(0)
 const pageNo = ref(1)
+
+/* ---------- 新建课程：对话式引导 ---------- */
+const isNewCourse = route.params.id === 'new'
+const prepConversationId = `prep-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+// 首页选择：prep=智能备课，chat=和 STO 对话
+const homeMode = computed(() => (route.query.mode === 'chat' ? 'chat' : 'prep'))
+const isPrepMode = computed(() => isNewCourse && homeMode.value === 'prep')
+// 底部统计：技能 / 知识库调用次数
+const skillCalls = ref(0)
+const kbCalls = ref(0)
+// AI 概括出的对话标题；生成完成前先用首页输入的主题
+const aiTitle = ref('')
 // edit：编辑模式；class：上课模式
 const mode = ref('edit')
 const title = computed(() => {
+  if (aiTitle.value) return aiTitle.value
   const name = cw.value?.fileName || String(route.query.title || t('classroom.defaultTitle'))
   return name.replace(/\.[^.]+$/, '')
 })
@@ -408,7 +444,52 @@ const classListRef = ref(null)
 let streamTimer = null
 const streamingCount = ref(0)
 
+// 引入附件（本地选择，暂不上传）
+const fileInput = ref(null)
+const attachments = ref([])
+const MAX_ATTACHMENTS = 5
+const MAX_FILE_SIZE = 20 * 1024 * 1024
+
+function onPickFiles(event) {
+  const files = Array.from(event.target.files || [])
+  for (const file of files) {
+    if (attachments.value.length >= MAX_ATTACHMENTS) {
+      ElMessage.warning(t('home.attachmentLimit', { count: MAX_ATTACHMENTS }))
+      break
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      ElMessage.warning(t('home.attachmentTooLarge', { size: 20 }))
+      continue
+    }
+    if (attachments.value.some((item) => item.name === file.name && item.size === file.size)) {
+      continue
+    }
+    attachments.value.push({ name: file.name, size: file.size, raw: file })
+  }
+  event.target.value = ''
+}
+
+function removeAttachment(index) {
+  attachments.value.splice(index, 1)
+}
+
+// 语音输入：先占位，功能后续接入
+function voicePlaceholder() {
+  ElMessage.info(t('classroom.voiceSoon'))
+}
+
 const speaking = computed(() => thinking.value || streamingCount.value > 0)
+const headerHint = computed(() => {
+  if (speaking.value) return t('classroom.speaking')
+  return isPrepMode.value ? t('classroom.prepHint') : t('classroom.askHint')
+})
+
+// 顶部标题按首页选择的模式区分
+const chatHeadLabel = computed(() => {
+  if (isPrepMode.value) return t('home.prep')
+  if (isNewCourse) return t('home.chatWithSto')
+  return t('classroom.topicLabel')
+})
 
 // 左侧数字教师下方展示最新一句讲解
 const latestTeacherText = computed(() => {
@@ -435,6 +516,10 @@ const scriptCards = computed(() => {
 })
 
 function seedMessages() {
+  if (isPrepMode.value) {
+    messages.value = []
+    return
+  }
   messages.value = [
     {
       id: ++uid,
@@ -487,6 +572,110 @@ function buildReply(question) {
   }
 }
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api'
+
+function createAssistantMessage() {
+  const msg = {
+    id: ++uid,
+    role: 'assistant',
+    page: pageNo.value,
+    text: '',
+    options: [],
+    streaming: true
+  }
+  messages.value.push(msg)
+  scrollToBottom()
+  // 必须返回数组里的响应式代理，直接改原始对象不会触发渲染
+  return messages.value[messages.value.length - 1]
+}
+
+async function streamPrep(question, msg) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (userStore.token) headers.Authorization = `Bearer ${userStore.token}`
+  const resp = await fetch(`${API_BASE}/chat/prep/stream`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      conversationId: prepConversationId,
+      topic: title.value,
+      question
+    })
+  })
+  if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status)
+
+  const reader = resp.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let started = false
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    let idx
+    while ((idx = buffer.indexOf('\n\n')) >= 0) {
+      const raw = buffer.slice(0, idx)
+      buffer = buffer.slice(idx + 2)
+      let event = 'message'
+      let data = ''
+      raw.split(/\r?\n/).forEach((line) => {
+        if (line.startsWith('event:')) event = line.slice(6).trim()
+        else if (line.startsWith('data:')) data += line.slice(5).trim()
+      })
+      if (!data) continue
+      let payload
+      try {
+        payload = JSON.parse(data)
+      } catch {
+        continue
+      }
+      if (event === 'delta') {
+        if (!started) {
+          started = true
+          thinking.value = false
+        }
+        msg.text += payload.content || ''
+        scrollToBottom()
+        // 网络可能一次送来多段，逐段让出渲染帧，避免文字整段瞬间跳出
+        await new Promise((resolve) => setTimeout(resolve, 12))
+      } else if (event === 'suggestions') {
+        msg.options = payload.items || []
+      } else if (event === 'error' && !msg.text) {
+        msg.text = t('prepGuide.fallbackQuestion')
+      }
+    }
+  }
+  msg.streaming = false
+  if (!msg.text) msg.text = t('prepGuide.fallbackQuestion')
+  scrollToBottom()
+}
+
+async function loadPrepTitle() {
+  const topic = String(route.query.title || '').trim()
+  if (!topic) return
+  try {
+    const res = await prepTitle({ topic })
+    if (res.data?.title) aiTitle.value = res.data.title
+  } catch (e) {
+    // 标题概括失败时保留首页输入的主题
+  }
+}
+
+async function startPrepGuide() {
+  thinking.value = true
+  const msg = createAssistantMessage()
+  try {
+    await streamPrep(t('prepGuide.startPrompt'), msg)
+    skillCalls.value++
+  } catch (e) {
+    msg.streaming = false
+    if (!msg.text) msg.text = t('prepGuide.fallbackQuestion')
+    ElMessage.error(t('prepGuide.aiUnavailable'))
+  } finally {
+    thinking.value = false
+    scrollToBottom()
+  }
+}
+
 function streamReply(msg, full) {
   let i = 0
   streamingCount.value++
@@ -505,28 +694,38 @@ function streamReply(msg, full) {
   }, 24)
 }
 
-function send(text) {
+async function send(text) {
   const content = (text ?? draft.value).trim()
   if (!content || thinking.value) return
   draft.value = ''
   messages.value.push({ id: ++uid, role: 'user', text: content })
   scrollToBottom()
 
+  if (isPrepMode.value) {
+    thinking.value = true
+    const msg = createAssistantMessage()
+    try {
+      await streamPrep(content, msg)
+      skillCalls.value++
+    } catch (e) {
+      msg.streaming = false
+      if (!msg.text) msg.text = t('prepGuide.fallbackQuestion')
+      ElMessage.error(t('prepGuide.aiUnavailable'))
+    } finally {
+      thinking.value = false
+      scrollToBottom()
+    }
+    return
+  }
+
   thinking.value = true
   setTimeout(() => {
     thinking.value = false
     const reply = buildReply(content)
-    const msg = {
-      id: ++uid,
-      role: 'assistant',
-      page: pageNo.value,
-      text: '',
-      options: reply.options,
-      streaming: true
-    }
-    messages.value.push(msg)
-    scrollToBottom()
+    const msg = createAssistantMessage()
+    msg.options = reply.options
     streamReply(msg, reply.text)
+    kbCalls.value++
   }, 900)
 }
 
@@ -555,15 +754,22 @@ onMounted(async () => {
   await loadTeacherPreference()
   seedMessages()
   await scrollToBottom()
+  if (isPrepMode.value) {
+    await loadPrepTitle()
+    startPrepGuide()
+  }
   window.addEventListener('keydown', onKeydown)
 
-  try {
-    const res = await getCourseware(route.params.id)
-    cw.value = res.data
-    total.value = res.data?.slideCount || 0
-    if (!total.value) ElMessage.warning(t('classroom.parsing'))
-  } catch (e) {
-    // 详情失败时仍保留聊天界面
+  // 首页「智能备课」跳转过来的新课程还没有课件，跳过详情请求
+  if (route.params.id !== 'new') {
+    try {
+      const res = await getCourseware(route.params.id)
+      cw.value = res.data
+      total.value = res.data?.slideCount || 0
+      if (!total.value) ElMessage.warning(t('classroom.parsing'))
+    } catch (e) {
+      // 详情失败时仍保留聊天界面
+    }
   }
   showPage(1)
 })
@@ -640,14 +846,6 @@ onBeforeUnmount(() => {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tb-sub {
-  margin: 2px 0 0;
-  font-size: 11px;
-  color: var(--sto-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -745,11 +943,14 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 .chat-ident strong {
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .chat-ident span {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--sto-text-secondary);
 }
 .chat-list {
@@ -761,6 +962,16 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 14px;
   scroll-behavior: smooth;
+  background-color: #fbfcff;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%237c5cff' fill-opacity='0.05' d='M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 1px 1px, rgba(109, 74, 255, 0.055) 1px, transparent 0),
+    radial-gradient(120% 80% at 0% 0%, rgba(124, 92, 255, 0.09), transparent 60%),
+    radial-gradient(100% 70% at 100% 100%, rgba(56, 189, 248, 0.07), transparent 62%);
+  background-size: 160px 160px, 18px 18px, 100% 100%, 100% 100%;
+  background-position: 50% 40%, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  background-attachment: scroll, local, scroll, scroll;
 }
 .chat-list::-webkit-scrollbar {
   width: 5px;
@@ -782,8 +993,8 @@ onBeforeUnmount(() => {
   border-radius: 16px 16px 4px 16px;
   background: linear-gradient(135deg, #7c5cff, #a78bfa);
   color: #fff;
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.7;
   box-shadow: 0 8px 20px rgba(109, 74, 255, 0.24);
 }
 .ai-meta {
@@ -791,7 +1002,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   margin: 0 2px 7px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--sto-text-secondary);
 }
 .ai-dot {
@@ -809,8 +1020,8 @@ onBeforeUnmount(() => {
 }
 .ai-text {
   margin: 0;
-  font-size: 12.5px;
-  line-height: 1.75;
+  font-size: 14px;
+  line-height: 1.8;
   color: #24324a;
   white-space: pre-wrap;
   word-break: break-word;
@@ -826,18 +1037,25 @@ onBeforeUnmount(() => {
 }
 .ai-options {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 7px;
   margin-top: 11px;
 }
 .opt-chip {
-  padding: 6px 11px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.5;
   border: 1px solid rgba(109, 74, 255, 0.16);
   border-radius: 999px;
   background: #f7f5ff;
   color: var(--sto-primary);
   font-family: var(--sto-font);
-  font-size: 11px;
+  font-size: 12.5px;
   cursor: pointer;
   transition: all 0.18s ease;
 }
@@ -906,7 +1124,7 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--sto-text-dark);
   font-family: var(--sto-font);
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.7;
 }
 .composer textarea::placeholder {
@@ -923,30 +1141,107 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
 }
-.tool-btn {
-  width: 26px;
-  height: 26px;
+.tool-attach {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #9aa6bb;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.tool-attach svg {
+  width: 14px;
+  height: 14px;
+}
+.tool-attach:hover {
+  background: #f2f0ff;
+  color: var(--sto-primary);
+}
+.composer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.voice-btn {
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   border: none;
-  border-radius: 8px;
-  background: transparent;
+  border-radius: 50%;
+  background: #f3f5fb;
   color: #8a97ab;
   cursor: pointer;
   transition: all 0.18s ease;
 }
-.tool-btn svg {
-  width: 15px;
-  height: 15px;
+.voice-btn svg {
+  width: 16px;
+  height: 16px;
 }
-.tool-btn:hover {
+.voice-btn:hover {
   background: #f2f0ff;
   color: var(--sto-primary);
 }
-.tool-hint {
-  margin-left: 4px;
-  font-size: 10px;
-  color: #9aa6bb;
+.file-input {
+  display: none;
+}
+.composer-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  height: 26px;
+  padding: 0 6px 0 9px;
+  border-radius: 999px;
+  background: rgba(124, 92, 255, 0.1);
+  color: var(--sto-primary);
+  font-size: 11.5px;
+}
+.file-icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+.file-remove:hover {
+  opacity: 1;
+  background: rgba(124, 92, 255, 0.16);
+}
+.file-remove svg {
+  width: 11px;
+  height: 11px;
 }
 .send-btn {
   width: 32px;
@@ -1053,17 +1348,6 @@ onBeforeUnmount(() => {
 .teacher-orb.small {
   width: 36px;
   height: 36px;
-}
-.orb-core {
-  position: relative;
-  z-index: 1;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.teacher-orb.small .orb-core {
-  font-size: 10.5px;
 }
 .orb-img {
   position: relative;
@@ -1780,6 +2064,18 @@ html[data-theme='dark'] .class-chat {
 html[data-theme='dark'] .chat-head {
   border-bottom-color: rgba(255, 255, 255, 0.07);
 }
+html[data-theme='dark'] .chat-list {
+  background-color: rgba(14, 21, 38, 0.55);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' fill-opacity='0.04' d='M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.045) 1px, transparent 0),
+    radial-gradient(120% 80% at 0% 0%, rgba(124, 92, 255, 0.13), transparent 60%),
+    radial-gradient(100% 70% at 100% 100%, rgba(56, 189, 248, 0.09), transparent 62%);
+  background-size: 160px 160px, 18px 18px, 100% 100%, 100% 100%;
+  background-position: 50% 40%, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  background-attachment: scroll, local, scroll, scroll;
+}
 html[data-theme='dark'] .ai-card,
 html[data-theme='dark'] .script-card,
 html[data-theme='dark'] .composer,
@@ -1808,15 +2104,23 @@ html[data-theme='dark'] .composer textarea::placeholder,
 html[data-theme='dark'] .cc-input input::placeholder {
   color: var(--sto-text-faint);
 }
-html[data-theme='dark'] .tool-btn {
-  color: var(--sto-text-muted);
+html[data-theme='dark'] .tool-attach {
+  color: var(--sto-text-faint);
 }
-html[data-theme='dark'] .tool-btn:hover {
+html[data-theme='dark'] .tool-attach:hover {
   background: rgba(124, 92, 255, 0.16);
   color: var(--sto-primary-light);
 }
-html[data-theme='dark'] .tool-hint {
-  color: var(--sto-text-faint);
+html[data-theme='dark'] .file-chip {
+  background: rgba(124, 92, 255, 0.18);
+}
+html[data-theme='dark'] .voice-btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--sto-text-muted);
+}
+html[data-theme='dark'] .voice-btn:hover {
+  background: rgba(124, 92, 255, 0.16);
+  color: var(--sto-primary-light);
 }
 
 /* 课件区与讲稿 */

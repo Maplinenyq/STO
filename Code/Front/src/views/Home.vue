@@ -147,6 +147,18 @@
 
       <!-- 输入卡片 -->
       <div class="composer">
+        <div v-if="attachments.length" class="composer-files">
+          <span v-for="(file, i) in attachments" :key="file.name + i" class="file-chip">
+            <svg class="file-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+              <path d="M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            </svg>
+            <span class="file-name">{{ file.name }}</span>
+            <button class="file-remove" type="button" :aria-label="$t('common.remove')" @click="removeAttachment(i)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            </button>
+          </span>
+        </div>
         <input
           class="composer-input"
           v-model="prompt"
@@ -158,19 +170,6 @@
           <div class="mode-chips">
             <button
               class="chip"
-              :class="{ active: mode === 'lecture' }"
-              type="button"
-              @click="mode = 'lecture'"
-            >
-              <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M5 18a3 3 0 0 1 3-3h7v18H8a3 3 0 0 1-3-3V18Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
-                <path d="M15 15h16a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H15" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
-                <path d="M35 22h3a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-3" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
-              </svg>
-              {{ $t('home.lecture') }}
-            </button>
-            <button
-              class="chip"
               :class="{ active: mode === 'prep' }"
               type="button"
               @click="mode = 'prep'"
@@ -180,13 +179,52 @@
               </svg>
               {{ $t('home.prep') }}
             </button>
+            <button
+              class="chip"
+              :class="{ active: mode === 'chat' }"
+              type="button"
+              @click="mode = 'chat'"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12c0 4.4-4 8-9 8-1.1 0-2.2-.2-3.2-.5L4 21l1.4-3.7C4.5 16 4 14.1 4 12c0-4.4 4-8 9-8s8 3.6 8 8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              {{ $t('home.chatWithSto') }}
+            </button>
+            <span class="chip-divider" aria-hidden="true"></span>
+            <button
+              class="attach-btn"
+              type="button"
+              :title="$t('home.addAttachment')"
+              :aria-label="$t('home.addAttachment')"
+              @click="fileInput?.click()"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 11.5 11.6 20a5 5 0 0 1-7-7l8.7-8.7a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <input
+              ref="fileInput"
+              class="file-input"
+              type="file"
+              multiple
+              accept=".pdf,.ppt,.pptx,.doc,.docx,.txt,.md"
+              @change="onPickFiles"
+            />
           </div>
-          <button class="send-btn" type="button" :aria-label="$t('home.send')" @click="onSubmit">
-            <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
-              <path d="M24 6v36" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
-              <path d="M12 18 24 6l12 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
+          <div class="composer-actions">
+            <button class="voice-btn" type="button" :title="$t('home.voice')" :aria-label="$t('home.voice')" @click="voicePlaceholder">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button class="send-btn" type="button" :aria-label="$t('home.send')" @click="onSubmit">
+              <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M24 6v36" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                <path d="M12 18 24 6l12 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -431,7 +469,39 @@ const { theme, setTheme } = useTheme()
 
 const homeRef = ref(null)
 const prompt = ref('')
-const mode = ref('lecture')
+const mode = ref('prep')
+const fileInput = ref(null)
+const attachments = ref([])
+const MAX_ATTACHMENTS = 5
+const MAX_FILE_SIZE = 20 * 1024 * 1024
+
+function onPickFiles(event) {
+  const files = Array.from(event.target.files || [])
+  for (const file of files) {
+    if (attachments.value.length >= MAX_ATTACHMENTS) {
+      ElMessage.warning(t('home.attachmentLimit', { count: MAX_ATTACHMENTS }))
+      break
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      ElMessage.warning(t('home.attachmentTooLarge', { size: 20 }))
+      continue
+    }
+    if (attachments.value.some((item) => item.name === file.name && item.size === file.size)) {
+      continue
+    }
+    attachments.value.push({ name: file.name, size: file.size, raw: file })
+  }
+  event.target.value = ''
+}
+
+function removeAttachment(index) {
+  attachments.value.splice(index, 1)
+}
+
+// 语音输入：先占位，功能后续接入
+function voicePlaceholder() {
+  ElMessage.info(t('home.voiceSoon'))
+}
 
 // ---------- 顶栏菜单 ----------
 const openMenu = ref('')
@@ -695,9 +765,11 @@ function onSubmit() {
     ElMessage.info(t('home.enterTopic'))
     return
   }
-  // TODO：对接后端「智能备课 / 虚拟教师讲解」主链路，先跳转课堂占位页
-  ElMessage.success(t('home.topicAccepted', { topic: text }))
-  prompt.value = ''
+  router.push({
+    name: 'classroom',
+    params: { id: 'new' },
+    query: { title: text, mode: mode.value }
+  })
 }
 
 // 首屏入场：元素自下而上依次浮现，与背景光照应
@@ -1240,16 +1312,99 @@ html[lang^='en'] .hero-title {
 .composer-input::placeholder {
   color: var(--sto-text-faint);
 }
+.composer-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--sto-radius-pill);
+  background: rgba(124, 92, 255, 0.1);
+  color: var(--sto-primary);
+  font-size: 12px;
+}
+.file-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+.file-remove:hover {
+  opacity: 1;
+  background: rgba(124, 92, 255, 0.16);
+}
+.file-remove svg {
+  width: 12px;
+  height: 12px;
+}
+.file-input {
+  display: none;
+}
+.chip-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: rgba(22, 35, 59, 0.12);
+}
+.attach-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #8a97ab;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.attach-btn .icon {
+  width: 18px;
+  height: 18px;
+}
+.attach-btn:hover {
+  color: var(--sto-primary);
+}
 .composer-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-top: 28px;
 }
 .mode-chips {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  min-width: 0;
 }
 /* chip（模式切换）：hover 放大 + 底部光效 */
 .chip {
@@ -1260,16 +1415,20 @@ html[lang^='en'] .hero-title {
   gap: 6px;
   height: 40px;
   padding: 0 18px;
-  border: none;
+  border: 1px solid rgba(124, 92, 255, 0.14);
   border-radius: var(--sto-radius-pill);
-  background: rgba(255, 255, 255, 0.7);
-  color: var(--sto-text);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--sto-text-muted);
   font-family: var(--sto-font);
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
   cursor: pointer;
+  box-shadow: 0 3px 10px rgba(22, 35, 59, 0.06);
   transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
               background 0.22s ease,
               color 0.22s ease,
+              border-color 0.22s ease,
               box-shadow 0.22s ease;
 }
 .chip::after {
@@ -1294,8 +1453,10 @@ html[lang^='en'] .hero-title {
 }
 .chip:hover {
   transform: translateY(-2px) scale(1.05);
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 8px 18px rgba(22, 35, 59, 0.08);
+  background: #fff;
+  border-color: rgba(124, 92, 255, 0.36);
+  color: var(--sto-text);
+  box-shadow: 0 8px 18px rgba(22, 35, 59, 0.1);
 }
 .chip:hover::after {
   opacity: 1;
@@ -1313,22 +1474,54 @@ html[lang^='en'] .hero-title {
   transform: rotate(-8deg) scale(1.05);
 }
 .chip.active {
-  background: var(--sto-primary-soft);
-  color: var(--sto-primary);
-  box-shadow: 0 6px 16px rgba(109, 74, 255, 0.15);
+  background: linear-gradient(135deg, #f1ecff, #e3dbff);
+  border-color: rgba(124, 92, 255, 0.28);
+  color: #6d4aff;
+  box-shadow: 0 6px 16px rgba(109, 74, 255, 0.16);
 }
 .chip.active:hover {
-  box-shadow: 0 12px 26px rgba(109, 74, 255, 0.25);
+  background: linear-gradient(135deg, #e9e2ff, #dcd2ff);
+  border-color: rgba(124, 92, 255, 0.38);
+  box-shadow: 0 10px 22px rgba(109, 74, 255, 0.24);
 }
 .chip.active::after {
   background: radial-gradient(
     ellipse at center,
-    rgba(109, 74, 255, 0.55) 0%,
+    rgba(109, 74, 255, 0.32) 0%,
     rgba(109, 74, 255, 0) 70%
   );
 }
 
 /* send-btn（圆形发送）：hover 放大 + 脉冲光环 + 底部光效 */
+.composer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.voice-btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 1px solid rgba(124, 92, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #8a97ab;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.voice-btn .icon {
+  width: 18px;
+  height: 18px;
+}
+.voice-btn:hover {
+  color: var(--sto-primary);
+  background: #f2f0ff;
+  transform: translateY(-2px);
+}
 .send-btn {
   position: relative;
   isolation: isolate;
@@ -1337,6 +1530,7 @@ html[lang^='en'] .hero-title {
   justify-content: center;
   width: 48px;
   height: 48px;
+  flex: none;
   border: none;
   border-radius: 50%;
   background: var(--sto-primary);
@@ -1959,6 +2153,25 @@ html[data-theme='dark'] .composer:focus-within {
     0 18px 48px rgba(0, 0, 0, 0.55);
 }
 
+html[data-theme='dark'] .voice-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--sto-text-muted);
+}
+
+html[data-theme='dark'] .voice-btn:hover {
+  background: rgba(124, 92, 255, 0.18);
+  color: var(--sto-primary-light);
+}
+
+html[data-theme='dark'] .attach-btn {
+  color: var(--sto-text-muted);
+}
+
+html[data-theme='dark'] .attach-btn:hover {
+  color: var(--sto-primary-light);
+}
+
 html[data-theme='dark'] .menu-panel {
   background: rgba(22, 31, 52, 0.96);
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
@@ -1990,16 +2203,31 @@ html[data-theme='dark'] .menu-item.danger:hover {
 }
 
 html[data-theme='dark'] .chip {
-  background: rgba(30, 43, 70, 0.85);
+  background: rgba(30, 43, 70, 0.92);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--sto-text-muted);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.24);
 }
 
 html[data-theme='dark'] .chip:hover {
-  background: rgba(40, 56, 90, 0.95);
+  background: rgba(42, 58, 94, 0.98);
+  border-color: rgba(124, 92, 255, 0.48);
 }
 
 html[data-theme='dark'] .chip.active,
 html[data-theme='dark'] .chip.active:hover {
-  background: var(--sto-primary-soft);
+  background: rgba(124, 92, 255, 0.26);
+  border-color: rgba(124, 92, 255, 0.42);
+  color: #d9d0ff;
+}
+
+html[data-theme='dark'] .file-chip {
+  background: rgba(124, 92, 255, 0.18);
+  color: #c9bcff;
+}
+
+html[data-theme='dark'] .chip-divider {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 html[data-theme='dark'] .arrow-btn {
