@@ -1,6 +1,6 @@
 <template>
   <div ref="pageRef" class="login-page">
-    <AmbientBackground :variants="bgVariants" :interval="14000" />
+    <CanvasBackground />
     <div class="spotlight"></div>
 
     <div class="login-shell">
@@ -292,7 +292,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import AmbientBackground from '@/components/AmbientBackground.vue'
+import CanvasBackground from '@/components/CanvasBackground.vue'
 import CaptchaCanvas from '@/components/CaptchaCanvas.vue'
 import SmsCodeNotice from '@/components/SmsCodeNotice.vue'
 import { login, register, resetPassword, sendSmsCode } from '@/api'
@@ -307,7 +307,6 @@ const route = useRoute()
 const userStore = useUserStore()
 const { t } = useI18n()
 
-const bgVariants = ['aurora', 'mesh']
 const heroSlides = [heroUrl3, heroUrl4, heroUrl5]
 const heroIndex = ref(0)
 let heroTimer = null

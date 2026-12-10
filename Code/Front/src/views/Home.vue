@@ -1,7 +1,7 @@
 <template>
   <div ref="homeRef" class="home">
-    <!-- 背景光：极光光斑 + 椭圆轨道 + 浮空图标 -->
-    <AmbientBackground />
+    <!-- 背景：网格 + 椭圆轨道 + 文具/电脑/AI 元素 -->
+    <CanvasBackground anchor=".composer" />
 
     <!-- 顶栏 -->
     <header class="topbar">
@@ -577,7 +577,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import gsap from 'gsap'
 import logoUrl from '@/assets/logo.png'
-import AmbientBackground from '@/components/AmbientBackground.vue'
+import CanvasBackground from '@/components/CanvasBackground.vue'
 import BaseDialog from '@/components/BaseDialog.vue'
 import CoursewareViewer from '@/components/CoursewareViewer.vue'
 import QAvatar from '@/components/QAvatar.vue'
@@ -1141,7 +1141,7 @@ onBeforeUnmount(() => {
   background: var(--sto-bg);
 }
 
-/* 背景光层由 AmbientBackground 组件负责，内容整体压在光层之上 */
+/* 背景由 CanvasBackground 组件负责，内容整体压在背景层之上 */
 .topbar,
 .hero,
 .recommend,

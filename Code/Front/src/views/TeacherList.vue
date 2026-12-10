@@ -1,6 +1,6 @@
 <template>
   <div class="teacher-page" :class="{ 'page-entering': entering }">
-    <AmbientBackground />
+    <CanvasBackground />
 
     <div class="page-inner">
       <header class="page-header">
@@ -185,7 +185,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import AmbientBackground from '@/components/AmbientBackground.vue'
+import CanvasBackground from '@/components/CanvasBackground.vue'
 import BaseDialog from '@/components/BaseDialog.vue'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
 import {

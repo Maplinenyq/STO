@@ -1,6 +1,6 @@
 <template>
   <div class="course-page" :class="{ 'page-entering': entering }">
-    <AmbientBackground />
+    <CanvasBackground />
 
     <div class="page-inner">
       <header class="page-header">
@@ -385,7 +385,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import AmbientBackground from '@/components/AmbientBackground.vue'
+import CanvasBackground from '@/components/CanvasBackground.vue'
 import BaseDialog from '@/components/BaseDialog.vue'
 import BasePagination from '@/components/BasePagination.vue'
 import CoursewareViewer from '@/components/CoursewareViewer.vue'

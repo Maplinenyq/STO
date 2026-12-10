@@ -1,7 +1,5 @@
 <template>
   <div class="classroom">
-    <AmbientBackground :variants="['aurora', 'mesh']" :interval="16000" />
-
     <!-- ===== 主体 ===== -->
     <main class="stage">
       <!-- 左：编辑模式为对话，上课模式为数字教师形象 -->
@@ -494,7 +492,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import AmbientBackground from '@/components/AmbientBackground.vue'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
 import QAvatar from '@/components/QAvatar.vue'
 import ayouAvatar from '@/assets/ayou-avatar.jpg'
