@@ -82,6 +82,17 @@
                       </button>
                     </div>
                   </div>
+                  <div class="pref-row">
+                    <span class="pref-label">{{ $t('settings.ayou') }}</span>
+                    <div class="pref-seg lang-seg">
+                      <button type="button" :class="{ active: ayouEnabled }" @click="ayouEnabled = true">
+                        {{ $t('settings.on') }}
+                      </button>
+                      <button type="button" :class="{ active: !ayouEnabled }" @click="ayouEnabled = false">
+                        {{ $t('settings.off') }}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </Transition>
@@ -108,7 +119,20 @@
             <Transition name="menu">
               <div v-if="openMenu === 'user'" class="menu-panel user-panel">
                 <div class="user-meta">
-                  <QAvatar :size="38" />
+                  <button
+                    class="user-meta-avatar"
+                    type="button"
+                    :title="$t('account.title')"
+                    :aria-label="$t('account.title')"
+                    @click.stop="openProfile"
+                  >
+                    <QAvatar :size="38" />
+                    <span class="avatar-edit">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 20h4L18.5 9.5a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                      </svg>
+                    </span>
+                  </button>
                   <div class="user-meta-text">
                     <strong>{{ userStore.displayName }}</strong>
                     <em>{{ userStore.isAdmin ? $t('common.admin') : $t('common.student') }}</em>
@@ -122,8 +146,8 @@
                   <span class="menu-dot"></span>
                   <span>{{ userStore.isAdmin ? $t('settings.teacher') : $t('settings.chooseTeacher') }}</span>
                 </button>
-                <div class="history-wrap" @mouseenter="openHistory" @mouseleave="historyOpen = false">
-                  <button class="menu-item" type="button" @click="openHistory">
+                <div ref="historyRef" class="history-wrap" @mouseenter="openHistory" @mouseleave="onHistoryLeave">
+                  <button class="menu-item" type="button" @click.stop="toggleHistoryPin">
                     <span class="menu-dot"></span>
                     <span>{{ $t('settings.history') }}</span>
                     <span class="menu-arrow">›</span>
@@ -480,6 +504,69 @@
       @view="onHomeViewCount"
       @toggle-favorite="toggleHomeFavorite"
     />
+
+    <!-- 历史对话：重命名 / 删除 -->
+    <BaseDialog
+      v-model="historyDialogVisible"
+      :title="historyDialogMode === 'rename' ? $t('settings.historyRename') : $t('course.delete')"
+      width="420px"
+      @confirm="confirmHistoryDialog"
+    >
+      <div v-if="historyDialogMode === 'rename'" class="form">
+        <label class="form-item">
+          <span class="form-label">{{ $t('settings.historyRename') }}</span>
+          <el-input v-model="historyTitleInput" maxlength="30" @keyup.enter="confirmHistoryDialog" />
+        </label>
+      </div>
+      <p v-else class="history-dialog-text">
+        {{ $t('settings.historyDeleteConfirm', { name: historyDialogConv?.title || '' }) }}
+      </p>
+      <template #footer>
+        <button class="dialog-btn" type="button" @click="historyDialogVisible = false">
+          {{ $t('common.cancel') }}
+        </button>
+        <button
+          class="dialog-btn"
+          :class="historyDialogMode === 'delete' ? 'dialog-btn--danger' : 'dialog-btn--primary'"
+          type="button"
+          @click="confirmHistoryDialog"
+        >
+          {{ $t('common.confirm') }}
+        </button>
+      </template>
+    </BaseDialog>
+
+    <!-- 账号信息编辑：点击用户菜单里的头像打开 -->
+    <BaseDialog
+      v-model="profileVisible"
+      :title="$t('account.title')"
+      width="440px"
+    >
+      <div class="profile-card">
+        <QAvatar :size="76" />
+        <p class="profile-line">
+          <span>{{ $t('account.username') }}{{ profileMeta.username || '-' }}</span>
+          <span>{{ $t('account.phone') }}{{ profileMeta.phone || '-' }}</span>
+          <span>{{ $t('account.role') }}{{ profileMeta.role === 'ADMIN' ? $t('common.admin') : $t('common.student') }}</span>
+        </p>
+      </div>
+      <div class="form">
+        <label class="form-item">
+          <span class="form-label">{{ $t('account.name') }}</span>
+          <el-input v-model="profileForm.realName" maxlength="32" :placeholder="$t('account.namePlaceholder')" />
+        </label>
+        <label class="form-item">
+          <span class="form-label">{{ $t('account.email') }}</span>
+          <el-input v-model="profileForm.email" maxlength="128" :placeholder="$t('account.emailPlaceholder')" />
+        </label>
+      </div>
+      <template #footer>
+        <button class="dialog-btn" type="button" @click="profileVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="dialog-btn dialog-btn--primary" type="button" :disabled="profileSaving" @click="saveProfile">
+          {{ profileSaving ? $t('account.saving') : $t('account.save') }}
+        </button>
+      </template>
+    </BaseDialog>
   </div>
 </template>
 
@@ -487,21 +574,24 @@
 import { computed, nextTick, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import gsap from 'gsap'
 import logoUrl from '@/assets/logo.png'
 import AmbientBackground from '@/components/AmbientBackground.vue'
+import BaseDialog from '@/components/BaseDialog.vue'
 import CoursewareViewer from '@/components/CoursewareViewer.vue'
 import QAvatar from '@/components/QAvatar.vue'
 import { useUserStore } from '@/stores/user'
 import { setLocale } from '@/i18n'
 import { useTheme } from '@/composables/useTheme'
-import { deletePrepConversation, favoriteCourseware, listFavoriteCoursewares, listPrepConversations, recommendCoursewares, renamePrepConversation, searchCoursewares, unfavoriteCourseware } from '@/api'
+import { useAyou } from '@/composables/useAyou'
+import { deletePrepConversation, favoriteCourseware, getUserInfo, listFavoriteCoursewares, listPrepConversations, recommendCoursewares, renamePrepConversation, searchCoursewares, unfavoriteCourseware, updateProfile } from '@/api'
 
 const router = useRouter()
 const userStore = useUserStore()
 const { t, locale } = useI18n()
 const { theme, setTheme } = useTheme()
+const { enabled: ayouEnabled } = useAyou()
 
 const homeRef = ref(null)
 const prompt = ref('')
@@ -560,10 +650,73 @@ function goTeachers() {
   router.push('/teachers')
 }
 
+// ---------- 账号信息编辑 ----------
+const profileVisible = ref(false)
+const profileSaving = ref(false)
+const profileMeta = ref({ username: '', phone: '', role: '' })
+const profileForm = ref({ realName: '', email: '' })
+
+async function openProfile() {
+  openMenu.value = ''
+  const cached = userStore.userInfo || {}
+  profileMeta.value = {
+    username: cached.username || '',
+    phone: cached.phone || '',
+    role: cached.role || ''
+  }
+  profileForm.value = { realName: cached.name || '', email: cached.email || '' }
+  profileVisible.value = true
+  try {
+    const res = await getUserInfo()
+    const data = res.data || {}
+    profileMeta.value = {
+      username: data.username || '',
+      phone: data.phone || '',
+      role: data.role || ''
+    }
+    profileForm.value = { realName: data.realName || '', email: data.email || '' }
+  } catch (e) {
+    // 拉取失败时沿用本地缓存资料
+  }
+}
+
+async function saveProfile() {
+  const realName = profileForm.value.realName.trim()
+  if (!realName) {
+    ElMessage.warning(t('account.nameRequired'))
+    return
+  }
+  profileSaving.value = true
+  try {
+    const res = await updateProfile({ realName, email: profileForm.value.email.trim() })
+    const data = res.data || {}
+    userStore.applyProfile({
+      username: data.username || profileMeta.value.username,
+      name: data.realName || realName,
+      role: data.role || profileMeta.value.role,
+      phone: data.phone || '',
+      email: data.email || ''
+    })
+    ElMessage.success(t('account.saved'))
+    profileVisible.value = false
+  } catch (e) {
+    // 错误提示由请求拦截器统一处理
+  } finally {
+    profileSaving.value = false
+  }
+}
+
 // ---------- 历史对话（备课记忆存 Redis） ----------
 const historyOpen = ref(false)
 const historyLoading = ref(false)
 const historyList = ref([])
+// 点击「历史对话」后固定展开，鼠标移开也不收起
+const historyPinned = ref(false)
+const historyRef = ref(null)
+const historyDialogVisible = ref(false)
+const historyDialogMode = ref('rename')
+const historyDialogConv = ref(null)
+const historyTitleInput = ref('')
 
 const historyGroups = computed(() => {
   const groups = new Map()
@@ -595,37 +748,59 @@ function openHistory() {
   if (!historyLoading.value) loadHistory()
 }
 
-async function renameConversation(conv) {
-  try {
-    const { value } = await ElMessageBox.prompt(t('settings.historyRename'), '', {
-      inputValue: conv.title,
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel')
-    })
-    const title = String(value || '').trim()
-    if (!title) return
-    await renamePrepConversation(conv.conversationId, title)
-    conv.title = title
-    ElMessage.success(t('settings.historyRenamed'))
-  } catch (e) {
-    // 取消或请求失败时不提示
+// 鼠标移出时，只有未固定才收起
+function onHistoryLeave() {
+  if (!historyPinned.value) historyOpen.value = false
+}
+
+function toggleHistoryPin() {
+  historyPinned.value = !historyPinned.value
+  if (historyPinned.value) {
+    openHistory()
+  } else {
+    historyOpen.value = false
   }
 }
 
-async function removeConversation(conv) {
-  try {
-    await ElMessageBox.confirm(
-      t('settings.historyDeleteConfirm', { name: conv.title }),
-      t('course.delete'),
-      { type: 'warning', confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel') }
-    )
-  } catch (e) {
+function closeHistory() {
+  historyPinned.value = false
+  historyOpen.value = false
+}
+
+function renameConversation(conv) {
+  historyDialogConv.value = conv
+  historyDialogMode.value = 'rename'
+  historyTitleInput.value = conv.title || ''
+  historyDialogVisible.value = true
+}
+
+function removeConversation(conv) {
+  historyDialogConv.value = conv
+  historyDialogMode.value = 'delete'
+  historyDialogVisible.value = true
+}
+
+async function confirmHistoryDialog() {
+  const conv = historyDialogConv.value
+  if (!conv) return
+  if (historyDialogMode.value === 'rename') {
+    const title = historyTitleInput.value.trim()
+    if (!title) return
+    try {
+      await renamePrepConversation(conv.conversationId, title)
+      conv.title = title
+      ElMessage.success(t('settings.historyRenamed'))
+      historyDialogVisible.value = false
+    } catch (e) {
+      // 请求失败时保持弹窗，由拦截器提示
+    }
     return
   }
   try {
     await deletePrepConversation(conv.conversationId)
     historyList.value = historyList.value.filter((item) => item.conversationId !== conv.conversationId)
     ElMessage.success(t('settings.historyDeleted'))
+    historyDialogVisible.value = false
   } catch (e) {
     ElMessage.warning(t('settings.historyEmpty'))
   }
@@ -633,7 +808,7 @@ async function removeConversation(conv) {
 
 function openConversation(conv) {
   openMenu.value = ''
-  historyOpen.value = false
+  closeHistory()
   router.push({
     name: 'classroom',
     params: { id: 'new' },
@@ -653,6 +828,7 @@ function onDocumentClick(event) {
   const anchor = openMenu.value === 'settings' ? settingsRef.value : userRef.value
   if (anchor && !anchor.contains(event.target)) {
     openMenu.value = ''
+    closeHistory()
   }
 }
 
@@ -1082,6 +1258,7 @@ onBeforeUnmount(() => {
 .pref-seg {
   display: grid;
   width: 118px;
+  flex: none;
   padding: 2px;
   border-radius: var(--sto-radius-pill);
   background: rgba(22, 35, 59, 0.06);
@@ -1258,6 +1435,12 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: var(--sto-text-faint);
 }
+.history-dialog-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--sto-text-secondary);
+}
 
 .user-pill,
 .pill.user-pill {
@@ -1315,6 +1498,112 @@ onBeforeUnmount(() => {
   font-style: normal;
   font-size: 11.5px;
   color: var(--sto-primary);
+}
+
+/* 头像可点击：悬停显示编辑蒙层 */
+.user-meta-avatar {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.user-meta-avatar:hover {
+  transform: scale(1.05);
+}
+
+.avatar-edit {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(10, 17, 32, 0.45);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.avatar-edit svg {
+  width: 15px;
+  height: 15px;
+}
+
+.user-meta-avatar:hover .avatar-edit,
+.user-meta-avatar:focus-visible .avatar-edit {
+  opacity: 1;
+}
+
+/* 账号信息弹窗表单 */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.form-label {
+  font-size: 12.5px;
+  color: var(--sto-text-secondary);
+}
+
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.profile-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--sto-text-secondary);
+}
+
+.form :deep(.el-input__wrapper) {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: rgba(246, 247, 251, 0.9);
+  box-shadow: 0 0 0 1px rgba(22, 35, 59, 0.1) inset;
+}
+
+.form :deep(.el-input__inner) {
+  font-size: 14px;
+}
+
+.form :deep(.el-input__wrapper.is-focus) {
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--sto-primary) inset;
+}
+
+html[data-theme='dark'] .form :deep(.el-input__wrapper) {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+}
+
+html[data-theme='dark'] .form :deep(.el-input__wrapper.is-focus) {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .menu-enter-active,

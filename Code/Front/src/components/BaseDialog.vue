@@ -164,7 +164,6 @@ function close() {
   justify-content: flex-end;
   gap: 10px;
   padding: 20px 28px 24px;
-  border-top: 1px solid rgba(22, 35, 59, 0.07);
 }
 .dialog-btn {
   height: 40px;
@@ -225,9 +224,6 @@ html[data-theme='dark'] .sto-dialog {
 html[data-theme='dark'] .el-overlay {
   background-color: rgba(3, 7, 16, 0.62);
 }
-html[data-theme='dark'] .sto-dialog-footer {
-  border-top-color: rgba(255, 255, 255, 0.08);
-}
 html[data-theme='dark'] .sto-dialog-close {
   color: #8c9ab2;
 }
@@ -244,5 +240,28 @@ html[data-theme='dark'] .dialog-btn:hover:not(:disabled) {
   border-color: rgba(124, 92, 255, 0.5);
   color: var(--sto-primary-light);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+/* 深色下主按钮保留品牌渐变，避免被通用深色按钮规则覆盖成半透明白底 */
+html[data-theme='dark'] .dialog-btn--primary {
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, #8a6bff 0%, #6d4aff 100%);
+  box-shadow: 0 8px 22px rgba(109, 74, 255, 0.4);
+}
+html[data-theme='dark'] .dialog-btn--primary:hover:not(:disabled) {
+  color: #fff;
+  border: none;
+  box-shadow: 0 12px 28px rgba(109, 74, 255, 0.5);
+}
+html[data-theme='dark'] .dialog-btn--danger {
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, #e46363 0%, #d64545 100%);
+  box-shadow: 0 8px 22px rgba(214, 69, 69, 0.35);
+}
+html[data-theme='dark'] .dialog-btn--danger:hover:not(:disabled) {
+  color: #fff;
+  border: none;
+  box-shadow: 0 12px 28px rgba(214, 69, 69, 0.45);
 }
 </style>

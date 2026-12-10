@@ -48,7 +48,81 @@ export default {
     historyDeleted: 'Conversation deleted',
     historyDeleteConfirm: 'Delete “{name}”? This cannot be undone.',
     notDeveloped: '{label} coming soon',
+    ayou: 'Ayou',
+    on: 'On',
+    off: 'Off',
     loggedOut: 'Signed out'
+  },
+  account: {
+    title: 'Account',
+    name: 'Nickname',
+    namePlaceholder: 'Enter nickname',
+    username: 'Account: ',
+    phone: 'Phone: ',
+    role: 'Role: ',
+    email: 'Email',
+    emailPlaceholder: 'Email (optional)',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Profile updated',
+    nameRequired: 'Nickname is required'
+  },
+  ayou: {
+    title: 'Ayou · STO Guide',
+    subtitle: 'Ask me anything about STO',
+    welcome: 'Hi, I am Ayou 👋 Ask me anything about using STO, or pick a common question below.',
+    fallback: 'I have not learned that yet. Try rephrasing, or pick a common question below.',
+    placeholder: 'How do I use STO…',
+    open: 'Open Ayou assistant',
+    close: 'Close',
+    ballHint: 'Ask Ayou',
+    actions: {
+      courseware: 'Open Courseware',
+      teacher: 'Choose Teacher',
+      prep: 'Start Prep'
+    },
+    faq: {
+      start: {
+        q: 'How do I start lesson prep?',
+        a: 'On the home page choose "Smart Prep", enter a topic and press Enter. You will enter the classroom in edit mode, where Ayou learns your background first.',
+        k: 'prep,prepare,start,lesson,smart prep,prepare lesson'
+      },
+      courseware: {
+        q: 'How do I import courseware?',
+        a: 'Open Courseware, click "Import" and choose a local PPT/PDF. You can also click "Parse and start class" in the preview dialog.',
+        k: 'import,upload,courseware,ppt,pdf,file'
+      },
+      flow: {
+        q: 'What is the teaching flow?',
+        a: 'Entering from courseware opens edit mode first: Ayou confirms whether to parse it, generates the lesson, then switch to "Smart Teaching" to start the class.',
+        k: 'class,flow,teach,teaching,parse,start class'
+      },
+      favorite: {
+        q: 'How do I favorite a course?',
+        a: 'Open the courseware preview and click the heart icon at the top right. Find it later in "My Favorites".',
+        k: 'favorite,favourite,heart,bookmark,save'
+      },
+      teacher: {
+        q: 'How do I choose a teacher?',
+        a: 'Open your user menu, go to "Choose Teacher" and click "Select" on a teacher card. Admins can manage teachers in Teacher Management.',
+        k: 'teacher,choose,avatar,change teacher,teacher'
+      },
+      account: {
+        q: 'How do I edit my account?',
+        a: 'Click your avatar, then the avatar again in the menu to open Account, where you can change your nickname and email.',
+        k: 'account,avatar,nickname,email,profile'
+      },
+      history: {
+        q: 'Where are my past conversations?',
+        a: 'Hover "History" in the user menu to see recent prep sessions by date. Open, rename or delete them there.',
+        k: 'history,record,conversation,session'
+      },
+      format: {
+        q: 'Which file formats are supported?',
+        a: 'PPT/PPTX and PDF are supported. Uploads are parsed into text and page images automatically.',
+        k: 'format,types,support,pptx,pdf'
+      }
+    }
   },
   home: {
     announce: 'STO 1.0 is live · live teaching, Q&A, quizzes and one-click courseware import →',
@@ -56,7 +130,7 @@ export default {
     subtitle: 'AI digital virtual teacher platform · Prepare · Teach · Analyze',
     placeholder: 'What should the virtual teacher cover? Enter a topic to start…',
     prep: 'Smart prep',
-    chatWithSto: 'Chat with STO',
+    chatWithSto: 'Smart Search',
     attachment: 'Attachment',
     voice: 'Voice input',
     voiceSoon: 'Voice input coming soon',
@@ -280,6 +354,8 @@ export default {
   },
   prepGuide: {
     startPrompt: 'Hello, please introduce yourself fully, then start getting to know my learning background.',
+    coursewareStartPrompt: 'I have picked this courseware. Please guide me to get started.',
+    searchStartPrompt: 'Hi, I want to learn this topic. Please recommend related courses and teachers.',
     fallbackQuestion: 'First, tell me what stage you are currently at.',
     aiUnavailable: 'AI guidance is unavailable. Please try again later.'
   },
@@ -297,6 +373,20 @@ export default {
     speaking: 'Speaking…',
     askHint: 'Ask anytime; I answer based on this page',
     prepHint: 'STO assistant Ayou is preparing your lesson',
+    searchHint: 'Tell me what you want to learn; I will find courses and teachers',
+    searchOpening: 'Hi, I am Ayou 😊 Here are some courses and teachers for you. Click a cover to preview the slides on the right 👇 What teaching style do you prefer?',
+    searchMeta: 'Recommended courses and teachers for you',
+    searchSlideTitle: 'Pick a recommended course',
+    searchSlideHint: 'Click a card on the left and the slides will show here',
+    recommendCourses: 'Recommended courses',
+    recommendTeachers: 'Recommended teachers',
+    coursePickHint: 'Click a cover to preview on the right',
+    teacherPickHint: 'Click a card to choose your teacher',
+    coursewareSelected: 'Loaded into the slide panel',
+    teacherSelected: 'Teacher selected',
+    teacherSwitchFailed: 'Failed to switch teacher, please try again',
+    teacherReady: 'Selected {name}. Tell me anytime if you want to adjust the lesson content, or switch to the learning page below.',
+    switchLearning: 'Switch to learning page',
     callStats: 'Skills {skills} · Knowledge base {knowledge}',
     copy: 'Copy',
     copied: 'Copied',

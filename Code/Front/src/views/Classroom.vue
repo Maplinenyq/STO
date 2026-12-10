@@ -8,7 +8,7 @@
       <section v-if="mode === 'edit'" class="chat-panel">
         <header class="chat-head">
           <div class="teacher-orb small" :class="{ speaking: speaking }">
-            <img :src="chatAvatar" alt="" class="orb-img" />
+            <img :src="chatAvatar" alt="" class="orb-img ayou-orb" />
             <span class="orb-ring"></span>
           </div>
           <div class="chat-ident">
@@ -81,7 +81,7 @@
               <div class="ai-block">
                 <div class="ai-meta">
                   <span class="ai-dot"></span>
-                  {{ isPrepMode ? $t('classroom.callStats', { skills: skillCalls, knowledge: kbCalls }) : $t('classroom.thought', { page: m.page || pageNo }) }}
+                  {{ isSearchMode ? $t('classroom.searchMeta') : (streamsPrep ? $t('classroom.callStats', { skills: skillCalls, knowledge: kbCalls }) : $t('classroom.thought', { page: m.page || pageNo })) }}
                 </div>
                 <div class="ai-card">
                   <p class="ai-text">
@@ -112,6 +112,75 @@
                       </svg>
                     </button>
                   </div>
+                </div>
+                <div v-if="m.coursewares && m.coursewares.length" class="rec-block">
+                  <p class="rec-title">
+                    {{ $t('classroom.recommendCourses') }}
+                    <span class="rec-sub">{{ $t('classroom.coursePickHint') }}</span>
+                  </p>
+                  <div class="rec-course-grid">
+                    <button
+                      v-for="c in m.coursewares"
+                      :key="'cw-' + c.id"
+                      class="rec-course-card"
+                      type="button"
+                      @click="pickRecommendCourseware(c)"
+                    >
+                      <span class="rec-cover">
+                        <img v-if="recommendCovers[c.id]" :src="recommendCovers[c.id]" :alt="stripExt(c.fileName)" />
+                        <span v-else class="rec-cover-fallback">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+                            <path d="M8 21h8M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                          </svg>
+                        </span>
+                        <span class="rec-cover-chip">{{ $t('common.pages', { n: c.slideCount }) }}</span>
+                      </span>
+                      <span class="rec-course-name">{{ stripExt(c.fileName) }}</span>
+                    </button>
+                  </div>
+                </div>
+                <div v-if="m.teachers && m.teachers.length" class="rec-block">
+                  <p class="rec-title">
+                    {{ $t('classroom.recommendTeachers') }}
+                    <span class="rec-sub">{{ $t('classroom.teacherPickHint') }}</span>
+                  </p>
+                  <div class="rec-teacher-grid">
+                    <button
+                      v-for="item in m.teachers"
+                      :key="'t-' + item.id"
+                      class="rec-teacher-card"
+                      :class="{ selected: teacher && teacher.id === item.id }"
+                      type="button"
+                      @click="pickRecommendTeacher(item)"
+                    >
+                      <img v-if="item.avatarUrl" class="rec-avatar" :src="item.avatarUrl" alt="" />
+                      <Live2DTeacher
+                        v-else-if="item.modelType === 'live2d' && item.live2dModel"
+                        :key="'rc-' + item.id + item.live2dModel"
+                        :model-url="item.live2dModel"
+                        :frame="teacherCardFrame(item)"
+                        class="rec-live2d"
+                      />
+                      <QAvatar v-else class="rec-avatar" :size="30" variant="teacher" />
+                      <span class="rec-main">
+                        <span class="rec-name">{{ item.name }}</span>
+                        <span class="rec-tag-row">
+                          <span v-for="tag in teacherTagList(item)" :key="tag" class="rec-tag">{{ tag }}</span>
+                        </span>
+                      </span>
+                      <span v-if="teacher && teacher.id === item.id" class="rec-check">✓</span>
+                    </button>
+                  </div>
+                </div>
+                <div v-if="m.switchButton" class="switch-class-row">
+                  <button class="switch-class-btn" type="button" @click="goLearningPage">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+                      <path d="M10.2 7.6v4.8l4-2.4-4-2.4Z" fill="currentColor" />
+                    </svg>
+                    {{ $t('classroom.switchLearning') }}
+                  </button>
                 </div>
               </div>
             </template>
@@ -279,8 +348,8 @@
                       <path d="M20.5 17.5v7.5l6.5-3.75-6.5-3.75Z" fill="currentColor" />
                     </svg>
                   </span>
-                  <p class="empty-title">{{ $t('classroom.slidePreparing') }}</p>
-                  <p class="empty-hint">{{ $t('classroom.slidePreparingHint') }}</p>
+                  <p class="empty-title">{{ isSearchMode ? $t('classroom.searchSlideTitle') : $t('classroom.slidePreparing') }}</p>
+                  <p class="empty-hint">{{ isSearchMode ? $t('classroom.searchSlideHint') : $t('classroom.slidePreparingHint') }}</p>
                 </div>
               </div>
             </Transition>
@@ -428,8 +497,8 @@ import { ElMessage } from 'element-plus'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
 import QAvatar from '@/components/QAvatar.vue'
-import teacherQ from '@/assets/teacher-q.jpg'
-import { getCourseware, getPrepConversation, getTeacherPreference, prepTitle, rollbackPrepConversation } from '@/api'
+import ayouAvatar from '@/assets/ayou-avatar.jpg'
+import { bindPrepContext, getCourseware, getPrepConversation, getTeacher, getTeacherList, getTeacherPreference, prepTitle, recommendCoursewares, rollbackPrepConversation, searchCoursewares, setTeacherPreference } from '@/api'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
@@ -442,7 +511,7 @@ const teacher = ref(null)
 const teacherName = computed(() => teacher.value?.name || '陈数')
 const teacherAvatar = computed(() => teacher.value?.avatarUrl || '')
 // 编辑模式头部是备课助教阿优，与上课时的数字教师不是同一位
-const chatAvatar = teacherQ
+const chatAvatar = ayouAvatar
 const isLive2D = computed(() => (teacher.value?.modelType || 'live2d') === 'live2d')
 const modelUrl = computed(() => teacher.value?.live2dModel || '/live2d/shizuku/shizuku.model.json')
 const teacherGreeting = computed(
@@ -468,9 +537,19 @@ const isNewCourse = route.params.id === 'new'
 const existingConversationId = String(route.query.conversationId || '').trim()
 const prepConversationId =
   existingConversationId || `prep-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
-// 首页选择：prep=智能备课，chat=和 STO 对话
+// 首页选择：prep=智能备课，chat=智能搜索
 const homeMode = computed(() => (route.query.mode === 'chat' ? 'chat' : 'prep'))
-const isPrepMode = computed(() => isNewCourse && homeMode.value === 'prep')
+const isPrepMode = computed(() => homeMode.value === 'prep')
+// 历史对话记录的是搜索场景时，强制走智能搜索界面
+const forceSearchMode = ref(false)
+const isSearchMode = computed(
+  () => forceSearchMode.value || (isNewCourse && homeMode.value === 'chat')
+)
+// 备课 / 智能搜索都走后端流式对话
+const streamsPrep = computed(() => isPrepMode.value || isSearchMode.value)
+// 从课件进入的备课：先对话确认是否解析课件，再生成上课内容
+const isCoursewarePrep = computed(() => isPrepMode.value && route.params.id !== 'new')
+const coursewareName = computed(() => cw.value?.fileName || String(route.query.title || ''))
 // 底部统计：技能 / 知识库调用次数
 const skillCalls = ref(0)
 const kbCalls = ref(0)
@@ -480,12 +559,22 @@ const aiTitle = ref('')
 const mode = ref('edit')
 const title = computed(() => {
   if (aiTitle.value) return aiTitle.value
+  // 智能搜索时标题保持用户搜索的内容，选中课件后也不被课件名覆盖
+  if (isSearchMode.value) {
+    return String(route.query.title || t('classroom.defaultTitle')).replace(/\.[^.]+$/, '')
+  }
   const name = cw.value?.fileName || String(route.query.title || t('classroom.defaultTitle'))
   return name.replace(/\.[^.]+$/, '')
 })
 
 /* ---------- 页图 ---------- */
 const slideUrls = reactive({})
+// 搜索结果卡片使用的课件封面（第 1 页）
+const recommendCovers = reactive({})
+// 当前推荐的老师：姓名 + 性格标签会一起传给后端，供 AI 按性格推荐
+const recommendedTeachers = ref([])
+// 全部启用老师：等学生说完偏好后，再按性格标签挑 2 位展示
+const allTeachers = ref([])
 const imgLoading = ref(false)
 const pending = new Set()
 
@@ -594,11 +683,13 @@ function voicePlaceholder() {
 const speaking = computed(() => thinking.value || streamingCount.value > 0)
 const headerHint = computed(() => {
   if (speaking.value) return t('classroom.speaking')
+  if (isSearchMode.value) return t('classroom.searchHint')
   return isPrepMode.value ? t('classroom.prepHint') : t('classroom.askHint')
 })
 
 // 顶部标题按首页选择的模式区分
 const chatHeadLabel = computed(() => {
+  if (isSearchMode.value) return t('home.chatWithSto')
   if (isPrepMode.value) return t('home.prep')
   if (isNewCourse) return t('home.chatWithSto')
   return t('classroom.topicLabel')
@@ -629,7 +720,7 @@ const scriptCards = computed(() => {
 })
 
 function seedMessages() {
-  if (isPrepMode.value) {
+  if (streamsPrep.value) {
     messages.value = []
     return
   }
@@ -702,6 +793,13 @@ function createAssistantMessage() {
   return messages.value[messages.value.length - 1]
 }
 
+// 当前会话关联的课件：已加载取详情 id，否则用路由里的课件 id
+function activeCoursewareId() {
+  const rid = route.params.id
+  if (rid && rid !== 'new') return Number(rid)
+  return cw.value?.id || null
+}
+
 async function streamPrep(question, msg) {
   const headers = { 'Content-Type': 'application/json' }
   if (userStore.token) headers.Authorization = `Bearer ${userStore.token}`
@@ -712,7 +810,14 @@ async function streamPrep(question, msg) {
       conversationId: prepConversationId,
       topic: title.value,
       question,
-      title: aiTitle.value || title.value
+      title: aiTitle.value || title.value,
+      coursewareName: isCoursewarePrep.value ? coursewareName.value : null,
+      courseId: isCoursewarePrep.value ? (cw.value?.courseId || null) : null,
+      pageNo: pageNo.value,
+      totalPages: total.value || null,
+      coursewareId: activeCoursewareId(),
+      scene: isSearchMode.value ? 'search' : null,
+      teacherOptions: isSearchMode.value ? buildTeacherOptions() : null
     })
   })
   if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status)
@@ -753,6 +858,12 @@ async function streamPrep(question, msg) {
         await new Promise((resolve) => setTimeout(resolve, 12))
       } else if (event === 'suggestions') {
         msg.options = payload.items || []
+      } else if (event === 'page') {
+        const target = Number(payload.page || 0)
+        if (target > 0) goPage(target)
+      } else if (event === 'stats') {
+        skillCalls.value += Number(payload.skills || 0)
+        kbCalls.value += Number(payload.knowledge || 0)
       } else if (event === 'error' && !msg.text) {
         msg.text = t('prepGuide.fallbackQuestion')
       }
@@ -777,9 +888,13 @@ async function loadPrepTitle() {
 async function startPrepGuide() {
   thinking.value = true
   const msg = createAssistantMessage()
+  // 课件入口先由阿优助教确认是否开始解析课件
+  const question = isCoursewarePrep.value
+    ? t('prepGuide.coursewareStartPrompt')
+    : t('prepGuide.startPrompt')
   try {
-    await streamPrep(t('prepGuide.startPrompt'), msg)
-    skillCalls.value++
+    // 技能 / 知识库调用次数由后端工具调用后通过 stats 事件回传
+    await streamPrep(question, msg)
   } catch (e) {
     msg.streaming = false
     if (!msg.text) msg.text = t('prepGuide.fallbackQuestion')
@@ -818,20 +933,25 @@ async function send(text) {
 }
 
 async function answerQuestion(content) {
-  if (isPrepMode.value) {
+  if (streamsPrep.value) {
     thinking.value = true
+    // 学生说完老师偏好后，先定好老师；等回复文字结束再弹出卡片
+    const teacherCards = isSearchMode.value ? resolveTeacherCards(content) : null
     const msg = createAssistantMessage()
     try {
+      // 技能 / 知识库调用次数由后端工具调用后通过 stats 事件回传
       await streamPrep(content, msg)
-      skillCalls.value++
     } catch (e) {
       msg.streaming = false
       if (!msg.text) msg.text = t('prepGuide.fallbackQuestion')
       ElMessage.error(t('prepGuide.aiUnavailable'))
     } finally {
       thinking.value = false
-      scrollToBottom()
     }
+    if (teacherCards && teacherCards.length) {
+      msg.teachers = teacherCards
+    }
+    scrollToBottom()
     return
   }
 
@@ -842,7 +962,6 @@ async function answerQuestion(content) {
     const msg = createAssistantMessage()
     msg.options = reply.options
     streamReply(msg, reply.text)
-    kbCalls.value++
   }, 900)
 }
 
@@ -869,7 +988,7 @@ async function regenerateMessage(m) {
   messages.value.splice(index, 1)
   scrollToBottom()
   // 移除后端的上一轮问答，再重新生成，避免记忆里出现重复提问
-  if (isPrepMode.value) {
+  if (streamsPrep.value) {
     try {
       await rollbackPrepConversation(prepConversationId, 2)
     } catch (e) {
@@ -887,7 +1006,7 @@ async function removeUserRound(m) {
   const count = next && next.role === 'assistant' ? 2 : 1
   messages.value.splice(index, count)
   scrollToBottom()
-  if (isPrepMode.value) {
+  if (streamsPrep.value) {
     try {
       await rollbackPrepConversation(prepConversationId, count)
     } catch (e) {
@@ -907,6 +1026,221 @@ async function editUserMessage(m) {
   draft.value = text
 }
 
+/* ---------- 智能搜索：开场白 + 推荐卡片 ---------- */
+function stripExt(name) {
+  return String(name || '').replace(/\.[^.]+$/, '')
+}
+
+function teacherTagList(item) {
+  const tags = String(item?.tags || '')
+    .split(/[,，]/)
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .slice(0, 2)
+  return tags.length ? tags : [t('classroom.onlineStatus')]
+}
+
+// 与教师管理页一致：全身校服模型裁半身，胸像模型完整展示
+function teacherCardFrame(item) {
+  const url = item?.live2dModel || ''
+  return ['/chitose/', '/hibiki/', '/tsumiki/', '/z16/', '/haru/'].some((key) => url.includes(key))
+    ? 'bust'
+    : 'contain'
+}
+
+// 把老师名单的姓名和性格标签整理成提示词上下文
+function buildTeacherOptions() {
+  const pool = recommendedTeachers.value.length ? recommendedTeachers.value : allTeachers.value
+  return pool
+    .filter((item) => item?.name)
+    .map((item) => {
+      const tags = String(item.tags || '').replace(/[,，]/g, '、').trim()
+      return `- ${item.name}：${tags || '风格温和'}`
+    })
+    .join('\n')
+}
+
+// 把课件展示到右侧大屏并翻到第一页
+function applyCourseware(data) {
+  if (!data?.id) return
+  // 切换课件时清掉上一份课件的页图缓存，否则右侧会一直显示旧课件
+  if (cw.value?.id !== data.id) {
+    Object.values(slideUrls).forEach((url) => URL.revokeObjectURL(url))
+    Object.keys(slideUrls).forEach((key) => delete slideUrls[key])
+    pending.clear()
+    imgLoading.value = false
+  }
+  cw.value = data
+  total.value = data.slideCount || 0
+  pageNo.value = 1
+  showPage(1)
+}
+
+// 加载推荐课程的封面（课件第 1 页）
+function loadRecommendCovers(list) {
+  list.forEach(async (c) => {
+    if (!c?.id || recommendCovers[c.id]) return
+    try {
+      const headers = {}
+      if (userStore.token) headers.Authorization = `Bearer ${userStore.token}`
+      const resp = await fetch(`/api/coursewares/${c.id}/slides/1`, { headers })
+      if (!resp.ok) return
+      const blob = await resp.blob()
+      recommendCovers[c.id] = URL.createObjectURL(blob)
+    } catch (e) {
+      // 单张封面失败不影响整体
+    }
+  })
+}
+
+// 拉取推荐课程，同时缓存全部老师供后续按性格筛选；返回课程卡片数据
+async function loadSearchData(keyword) {
+  const q = String(keyword || '').trim()
+  try {
+    const [cwRes, teacherRes] = await Promise.all([
+      q ? searchCoursewares({ q, current: 1, size: 4 }) : recommendCoursewares(4),
+      // 老师按性格推荐，不按课程关键词过滤，避免搜不到课程名时老师为空
+      getTeacherList()
+    ])
+    let records = (cwRes.data?.records || []).filter((c) => c.status === 'READY' && c.slideCount > 0)
+    if (!records.length && q) {
+      try {
+        const fallback = await recommendCoursewares(4)
+        records = (fallback.data || []).filter((c) => c.status === 'READY' && c.slideCount > 0)
+      } catch (e) {
+        // 没有检索结果时不再兜底
+      }
+    }
+    allTeachers.value = teacherRes.data || []
+    return records.slice(0, 2)
+  } catch (e) {
+    return []
+  }
+}
+
+// 学生是否在描述想要什么样的老师
+const TEACHER_PREF_PATTERN = /老师|教师|性格|风格|耐心|幽默|严谨|温柔|活泼|细致|亲切|节奏|严厉|随和/
+
+// 标签与描述是否有交集：中文按 2 字片段匹配，如「耐心细致」命中「想找耐心的老师」
+function tagMatchesText(text, tag) {
+  if (!tag) return false
+  if (text.includes(tag)) return true
+  const chars = [...tag]
+  for (let i = 0; i + 2 <= chars.length; i++) {
+    if (text.includes(chars.slice(i, i + 2).join(''))) return true
+  }
+  return false
+}
+
+// 按学生描述的性格挑选老师，最多 2 位
+function pickTeachersByPreference(text) {
+  const pool = allTeachers.value
+  if (!pool.length) return []
+  const source = String(text || '')
+  const scored = pool.map((item) => {
+    const tags = String(item.tags || '')
+      .split(/[,，]/)
+      .map((tag) => tag.trim())
+      .filter(Boolean)
+    const score = tags.reduce((sum, tag) => sum + (tagMatchesText(source, tag) ? 1 : 0), 0)
+    return { item, score }
+  })
+  scored.sort((a, b) => b.score - a.score)
+  const matched = scored.filter((entry) => entry.score > 0).map((entry) => entry.item)
+  return (matched.length ? matched : scored.map((entry) => entry.item)).slice(0, 2)
+}
+
+// 只在学生回答完老师偏好后返回待展示的老师卡片
+function resolveTeacherCards(text) {
+  if (messages.value.some((m) => m.teachers && m.teachers.length)) return null
+  if (!TEACHER_PREF_PATTERN.test(String(text || ''))) return null
+  const picks = pickTeachersByPreference(text)
+  if (!picks.length) return null
+  recommendedTeachers.value = picks
+  return picks
+}
+
+async function startSearchOpening() {
+  thinking.value = true
+  const msg = createAssistantMessage()
+  // 先拿到课程和老师名单，文字流式结束后再展示课程卡片
+  const courses = await loadSearchData(title.value)
+  try {
+    await streamPrep(t('prepGuide.searchStartPrompt'), msg)
+  } catch (e) {
+    msg.streaming = false
+    if (!msg.text) msg.text = t('classroom.searchOpening')
+  } finally {
+    thinking.value = false
+  }
+  msg.coursewares = courses
+  loadRecommendCovers(courses)
+  scrollToBottom()
+}
+
+// 点击推荐课程：加载到右侧大屏，并绑定到当前会话
+async function pickRecommendCourseware(item) {
+  if (!item?.id) return
+  try {
+    const res = await getCourseware(item.id)
+    applyCourseware(res.data || item)
+    try {
+      await bindPrepContext(prepConversationId, {
+        coursewareId: item.id,
+        scene: isSearchMode.value ? 'search' : null,
+        title: aiTitle.value || title.value,
+        topic: title.value
+      })
+    } catch (e) {
+      // 绑定失败不影响课件展示
+    }
+    ElMessage.success(t('classroom.coursewareSelected'))
+  } catch (e) {
+    ElMessage.error(t('classroom.loadFailed'))
+  }
+}
+
+// 点击推荐老师：设为当前数字教师，并提示可继续对话编辑 / 切换学习页面
+async function pickRecommendTeacher(item) {
+  if (!item?.id) return
+  try {
+    await setTeacherPreference(item.id)
+    teacher.value = item
+    showTeacherReady(item)
+    try {
+      await bindPrepContext(prepConversationId, { teacherId: item.id })
+    } catch (e) {
+      // 绑定失败不影响本次选择
+    }
+  } catch (e) {
+    ElMessage.error(t('classroom.teacherSwitchFailed'))
+  }
+}
+
+// 选完老师后的提醒：可继续通过对话调整内容，并提供切换学习页面的按钮
+function showTeacherReady(item) {
+  const existing = messages.value.find((m) => m.switchButton)
+  if (existing) {
+    existing.text = t('classroom.teacherReady', { name: item.name })
+  } else {
+    messages.value.push({
+      id: ++uid,
+      role: 'assistant',
+      page: pageNo.value,
+      text: t('classroom.teacherReady', { name: item.name }),
+      options: [],
+      streaming: false,
+      switchButton: true
+    })
+  }
+  scrollToBottom()
+}
+
+function goLearningPage() {
+  mode.value = 'class'
+  scrollToBottom()
+}
+
 /* ---------- 历史对话：按会话标识恢复消息 ---------- */
 async function loadPrepConversation() {
   if (!existingConversationId) return
@@ -914,10 +1248,15 @@ async function loadPrepConversation() {
     const res = await getPrepConversation(existingConversationId)
     const data = res.data || {}
     if (data.title) aiTitle.value = data.title
+    if (data.scene === 'search') forceSearchMode.value = true
     // 开场白是系统代学生发出的引导问题，历史回放时不作为学生气泡展示
-    const startPrompt = t('prepGuide.startPrompt').trim()
+    const hiddenPrompts = [
+      t('prepGuide.startPrompt').trim(),
+      t('prepGuide.coursewareStartPrompt').trim(),
+      t('prepGuide.searchStartPrompt').trim()
+    ]
     const list = (Array.isArray(data.messages) ? data.messages : []).filter(
-      (item) => !(item.role === 'user' && String(item.content || '').trim() === startPrompt)
+      (item) => !(item.role === 'user' && hiddenPrompts.includes(String(item.content || '').trim()))
     )
     messages.value = list.map((item) => ({
       id: ++uid,
@@ -927,6 +1266,65 @@ async function loadPrepConversation() {
       options: Array.isArray(item.suggestions) ? item.suggestions : [],
       streaming: false
     }))
+    // 智能搜索会话：把课程卡片补到开场白下方；没有开场白时补一条
+    if (isSearchMode.value) {
+      let opening = messages.value[0]
+      if (!opening || opening.role !== 'assistant') {
+        messages.value.unshift({
+          id: ++uid,
+          role: 'assistant',
+          page: 1,
+          text: t('classroom.searchOpening'),
+          options: [],
+          streaming: false,
+          coursewares: [],
+          teachers: []
+        })
+        opening = messages.value[0]
+      }
+      const courses = await loadSearchData(data.topic || data.title || title.value)
+      opening.coursewares = courses
+      loadRecommendCovers(courses)
+      // 历史回放时重建老师推荐：找到学生描述偏好的那条消息，把卡片挂到它后面的回复上
+      const prefIndex = messages.value.findIndex(
+        (m) => m.role === 'user' && TEACHER_PREF_PATTERN.test(String(m.text || ''))
+      )
+      if (prefIndex >= 0) {
+        const replyIndex = messages.value.findIndex((m, i) => i > prefIndex && m.role === 'assistant')
+        if (replyIndex >= 0) {
+          const picks = pickTeachersByPreference(messages.value[prefIndex].text)
+          if (picks.length) {
+            messages.value[replyIndex].teachers = picks
+            recommendedTeachers.value = picks
+          }
+        }
+      }
+      // 会话记录过已选老师时，恢复「可继续对话编辑 + 切换学习页面」提醒
+      if (data.teacherId) {
+        let found = allTeachers.value.find((item) => item.id === data.teacherId)
+        if (!found) {
+          try {
+            const teacherRes = await getTeacher(data.teacherId)
+            found = teacherRes?.data
+          } catch (e) {
+            // 老师已被删除时忽略
+          }
+        }
+        if (found) {
+          teacher.value = found
+          showTeacherReady(found)
+        }
+      }
+    }
+    // 会话绑定了课件（开始上课 / 搜索选中）时，恢复右侧大屏
+    if (data.coursewareId) {
+      try {
+        const cwRes = await getCourseware(data.coursewareId)
+        applyCourseware(cwRes.data)
+      } catch (e) {
+        // 课件已删除时忽略
+      }
+    }
     scrollToBottom()
   } catch (e) {
     ElMessage.warning(t('classroom.loadFailed'))
@@ -954,9 +1352,11 @@ onMounted(async () => {
   await loadTeacherPreference()
   seedMessages()
   await scrollToBottom()
-  if (isPrepMode.value) {
+  if (streamsPrep.value) {
     if (existingConversationId) {
       await loadPrepConversation()
+    } else if (isSearchMode.value) {
+      await startSearchOpening()
     } else {
       await loadPrepTitle()
       startPrepGuide()
@@ -982,6 +1382,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   clearInterval(streamTimer)
   Object.values(slideUrls).forEach((url) => URL.revokeObjectURL(url))
+  Object.values(recommendCovers).forEach((url) => URL.revokeObjectURL(url))
 })
 </script>
 
@@ -1025,10 +1426,10 @@ onBeforeUnmount(() => {
   flex: none;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(22, 35, 59, 0.08);
+  border: 1px solid var(--sto-primary);
   border-radius: 50%;
-  background: #fff;
-  color: var(--sto-text-secondary);
+  background: var(--sto-primary);
+  color: #fff;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -1037,9 +1438,10 @@ onBeforeUnmount(() => {
   height: 17px;
 }
 .icon-btn:hover {
-  color: var(--sto-primary);
-  border-color: rgba(109, 74, 255, 0.28);
-  box-shadow: 0 6px 16px rgba(109, 74, 255, 0.12);
+  color: #fff;
+  background: #5a3fd0;
+  border-color: #5a3fd0;
+  box-shadow: 0 6px 16px rgba(109, 74, 255, 0.28);
 }
 .tb-meta {
   min-width: 0;
@@ -1327,6 +1729,224 @@ onBeforeUnmount(() => {
 .ai-card:hover .msg-actions {
   opacity: 1;
 }
+
+/* 智能搜索：推荐课程 / 老师卡片 */
+.rec-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 10px;
+}
+.rec-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sto-text-secondary);
+}
+.rec-sub {
+  margin-left: 6px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+/* 推荐老师：两列小卡片，露出头像即可 */
+.rec-teacher-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rec-teacher-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px 8px;
+  text-align: left;
+  border: 1px solid rgba(109, 74, 255, 0.14);
+  border-radius: 10px;
+  background: #f9f8ff;
+  font-family: var(--sto-font);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.rec-teacher-card:hover {
+  border-color: rgba(109, 74, 255, 0.4);
+  background: #f3f0ff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(109, 74, 255, 0.1);
+}
+.rec-teacher-card.selected {
+  border-color: var(--sto-primary);
+  background: #f1edff;
+}
+.switch-class-row {
+  margin-top: 10px;
+}
+.switch-class-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7c5cff, #5a3fd0);
+  color: #fff;
+  font-family: var(--sto-font);
+  font-size: 12.5px;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(109, 74, 255, 0.25);
+  transition: all 0.18s ease;
+}
+.switch-class-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 22px rgba(109, 74, 255, 0.32);
+}
+.switch-class-btn svg {
+  width: 15px;
+  height: 15px;
+}
+/* 推荐课程：两列封面卡片 */
+.rec-course-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rec-course-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  text-align: left;
+  border: none;
+  background: transparent;
+  font-family: var(--sto-font);
+  cursor: pointer;
+}
+.rec-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid rgba(109, 74, 255, 0.14);
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #efeaff, #e6f0ff);
+}
+.rec-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+.rec-course-card:hover .rec-cover img {
+  transform: scale(1.04);
+}
+.rec-cover-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--sto-primary);
+}
+.rec-cover-fallback svg {
+  width: 22px;
+  height: 22px;
+}
+.rec-cover-chip {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.6);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.rec-course-name {
+  font-size: 12.5px;
+  color: #24324a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rec-teacher-card .rec-name {
+  font-size: 12px;
+}
+.rec-tag-row {
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+}
+.rec-tag {
+  flex: none;
+  max-width: 62px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #efeaff;
+  color: var(--sto-primary);
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rec-check {
+  flex: none;
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sto-primary);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+}
+.rec-avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #efeaff;
+}
+/* Live2D 老师：卡片里展示与管理页一致的真实形象 */
+.rec-live2d {
+  flex: none;
+  width: 40px;
+  height: 46px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #efeaff, #e6f0ff);
+}
+.rec-live2d :deep(.live2d-fallback) {
+  gap: 0;
+}
+.rec-live2d :deep(.fallback-orb) {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  font-size: 9px;
+  box-shadow: none;
+}
+.rec-live2d :deep(.live2d-fallback p) {
+  display: none;
+}
+.rec-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rec-name {
+  font-size: 13px;
+  color: #24324a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .msg-act {
   display: inline-flex;
   align-items: center;
@@ -1585,8 +2205,8 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: grid;
   place-items: center;
-  /* 去掉上下内边距，课件上下填满；左右留出翻页按钮的空间 */
-  padding: 0 56px;
+  /* 课件铺满可用区域，翻页按钮浮在两侧 */
+  padding: 0;
   border-radius: 14px;
   background: #fff;
   overflow: hidden;
@@ -1686,6 +2306,10 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   object-fit: cover;
   object-position: top center;
+}
+/* 阿优头像为半身构图，稍微下移取景，露出完整面部 */
+.ayou-orb {
+  object-position: center 32%;
 }
 .orb-ring {
   position: absolute;
@@ -2421,13 +3045,14 @@ html[data-theme='dark'] .topbar {
   border-bottom-color: rgba(255, 255, 255, 0.07);
 }
 html[data-theme='dark'] .icon-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: var(--sto-text-secondary);
+  background: var(--sto-primary);
+  border-color: var(--sto-primary);
+  color: #fff;
 }
 html[data-theme='dark'] .icon-btn:hover {
-  border-color: rgba(124, 92, 255, 0.45);
-  color: var(--sto-primary-light);
+  background: #5a3fd0;
+  border-color: #5a3fd0;
+  color: #fff;
 }
 html[data-theme='dark'] .tb-chip {
   background: rgba(124, 92, 255, 0.16);
@@ -2607,5 +3232,45 @@ html[data-theme='dark'] .cc-bubble.me {
 html[data-theme='dark'] .cc-play {
   background: rgba(255, 255, 255, 0.14);
   color: var(--sto-primary-light);
+}
+
+/* 智能搜索：暗色下的推荐卡片 */
+html[data-theme='dark'] .rec-title,
+html[data-theme='dark'] .rec-sub {
+  color: var(--sto-text-secondary);
+}
+html[data-theme='dark'] .rec-teacher-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html[data-theme='dark'] .rec-teacher-card:hover {
+  background: rgba(124, 92, 255, 0.16);
+  border-color: rgba(124, 92, 255, 0.42);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+html[data-theme='dark'] .rec-teacher-card.selected {
+  background: rgba(124, 92, 255, 0.22);
+  border-color: var(--sto-primary-light);
+}
+html[data-theme='dark'] .rec-name,
+html[data-theme='dark'] .rec-course-name {
+  color: var(--sto-text);
+}
+html[data-theme='dark'] .rec-tag {
+  background: rgba(124, 92, 255, 0.2);
+  color: var(--sto-primary-light);
+}
+html[data-theme='dark'] .rec-cover {
+  background: linear-gradient(135deg, rgba(124, 92, 255, 0.24), rgba(56, 189, 248, 0.14));
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html[data-theme='dark'] .rec-live2d {
+  background: linear-gradient(160deg, rgba(124, 92, 255, 0.26), rgba(56, 189, 248, 0.12));
+}
+html[data-theme='dark'] .rec-cover-fallback {
+  color: var(--sto-primary-light);
+}
+html[data-theme='dark'] .switch-class-btn {
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
 }
 </style>

@@ -9,6 +9,7 @@ import com.sto.module.auth.dto.RegisterRequest;
 import com.sto.module.auth.dto.ResetPasswordRequest;
 import com.sto.module.auth.dto.SmsCodeRequest;
 import com.sto.module.auth.dto.SmsCodeResponse;
+import com.sto.module.auth.dto.UpdateProfileRequest;
 import com.sto.module.auth.dto.UserInfo;
 import com.sto.module.user.entity.SysUser;
 import com.sto.module.user.mapper.SysUserMapper;
@@ -96,7 +97,24 @@ public class AuthService {
         if (user == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "用户不存在");
         }
-        return new UserInfo(user.getId(), user.getUsername(), user.getRealName(), user.getRole());
+        return toUserInfo(user);
+    }
+
+    public UserInfo updateProfile(Long userId, UpdateProfileRequest request) {
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "用户不存在");
+        }
+        user.setRealName(request.realName().trim());
+        String email = request.email() == null ? "" : request.email().trim();
+        user.setEmail(email.isEmpty() ? null : email);
+        userMapper.updateById(user);
+        return toUserInfo(user);
+    }
+
+    private UserInfo toUserInfo(SysUser user) {
+        return new UserInfo(user.getId(), user.getUsername(), user.getRealName(),
+                user.getRole(), user.getPhone(), user.getEmail());
     }
 
     private SysUser findByPhoneOrUsername(String account) {

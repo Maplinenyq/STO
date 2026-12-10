@@ -48,7 +48,81 @@ export default {
     historyDeleted: '对话已删除',
     historyDeleteConfirm: '确定删除「{name}」吗？删除后无法恢复。',
     notDeveloped: '{label}功能开发中',
+    ayou: '阿优',
+    on: '开启',
+    off: '关闭',
     loggedOut: '已退出登录'
+  },
+  account: {
+    title: '账号信息',
+    name: '昵称',
+    namePlaceholder: '请输入昵称',
+    username: '账号：',
+    phone: '手机号：',
+    role: '角色：',
+    email: '邮箱',
+    emailPlaceholder: '请输入邮箱（选填）',
+    save: '保存',
+    saving: '保存中…',
+    saved: '账号信息已更新',
+    nameRequired: '昵称不能为空'
+  },
+  ayou: {
+    title: '阿优 · STO 使用助手',
+    subtitle: '使用问题随时问我',
+    welcome: '你好，我是阿优 👋 有不会用的功能直接问我，也可以点下面的常见问题。',
+    fallback: '这个问题我还没学会，换个说法试试，或者从下面的常见问题里选一个。',
+    placeholder: '问我怎么用 STO…',
+    open: '打开阿优助手',
+    close: '关闭',
+    ballHint: '有问题问阿优',
+    actions: {
+      courseware: '打开课件管理',
+      teacher: '去选择教师',
+      prep: '去智能备课'
+    },
+    faq: {
+      start: {
+        q: '怎么开始智能备课？',
+        a: '在首页输入框选择「智能备课」，输入课程主题后回车，就会进入课堂页的编辑模式。阿优会先了解你的学习背景，再帮你准备课程内容。',
+        k: '备课,开始备课,智能备课,怎么开始,准备课程,课程主题'
+      },
+      courseware: {
+        q: '怎么导入课件？',
+        a: '进入「课件管理」，点右上角「导入课件」选择本地 PPT/PDF 文件；也可以在课件预览弹窗里点「智能解析并开始上课」。',
+        k: '导入,课件,上传,ppt,pdf,课件管理,文件'
+      },
+      flow: {
+        q: '上课流程是怎样的？',
+        a: '从课件进入课堂后先是编辑模式：阿优会确认是否开始解析课件；确认后生成上课内容，再点右上角切到「智能授课」，就可以开始听讲和提问了。',
+        k: '上课,流程,怎么上课,授课,解析,开始上课'
+      },
+      favorite: {
+        q: '怎么收藏课程？',
+        a: '打开课件预览弹窗，点右上角的心形按钮即可收藏；之后可以在「我的收藏」里快速找到。',
+        k: '收藏,我的收藏,心形'
+      },
+      teacher: {
+        q: '怎么选择和更换教师？',
+        a: '在用户菜单里进入「选择教师」，点教师卡片上的「选择 TA」即可切换；管理员可以在「教师管理」里维护教师形象。',
+        k: '教师,选择教师,换老师,数字人,老师,形象'
+      },
+      account: {
+        q: '怎么修改账号信息？',
+        a: '点右上角头像打开用户菜单，再点头像进入「账号信息」，可以修改昵称和邮箱。',
+        k: '账号,头像,昵称,邮箱,资料,修改资料'
+      },
+      history: {
+        q: '历史对话在哪里看？',
+        a: '用户菜单里悬停「历史对话」，按日期列出最近的备课会话，点开可以继续聊，也可以重命名或删除。',
+        k: '历史,历史对话,记录,会话,继续聊'
+      },
+      format: {
+        q: '支持哪些课件格式？',
+        a: '目前支持 PPT/PPTX 和 PDF。上传后会自动解析文本并生成页图，解析完成就能进入课堂使用。',
+        k: '格式,支持,文件类型,pptx,ppt,pdf'
+      }
+    }
   },
   home: {
     announce: 'STO 1.0 上线 · 虚拟教师实时讲解、追问答疑与随堂测评，新增课件一键导入 →',
@@ -56,7 +130,7 @@ export default {
     subtitle: 'AI 数字虚拟教师在线教学平台 · 备课 · 授课 · 学情分析',
     placeholder: '想让虚拟教师讲点什么？输入主题，开始备课…',
     prep: '智能备课',
-    chatWithSto: '和 STO 助教对话',
+    chatWithSto: '智能搜索',
     attachment: '附件',
     voice: '语音输入',
     voiceSoon: '语音输入功能开发中',
@@ -280,6 +354,8 @@ export default {
   },
   prepGuide: {
     startPrompt: '你好，请先完整介绍一下你自己，然后开始了解我的学习背景。',
+    coursewareStartPrompt: '我已经选好了这个课件，请引导我开始。',
+    searchStartPrompt: '你好，我想学习这个主题，请为我推荐相关课程和老师。',
     fallbackQuestion: '先告诉我您现在处于哪个阶段吧？',
     aiUnavailable: 'AI 引导暂时不可用，请稍后重试'
   },
@@ -297,6 +373,20 @@ export default {
     speaking: '正在讲解…',
     askHint: '随时提问，我会结合当前页作答',
     prepHint: 'STO助教阿优为您智能备课',
+    searchHint: '输入想学的内容，我帮你找课程和老师',
+    searchOpening: '你好呀，我是阿优～😊 下面为你挑了几门相关课程和老师，点课程封面就能在右边大屏预览 👇 你更喜欢什么风格的老师呢？',
+    searchMeta: '为你推荐相关课程与老师',
+    searchSlideTitle: '选一个推荐课程开始吧',
+    searchSlideHint: '点击左侧卡片，课件会显示在这里',
+    recommendCourses: '推荐课程',
+    recommendTeachers: '推荐老师',
+    coursePickHint: '点击封面可在右侧预览',
+    teacherPickHint: '点击卡片选择适合你的老师',
+    coursewareSelected: '已加载到右侧课件区',
+    teacherSelected: '已选择该教师',
+    teacherSwitchFailed: '切换老师失败，请稍后重试',
+    teacherReady: '已选择{name}老师～需要调整上课内容时，随时继续对话告诉我；也可以点下方按钮切换到学习页面。',
+    switchLearning: '切换学习页面',
     callStats: '技能调用 {skills} 次 · 知识库调用 {knowledge} 次',
     copy: '复制',
     copied: '已复制',

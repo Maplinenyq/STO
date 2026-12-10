@@ -38,6 +38,14 @@ export const useUserStore = defineStore('user', () => {
     clearStorage()
   }
 
+  // 合并账号资料更新，并同步写回登录时使用的存储位置
+  function applyProfile(patch) {
+    const info = { ...(userInfo.value || {}), ...patch }
+    userInfo.value = info
+    const storage = localStorage.getItem('sto_token') ? localStorage : sessionStorage
+    storage.setItem('sto_user', JSON.stringify(info))
+  }
+
   function clearStorage() {
     localStorage.removeItem('sto_token')
     localStorage.removeItem('sto_user')
@@ -54,6 +62,7 @@ export const useUserStore = defineStore('user', () => {
     isStudent,
     displayName,
     setLogin,
+    applyProfile,
     logout
   }
 })

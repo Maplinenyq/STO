@@ -6,5 +6,8 @@ public record PrepConversationDetail(
         String conversationId,
         String title,
         String topic,
+        Long coursewareId,
+        Long teacherId,
+        String scene,
         List<PrepMessageDto> messages) {
 }

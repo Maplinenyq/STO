@@ -7,6 +7,7 @@ import com.sto.module.auth.dto.RegisterRequest;
 import com.sto.module.auth.dto.ResetPasswordRequest;
 import com.sto.module.auth.dto.SmsCodeRequest;
 import com.sto.module.auth.dto.SmsCodeResponse;
+import com.sto.module.auth.dto.UpdateProfileRequest;
 import com.sto.module.auth.dto.UserInfo;
 import com.sto.module.auth.service.AuthService;
 import com.sto.security.LoginUser;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,5 +52,11 @@ public class AuthController {
     @GetMapping("/me")
     public Result<UserInfo> me(@AuthenticationPrincipal LoginUser loginUser) {
         return Result.ok(authService.me(loginUser.getUserId()));
+    }
+
+    @PutMapping("/profile")
+    public Result<UserInfo> updateProfile(@AuthenticationPrincipal LoginUser loginUser,
+                                          @Valid @RequestBody UpdateProfileRequest request) {
+        return Result.ok(authService.updateProfile(loginUser.getUserId(), request));
     }
 }

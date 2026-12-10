@@ -37,6 +37,7 @@ public class PrepConversationService {
     private final ObjectMapper objectMapper;
 
     private record Meta(String conversationId, Long userId, String title, String topic,
+                        Long coursewareId, Long teacherId, String scene,
                         Instant createdAt, Instant updatedAt) {
     }
 
@@ -55,10 +56,12 @@ public class PrepConversationService {
             Instant now = Instant.now();
             Meta meta = readMeta(conversationId);
             if (meta == null) {
-                meta = new Meta(conversationId, userId, fallbackTitle(title, topic), topic, now, now);
+                meta = new Meta(conversationId, userId, fallbackTitle(title, topic), topic,
+                        null, null, null, now, now);
             } else {
                 String nextTitle = (title != null && !title.isBlank()) ? title.trim() : meta.title();
-                meta = new Meta(meta.conversationId(), meta.userId(), nextTitle, meta.topic(), meta.createdAt(), now);
+                meta = new Meta(meta.conversationId(), meta.userId(), nextTitle, meta.topic(),
+                        meta.coursewareId(), meta.teacherId(), meta.scene(), meta.createdAt(), now);
             }
             writeJson(CONV_KEY + conversationId, meta);
             redisTemplate.opsForList().rightPush(MSG_KEY + conversationId,
@@ -123,7 +126,41 @@ public class PrepConversationService {
         if (meta == null || !userId.equals(meta.userId())) {
             return null;
         }
-        return new PrepConversationDetail(meta.conversationId(), meta.title(), meta.topic(), messages(conversationId));
+        return new PrepConversationDetail(meta.conversationId(), meta.title(), meta.topic(),
+                meta.coursewareId(), meta.teacherId(), meta.scene(), messages(conversationId));
+    }
+
+    /**
+     * 把课件 / 场景绑定到会话：只更新传入的字段，未传的保持原值。
+     * 会话还不存在时（搜索场景点卡片）按传入标题创建。
+     */
+    public void bindContext(String conversationId, Long userId, Long coursewareId, Long teacherId,
+                            String scene, String title, String topic) {
+        try {
+            Meta meta = readMeta(conversationId);
+            Instant now = Instant.now();
+            if (meta == null) {
+                if (coursewareId == null && teacherId == null && (scene == null || scene.isBlank())) {
+                    return;
+                }
+                meta = new Meta(conversationId, userId, fallbackTitle(title, topic), topic,
+                        coursewareId, teacherId, scene, now, now);
+            } else {
+                if (!userId.equals(meta.userId())) {
+                    return;
+                }
+                meta = new Meta(meta.conversationId(), meta.userId(), meta.title(), meta.topic(),
+                        coursewareId != null ? coursewareId : meta.coursewareId(),
+                        teacherId != null ? teacherId : meta.teacherId(),
+                        (scene != null && !scene.isBlank()) ? scene : meta.scene(),
+                        meta.createdAt(), now);
+            }
+            writeJson(CONV_KEY + conversationId, meta);
+            redisTemplate.opsForZSet().add(USER_KEY + userId, conversationId, now.toEpochMilli());
+            redisTemplate.expire(USER_KEY + userId, TTL);
+        } catch (Exception e) {
+            log.warn("备课会话绑定课件失败 {}: {}", conversationId, e.getMessage());
+        }
     }
 
     private List<PrepMessageDto> messages(String conversationId) {
@@ -152,7 +189,7 @@ public class PrepConversationService {
         }
         try {
             Meta updated = new Meta(meta.conversationId(), meta.userId(), title.trim(), meta.topic(),
-                    meta.createdAt(), Instant.now());
+                    meta.coursewareId(), meta.teacherId(), meta.scene(), meta.createdAt(), Instant.now());
             writeJson(CONV_KEY + conversationId, updated);
             redisTemplate.expire(CONV_KEY + conversationId, TTL);
             redisTemplate.opsForZSet().add(USER_KEY + userId, conversationId, Instant.now().toEpochMilli());
@@ -191,7 +228,7 @@ public class PrepConversationService {
                 redisTemplate.opsForList().rightPop(MSG_KEY + conversationId);
             }
             Meta updated = new Meta(meta.conversationId(), meta.userId(), meta.title(), meta.topic(),
-                    meta.createdAt(), Instant.now());
+                    meta.coursewareId(), meta.teacherId(), meta.scene(), meta.createdAt(), Instant.now());
             writeJson(CONV_KEY + conversationId, updated);
             redisTemplate.opsForZSet().add(USER_KEY + userId, conversationId, Instant.now().toEpochMilli());
         } catch (Exception e) {

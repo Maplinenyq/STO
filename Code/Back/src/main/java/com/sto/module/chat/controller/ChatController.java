@@ -2,8 +2,11 @@ package com.sto.module.chat.controller;
 
 import com.sto.common.api.Result;
 import com.sto.module.chat.dto.ChatRequest;
+import com.sto.module.chat.dto.HelpChatRequest;
+import com.sto.module.chat.dto.HelpChatResponse;
 import com.sto.module.chat.dto.PrepChatRequest;
 import com.sto.module.chat.dto.PrepChatResponse;
+import com.sto.module.chat.dto.PrepContextRequest;
 import com.sto.module.chat.dto.PrepConversationDetail;
 import com.sto.module.chat.dto.PrepConversationDto;
 import com.sto.module.chat.dto.PrepRenameRequest;
@@ -65,6 +68,14 @@ public class ChatController {
     }
 
     /**
+     * 阿优悬浮助手：平台使用答疑，返回回答与可点击入口。
+     */
+    @PostMapping("/help")
+    public Result<HelpChatResponse> help(@Valid @RequestBody HelpChatRequest request) {
+        return Result.ok(chatService.helpReply(request.question()));
+    }
+
+    /**
      * 首页「历史对话」：当前用户的备课会话，按更新时间倒序。
      */
     @GetMapping("/prep/conversations")
@@ -88,6 +99,20 @@ public class ChatController {
                                            @AuthenticationPrincipal LoginUser loginUser) {
         if (!prepConversationService.rename(id, loginUser.getUserId(), request.title())) {
             return Result.fail(404, "会话不存在或已过期");
+        }
+        return Result.ok();
+    }
+
+    /**
+     * 把课件 / 场景绑定到会话：搜索场景选中课件、课件备课进入时都会调用。
+     */
+    @PostMapping("/prep/conversations/{id}/context")
+    public Result<Void> bindContext(@PathVariable String id,
+                                    @RequestBody(required = false) PrepContextRequest request,
+                                    @AuthenticationPrincipal LoginUser loginUser) {
+        if (request != null) {
+            prepConversationService.bindContext(id, loginUser.getUserId(), request.coursewareId(),
+                    request.teacherId(), request.scene(), request.title(), request.topic());
         }
         return Result.ok();
     }

@@ -4,8 +4,11 @@ import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sto.module.chat.document.ChatMessageDoc;
 import com.sto.module.chat.dto.ChatRequest;
+import com.sto.module.chat.dto.HelpChatResponse;
 import com.sto.module.chat.dto.PrepChatRequest;
 import com.sto.module.chat.dto.PrepChatResponse;
+import com.sto.module.chat.tool.ClassroomTeachingTools;
+import com.sto.module.chat.tool.ClassroomToolSession;
 import com.sto.module.course.entity.Course;
 import com.sto.module.course.mapper.CourseMapper;
 import com.sto.module.knowledge.dto.RetrievedChunk;
@@ -23,11 +26,16 @@ import reactor.core.publisher.Flux;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -42,7 +50,13 @@ public class ChatService {
     private final PrepConversationService prepConversationService;
     private final CourseMapper courseMapper;
     private final ObjectMapper objectMapper;
+    private final ClassroomTeachingTools classroomTeachingTools;
     private final String classroomDesignSkill;
+    private final String prepGuideSkill;
+    private final String coursewareGuideSkill;
+    private final String searchGuideSkill;
+    private final String helpSkill;
+    private final String qaSystemSkill;
     // 轻量模型：学生问答、标题概括、候选回复等简单任务
     private final String lightModel;
 
@@ -52,6 +66,7 @@ public class ChatService {
                        PrepConversationService prepConversationService,
                        CourseMapper courseMapper,
                        ObjectMapper objectMapper,
+                       ClassroomTeachingTools classroomTeachingTools,
                        @Value("${sto.ai.model.light:qwen-plus}") String lightModel) {
         this.chatClient = chatClientBuilder.build();
         this.retrievalService = retrievalService;
@@ -59,7 +74,13 @@ public class ChatService {
         this.prepConversationService = prepConversationService;
         this.courseMapper = courseMapper;
         this.objectMapper = objectMapper;
-        this.classroomDesignSkill = loadClassroomDesignSkill();
+        this.classroomTeachingTools = classroomTeachingTools;
+        this.classroomDesignSkill = loadPrompt("prompts/classroom-design-skill.md");
+        this.prepGuideSkill = loadPrompt("prompts/prep-guide-skill.md");
+        this.coursewareGuideSkill = loadPrompt("prompts/courseware-guide-skill.md");
+        this.searchGuideSkill = loadPrompt("prompts/search-guide-skill.md");
+        this.helpSkill = loadPrompt("prompts/help-skill.md");
+        this.qaSystemSkill = loadPrompt("prompts/qa-system-skill.md");
         this.lightModel = lightModel;
     }
 
@@ -71,14 +92,19 @@ public class ChatService {
                 .options(DashScopeChatOptions.builder().withModel(lightModel).build());
     }
 
-    private String loadClassroomDesignSkill() {
+    private String loadPrompt(String path) {
         try {
-            ClassPathResource resource = new ClassPathResource("prompts/classroom-design-skill.md");
+            ClassPathResource resource = new ClassPathResource(path);
             return resource.getContentAsString(StandardCharsets.UTF_8).trim();
         } catch (IOException e) {
-            log.warn("课堂设计技能加载失败，使用默认引导", e);
+            log.warn("提示词加载失败 {}，使用默认引导", path, e);
             return "";
         }
+    }
+
+    /** 课堂设计技能作为前置约束，拼在具体场景提示词之前。 */
+    private String skillPrefix() {
+        return classroomDesignSkill.isEmpty() ? "" : classroomDesignSkill + "\n\n";
     }
 
     public void stream(ChatRequest request, Long userId, SseEmitter emitter) {
@@ -144,16 +170,23 @@ public class ChatService {
         List<Message> history = prepConversationService.recent(request.conversationId(), HISTORY_LIMIT);
         prepConversationService.append(request.conversationId(), userId, request.title(),
                 request.topic(), "user", request.question());
+        prepConversationService.bindContext(request.conversationId(), userId,
+                request.coursewareId(), null, request.scene(), request.title(), request.topic());
 
-        String answer = lightPrompt()
-                .system(buildPrepPrompt(request.topic()))
+        PrepTooling tooling = prepTooling(request, null);
+        ChatClient.ChatClientRequestSpec spec = lightPrompt()
+                .system(buildPrepPrompt(request.topic(), request.coursewareName(), request.scene(),
+                        request.teacherOptions()))
                 .messages(history)
-                .user(request.question())
-                .call()
-                .content();
+                .user(request.question());
+        if (tooling.hasTools()) {
+            spec = spec.tools(classroomTeachingTools).toolContext(tooling.context());
+        }
+        String answer = spec.call().content();
 
         String text = answer == null ? "" : answer.trim();
-        List<String> suggestions = generateSuggestions(request.topic(), text);
+        List<String> suggestions = prepSuggestions(request.topic(), request.coursewareName(),
+                request.scene(), history, text);
         if (!text.isEmpty()) {
             prepConversationService.append(request.conversationId(), userId, request.title(),
                     request.topic(), "assistant", text, suggestions);
@@ -169,15 +202,22 @@ public class ChatService {
             List<Message> history = prepConversationService.recent(request.conversationId(), HISTORY_LIMIT);
             prepConversationService.append(request.conversationId(), userId, request.title(),
                     request.topic(), "user", request.question());
+            prepConversationService.bindContext(request.conversationId(), userId,
+                    request.coursewareId(), null, request.scene(), request.title(), request.topic());
 
             StringBuilder answer = new StringBuilder();
             AtomicBoolean closed = new AtomicBoolean(false);
-            Flux<String> flux = lightPrompt()
-                    .system(buildPrepPrompt(request.topic()))
+            PrepTooling tooling = prepTooling(request,
+                    (event, payload) -> sendQuietly(emitter, event, payload, closed));
+            ChatClient.ChatClientRequestSpec spec = lightPrompt()
+                    .system(buildPrepPrompt(request.topic(), request.coursewareName(), request.scene(),
+                        request.teacherOptions()))
                     .messages(history)
-                    .user(request.question())
-                    .stream()
-                    .content();
+                    .user(request.question());
+            if (tooling.hasTools()) {
+                spec = spec.tools(classroomTeachingTools).toolContext(tooling.context());
+            }
+            Flux<String> flux = spec.stream().content();
 
             Disposable subscription = flux.subscribe(
                     token -> {
@@ -191,10 +231,16 @@ public class ChatService {
                     },
                     () -> {
                         String text = answer.toString().trim();
-                        List<String> suggestions = generateSuggestions(request.topic(), text);
+                        List<String> suggestions = prepSuggestions(request.topic(), request.coursewareName(),
+                                request.scene(), history, text);
                         if (!text.isEmpty()) {
                             prepConversationService.append(request.conversationId(), userId, request.title(),
                                     request.topic(), "assistant", text, suggestions);
+                        }
+                        if (tooling.session() != null) {
+                            sendQuietly(emitter, "stats", Map.of(
+                                    "skills", tooling.session().skillCalls(),
+                                    "knowledge", tooling.session().knowledgeCalls()), closed);
                         }
                         sendQuietly(emitter, "suggestions", Map.of("items", suggestions), closed);
                         sendQuietly(emitter, "done", Map.of(), closed);
@@ -217,22 +263,99 @@ public class ChatService {
     }
 
     /**
+     * 课件备课场景下注册 Spring AI 技能工具；没有课件时不注册。
+     */
+    private PrepTooling prepTooling(PrepChatRequest request,
+                                    BiConsumer<String, Map<String, Object>> events) {
+        if (request.courseId() == null) {
+            return new PrepTooling(false, Map.of(), null);
+        }
+        ClassroomToolSession session = new ClassroomToolSession(
+                request.courseId(), request.pageNo(), request.totalPages(), events);
+        return new PrepTooling(true, session.toToolContext(), session);
+    }
+
+    private record PrepTooling(boolean hasTools, Map<String, Object> context,
+                               ClassroomToolSession session) {
+    }
+
+    private static final Pattern ACTION_PATTERN = Pattern.compile("\\[\\[actions:([^\\]]*)\\]\\]");
+    private static final Set<String> HELP_ACTIONS = Set.of("courseware", "teacher", "prep");
+
+    /**
+     * 阿优悬浮助手：平台使用答疑。
+     * 模型在回答末尾追加 [[actions:xxx]] 标记需要展示的入口，这里解析并剥离。
+     */
+    public HelpChatResponse helpReply(String question) {
+        String answer = lightPrompt()
+                .system(buildHelpPrompt())
+                .user(question)
+                .call()
+                .content();
+        String text = answer == null ? "" : answer.trim();
+        List<String> actions = new ArrayList<>();
+        Matcher matcher = ACTION_PATTERN.matcher(text);
+        if (matcher.find()) {
+            for (String id : matcher.group(1).split("[,，\\s]+")) {
+                String key = id.trim().toLowerCase();
+                if (HELP_ACTIONS.contains(key) && !actions.contains(key)) {
+                    actions.add(key);
+                }
+            }
+            text = matcher.replaceAll("").trim();
+        }
+        if (text.isBlank()) {
+            text = "我是阿优，STO 平台的 AI 使用助手，可以帮你了解智能备课、课件管理、收藏和上课流程。";
+        }
+        return new HelpChatResponse(text, actions);
+    }
+
+    private String buildHelpPrompt() {
+        return helpSkill;
+    }
+
+    /**
      * 把学生输入的主题概括成用于对话标题的短标题。
      */
     public String summarizeTopic(String topic) {
-        String prompt = "请把下面的课程主题概括成一个简洁的中文标题，不超过 12 个字。"
-                + "只输出标题本身，不要引号、书名号、标点或解释。\n主题：" + topic;
+        String source = stripTopicExtension(topic);
+        String prompt = "请把下面的课程主题概括成一个简洁的中文短标题，不超过 10 个汉字；"
+                + "英文术语（如 MyBatis）整体保留、不要拆开或截断；"
+                + "只输出标题本身，不要引号、书名号、标点、扩展名或解释。\n主题：" + source;
         try {
             String title = lightPrompt().user(prompt).call().content();
             if (title == null || title.isBlank()) {
-                return topic;
+                return shortenTitle(source);
             }
             String cleaned = title.trim().replaceAll("[\"“”《》'。，、\\n]", "");
-            return cleaned.length() > 20 ? cleaned.substring(0, 20) : cleaned;
+            return shortenTitle(cleaned);
         } catch (Exception e) {
             log.warn("主题概括失败: {}", e.getMessage());
-            return topic;
+            return shortenTitle(source);
         }
+    }
+
+    /**
+     * 去掉课件名里的扩展名，避免 AI 把「.pptx」也写进标题。
+     */
+    private String stripTopicExtension(String topic) {
+        String value = topic == null ? "" : topic.trim();
+        return value.replaceFirst("\\.[A-Za-z0-9]{1,6}$", "");
+    }
+
+    /**
+     * 标题控制在 10 字以内；略微超出时保留完整标题，
+     * 避免把中文词或英文术语从中间截断（如「MyBatis核心配」）。
+     */
+    private String shortenTitle(String title) {
+        String value = title == null ? "" : title.trim();
+        if (value.length() <= 10) {
+            return value;
+        }
+        if (value.length() <= 14) {
+            return value;
+        }
+        return value.substring(0, 12).trim();
     }
 
     private List<String> generateSuggestions(String topic, String answer) {
@@ -261,39 +384,57 @@ public class ChatService {
         }
     }
 
+    private List<String> prepSuggestions(String topic, String coursewareName, String scene,
+                                         List<Message> history, String answer) {
+        if ("search".equalsIgnoreCase(scene)) {
+            // 智能搜索：围绕选课和选老师给出候选
+            return List.of("想找耐心细致的老师", "推荐入门课程", "这些课适合什么基础");
+        }
+        if (coursewareName != null && !coursewareName.isBlank()) {
+            // 课件入口：只在开场引导时给出固定候选，后续对话不再给选项
+            return history.isEmpty()
+                    ? List.of("开始解析课件", "先看看课件内容")
+                    : List.of();
+        }
+        return generateSuggestions(topic, answer);
+    }
+
+    private String buildPrepPrompt(String topic, String coursewareName, String scene,
+                                   String teacherOptions) {
+        if ("search".equalsIgnoreCase(scene)) {
+            return buildSearchPrompt(topic, teacherOptions);
+        }
+        if (coursewareName != null && !coursewareName.isBlank()) {
+            return buildCoursewarePrompt(topic, coursewareName.trim());
+        }
+        return buildPrepPrompt(topic);
+    }
+
+    /**
+     * 智能搜索场景：对话只用于推荐课程和老师，不追问学习背景。
+     */
+    private String buildSearchPrompt(String topic, String teacherOptions) {
+        String teachers = (teacherOptions == null || teacherOptions.isBlank())
+                ? ""
+                : "【可推荐的真实老师】\n" + teacherOptions.trim() + "\n"
+                + "推荐老师时只能从这份名单里选，结合老师的性格标签说明他适合什么样的学生；"
+                + "不要编造名单外的老师、姓名或经历。\n\n";
+        return searchGuideSkill
+                .replace("{{teachers}}", teachers)
+                .replace("{{topic}}", topic);
+    }
+
+    /**
+     * 课件入口的引导：只确认是否开始解析课件，不追问学习背景。
+     */
+    private String buildCoursewarePrompt(String topic, String coursewareName) {
+        return skillPrefix() + coursewareGuideSkill
+                .replace("{{coursewareName}}", coursewareName)
+                .replace("{{topic}}", topic);
+    }
+
     private String buildPrepPrompt(String topic) {
-        String skill = classroomDesignSkill.isEmpty() ? "" : classroomDesignSkill + "\n\n";
-        return skill
-                + "你是「阿优」，STO 平台的 AI 助教，正在通过对话了解学生背景，为后续生成课程做准备。\n\n"
-                + "【角色定位】\n"
-                + "- 身份：STO 在线学习平台的专属 AI 助教，不是授课教师；\n"
-                + "- 性格：亲切、耐心、简洁，像学长学姐一样和学生交流；\n"
-                + "- 职责：了解学生的学习背景和基础，帮助平台生成更匹配的课程；\n"
-                + "- 边界：不直接开始讲课，不评判学生水平，不编造学生信息；\n"
-                + "- 自我介绍时使用「我是你的 STO 助教阿优」。\n\n"
-                + "课程主题：《" + topic + "》\n\n"
-                + "【需要了解的信息】\n"
-                + "只了解两件事，不要多问：\n"
-                + "1. 学生当前所处的阶段；\n"
-                + "2. 学生对该主题的掌握程度。\n"
-                + "不要询问专业、学历、相关经验等额外信息。\n\n"
-                + "【引导规则】\n"
-                + "- 每次回复控制在 50 个汉字左右（40-60 字），简洁口语化，不要长篇大论；\n"
-                + "- 一次只问一个问题，语气自然，像老师聊天；\n"
-                + "- 学生回答后先简短回应，再继续追问缺失的信息；信息不全时补问；\n"
-                + "- 不要一次性把所有问题问完，不要输出编号清单；\n"
-                + "- 信息齐全后，用 2-3 句话总结学生背景，并说明会据此调整课程难度和讲解方式；\n"
-                + "- 第一次回复必须参考「课堂设计技能」里的开场白模板，包含："
-                + "自我介绍（我是你的 STO 助教阿优）、很高兴帮你准备《" + topic + "》这节课、"
-                + "为了更高效地备课、想了解您的学习背景、询问所处阶段；\n"
-                + "- 不要在回复中列举阶段或掌握程度的选项（如高三、大几、零基础等），用自然口语引导用户自己回答；\n"
-                + "- 第二轮及之后再询问对该主题的掌握程度；\n"
-                + "- 后续每次回复同样控制在 50 个汉字左右，先回应学生刚才的回答，再追问缺失的信息；\n"
-                + "- 称呼学生用「您」；\n"
-                + "- 可以适度使用 emoji 表情（如 😊、✨、👍），每次回复 1-2 个，放在句末或语气词后，"
-                + "不要每句都加，也不要连续堆叠；\n"
-                + "- 不要开始讲课，不要编造学生信息；\n"
-                + "- 使用与用户相同的语言回答。";
+        return skillPrefix() + prepGuideSkill.replace("{{topic}}", topic);
     }
 
     private void saveAssistant(ChatRequest request, Long userId, String answer) {
@@ -324,31 +465,22 @@ public class ChatService {
     }
 
     private String buildSystemPrompt(String courseName, List<RetrievedChunk> chunks) {
-        StringBuilder prompt = new StringBuilder();
-        prompt.append("你是《").append(courseName).append("》课程的 AI 助教，面向学生答疑。\n\n");
-        prompt.append("【角色与边界】\n")
-                .append("只依据下方提供的课件片段作答，不编造课件之外的课程内容；")
-                .append("不要直接给出完整答案或最终结论，先用问题引导学生思考。\n\n");
-        prompt.append("【知识片段】\n");
+        StringBuilder chunkText = new StringBuilder();
         if (chunks.isEmpty()) {
-            prompt.append("本次未检索到相关课件片段。请明确告知学生该问题超出本课范围，")
-                    .append("不要用通用知识冒充课程内容。\n\n");
+            chunkText.append("本次未检索到相关课件片段。请明确告知学生该问题超出本课范围，")
+                    .append("不要用通用知识冒充课程内容。");
         } else {
             for (RetrievedChunk chunk : chunks) {
-                prompt.append("[第").append(chunk.pageNo()).append("页");
+                chunkText.append("[第").append(chunk.pageNo()).append("页");
                 if (chunk.chapter() != null && !chunk.chapter().isBlank()) {
-                    prompt.append(" · ").append(chunk.chapter());
+                    chunkText.append(" · ").append(chunk.chapter());
                 }
-                prompt.append("]\n").append(chunk.content()).append("\n\n");
+                chunkText.append("]\n").append(chunk.content()).append("\n\n");
             }
         }
-        prompt.append("【输出约束】\n")
-                .append("先用一句话复述学生的问题，再追问一次以确认理解；必要时给出分层提示。")
-                .append("学生连续追问或明确表示无法作答时，才给出要点归纳。")
-                .append("回答使用中文，引用课件内容时标注页码。")
-                .append("可以适度使用 emoji 表情（如 😊、✨、👍），每次回复 1-2 个，放在句末或语气词后，")
-                .append("不要每句都加，也不要连续堆叠。\n");
-        return prompt.toString();
+        return qaSystemSkill
+                .replace("{{courseName}}", courseName)
+                .replace("{{chunks}}", chunkText.toString().trim());
     }
 
     private void send(SseEmitter emitter, String event, Object data) throws IOException {

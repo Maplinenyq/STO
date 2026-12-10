@@ -6,6 +6,9 @@ export const sendSmsCode = (data) => request.post('/auth/sms-code', data)
 export const register = (data) => request.post('/auth/register', data)
 export const resetPassword = (data) => request.post('/auth/reset-password', data)
 export const getUserInfo = () => request.get('/auth/me')
+export const updateProfile = (data) => request.put('/auth/profile', data)
+// 阿优悬浮助手：平台使用答疑
+export const helpChat = (data) => request.post('/chat/help', data)
 
 // 课程 / 班级
 export const getCourseList = (params) => request.get('/courses', { params })
@@ -61,6 +64,9 @@ export const renamePrepConversation = (id, title) =>
 export const deletePrepConversation = (id) => request.delete(`/chat/prep/conversations/${id}`)
 export const rollbackPrepConversation = (id, count = 2) =>
   request.post(`/chat/prep/conversations/${id}/rollback`, { count })
+// 把课件 / 场景绑定到会话，历史对话进入时据此恢复右侧课件
+export const bindPrepContext = (id, data) =>
+  request.post(`/chat/prep/conversations/${id}/context`, data)
 export const sendQuestion = (data) => request.post('/qa/messages', data)
 export const getChatHistory = (courseId) => request.get(`/qa/messages`, { params: { courseId } })
 

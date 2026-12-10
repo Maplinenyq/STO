@@ -248,12 +248,12 @@ function reportView() {
 function startClass() {
   const cw = props.courseware
   if (!cw || !cw.id) return
-  // 先关闭预览弹窗，再进入课堂页
+  // 先关闭预览弹窗，进入课堂页的编辑模式：由阿优助教确认是否开始解析课件
   emit('update:modelValue', false)
   router.push({
     name: 'classroom',
     params: { id: cw.id },
-    query: { title: cw.fileName || '' }
+    query: { title: cw.fileName || '', mode: 'prep' }
   })
 }
 
