@@ -192,7 +192,7 @@
                   <div class="input-wrap" :class="{ invalid: errors.sms }">
                     <input id="reg-sms" v-model="regForm.sms" maxlength="6" :placeholder="$t('login.smsPlaceholder')" />
                   </div>
-                  <button class="sms-btn" type="button" :disabled="smsState.seconds > 0" @click="sendSms(regForm.phone, false)">
+                  <button class="sms-btn" type="button" :disabled="smsState.seconds > 0" @click="sendSms(regForm.phone, 'REGISTER')">
                     {{ smsState.seconds > 0 ? $t('login.resend', { s: smsState.seconds }) : $t('login.getSms') }}
                   </button>
                 </div>
@@ -246,7 +246,7 @@
                   <div class="input-wrap" :class="{ invalid: errors.sms }">
                     <input id="reset-sms" v-model="resetForm.sms" maxlength="6" :placeholder="$t('login.smsPlaceholder')" />
                   </div>
-                  <button class="sms-btn" type="button" :disabled="smsState.seconds > 0" @click="sendSms(resetForm.phone, true)">
+                  <button class="sms-btn" type="button" :disabled="smsState.seconds > 0" @click="sendSms(resetForm.phone, 'RESET')">
                     {{ smsState.seconds > 0 ? $t('login.resend', { s: smsState.seconds }) : $t('login.getSms') }}
                   </button>
                 </div>
@@ -295,8 +295,7 @@ import { ElMessage } from 'element-plus'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import CaptchaCanvas from '@/components/CaptchaCanvas.vue'
 import SmsCodeNotice from '@/components/SmsCodeNotice.vue'
-import { createSmsCode, mockRegister, mockResetPassword, phoneExists } from '@/api/mock-auth'
-import { login } from '@/api'
+import { login, register, resetPassword, sendSmsCode } from '@/api'
 import { useUserStore } from '@/stores/user'
 import logoUrl from '@/assets/logo.png'
 import heroUrl3 from '@/assets/login-hero3.png'
@@ -369,7 +368,7 @@ const errors = reactive({})
 const captchaRef = ref(null)
 const smsRef = ref(null)
 
-const smsState = reactive({ code: '', phone: '', seconds: 0 })
+const smsState = reactive({ phone: '', seconds: 0, sent: false, sending: false })
 let smsTimer = null
 
 const PHONE_RE = /^1[3-9]\d{9}$/
@@ -402,7 +401,7 @@ function goView(next) {
   clearErrors()
   clearInterval(smsTimer)
   smsState.seconds = 0
-  smsState.code = ''
+  smsState.sent = false
   smsState.phone = ''
 }
 
@@ -416,29 +415,32 @@ function startCountdown() {
   }, 1000)
 }
 
-function sendSms(phone, mustExist) {
+async function sendSms(phone, scene) {
   clearErrors()
-  if (smsState.seconds > 0) return
+  if (smsState.seconds > 0 || smsState.sending) return
   if (!PHONE_RE.test(phone)) {
     errors.phone = t('login.errInvalidPhone')
     return
   }
-  if (mustExist && !phoneExists(phone)) {
-    errors.phone = t('login.errPhoneNotRegistered')
-    return
+  smsState.sending = true
+  try {
+    const res = await sendSmsCode({ phone, scene })
+    smsState.phone = phone
+    smsState.sent = true
+    smsRef.value?.show(res.data.code, phone)
+    startCountdown()
+  } catch (error) {
+    errors.phone = error.message
+    triggerShake()
+  } finally {
+    smsState.sending = false
   }
-  const code = createSmsCode()
-  smsState.code = code
-  smsState.phone = phone
-  smsRef.value?.show(code, phone)
-  startCountdown()
 }
 
 function checkSms(input, phone) {
   if (!/^\d{6}$/.test(input)) return t('login.errSms6')
-  if (!smsState.code) return t('login.errSmsFirst')
+  if (!smsState.sent) return t('login.errSmsFirst')
   if (smsState.phone !== phone) return t('login.errPhoneChanged')
-  if (input !== smsState.code) return t('login.errSmsWrong')
   return ''
 }
 
@@ -533,19 +535,30 @@ async function submitRegister() {
 
   loading.value = true
   try {
-    const res = await mockRegister({
+    const res = await register({
       name: `同学${regForm.phone.slice(-4)}`,
       phone: regForm.phone,
-      password: regForm.password
+      password: regForm.password,
+      code: regForm.sms
     })
-    userStore.setLogin(res)
+    userStore.setLogin(res.data)
     ElMessage.success(t('login.registerSuccess'))
     router.replace('/')
   } catch (error) {
-    errors.phone = error.message
+    assignAuthError(error.message)
     triggerShake()
   } finally {
     loading.value = false
+  }
+}
+
+// 后端校验失败时按信息归属到手机号或验证码字段
+function assignAuthError(message) {
+  const text = message || ''
+  if (text.includes('验证码')) {
+    errors.sms = text
+  } else {
+    errors.phone = text
   }
 }
 
@@ -583,7 +596,11 @@ async function submitReset() {
 
   loading.value = true
   try {
-    await mockResetPassword({ phone: resetForm.phone, password: resetForm.password })
+    await resetPassword({
+      phone: resetForm.phone,
+      password: resetForm.password,
+      code: resetForm.sms
+    })
     ElMessage.success(t('login.resetSuccess'))
     loginForm.username = resetForm.phone
     loginForm.password = ''
@@ -591,7 +608,7 @@ async function submitReset() {
     goView('login')
     captchaRef.value?.refresh()
   } catch (error) {
-    errors.phone = error.message
+    assignAuthError(error.message)
     triggerShake()
   } finally {
     loading.value = false

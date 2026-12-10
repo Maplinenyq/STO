@@ -2,6 +2,9 @@ import request from './request'
 
 // 认证
 export const login = (data) => request.post('/auth/login', data)
+export const sendSmsCode = (data) => request.post('/auth/sms-code', data)
+export const register = (data) => request.post('/auth/register', data)
+export const resetPassword = (data) => request.post('/auth/reset-password', data)
 export const getUserInfo = () => request.get('/auth/me')
 
 // 课程 / 班级
@@ -48,8 +51,16 @@ export const createFolder = (data) => request.post('/coursewares/folders', data)
 export const updateFolder = (id, data) => request.put(`/coursewares/folders/${id}`, data)
 export const deleteFolder = (id) => request.delete(`/coursewares/folders/${id}`)
 
-// 问答：普通 REST 兜底；流式回答由课堂页使用 EventSource(SSE) 处理
+// 问答：普通 REST 兜底；流式回答由课堂页使用 fetch(SSE) 处理
 export const prepTitle = (data) => request.post('/chat/prep/title', data)
+// 备课历史对话（Redis）：列表、详情、重命名、删除、撤回
+export const listPrepConversations = () => request.get('/chat/prep/conversations')
+export const getPrepConversation = (id) => request.get(`/chat/prep/conversations/${id}`)
+export const renamePrepConversation = (id, title) =>
+  request.put(`/chat/prep/conversations/${id}/title`, { title })
+export const deletePrepConversation = (id) => request.delete(`/chat/prep/conversations/${id}`)
+export const rollbackPrepConversation = (id, count = 2) =>
+  request.post(`/chat/prep/conversations/${id}/rollback`, { count })
 export const sendQuestion = (data) => request.post('/qa/messages', data)
 export const getChatHistory = (courseId) => request.get(`/qa/messages`, { params: { courseId } })
 

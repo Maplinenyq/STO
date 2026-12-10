@@ -3,6 +3,10 @@ package com.sto.module.auth.controller;
 import com.sto.common.api.Result;
 import com.sto.module.auth.dto.LoginRequest;
 import com.sto.module.auth.dto.LoginResponse;
+import com.sto.module.auth.dto.RegisterRequest;
+import com.sto.module.auth.dto.ResetPasswordRequest;
+import com.sto.module.auth.dto.SmsCodeRequest;
+import com.sto.module.auth.dto.SmsCodeResponse;
 import com.sto.module.auth.dto.UserInfo;
 import com.sto.module.auth.service.AuthService;
 import com.sto.security.LoginUser;
@@ -25,6 +29,22 @@ public class AuthController {
     @PostMapping("/login")
     public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return Result.ok(authService.login(request));
+    }
+
+    @PostMapping("/sms-code")
+    public Result<SmsCodeResponse> smsCode(@Valid @RequestBody SmsCodeRequest request) {
+        return Result.ok(authService.sendSmsCode(request));
+    }
+
+    @PostMapping("/register")
+    public Result<LoginResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return Result.ok(authService.register(request));
+    }
+
+    @PostMapping("/reset-password")
+    public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return Result.ok();
     }
 
     @GetMapping("/me")

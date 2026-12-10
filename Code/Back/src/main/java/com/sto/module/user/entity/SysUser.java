@@ -26,6 +26,8 @@ public class SysUser {
 
     private String email;
 
+    private String phone;
+
     private Integer status;
 
     @TableField(fill = FieldFill.INSERT)

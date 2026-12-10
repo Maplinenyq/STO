@@ -2,52 +2,6 @@
   <div class="classroom">
     <AmbientBackground :variants="['aurora', 'mesh']" :interval="16000" />
 
-    <!-- ===== 顶栏 ===== -->
-    <header class="topbar">
-      <div class="tb-left">
-        <button class="icon-btn" type="button" :title="$t('classroom.back')" @click="leave">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-        <div class="tb-meta">
-          <h1 class="tb-title">{{ $t('classroom.myClassroom') }}</h1>
-        </div>
-      </div>
-
-      <div class="tb-right">
-        <span class="live-pill"><i class="live-dot"></i>{{ $t('classroom.online') }}</span>
-        <span class="tb-chip">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 5h7v14H4zM13 5h7v14h-7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-          </svg>
-          {{ $t('classroom.slideSync') }}
-        </span>
-        <!-- 编辑 / 上课 模式切换 -->
-        <div class="mode-switch" role="tablist" :aria-label="$t('classroom.modeAria')">
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="mode === 'edit'"
-            :class="{ on: mode === 'edit' }"
-            @click="mode = 'edit'"
-          >
-            {{ $t('classroom.editMode') }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="mode === 'class'"
-            :class="{ on: mode === 'class' }"
-            @click="mode = 'class'"
-          >
-            {{ $t('classroom.classMode') }}
-          </button>
-        </div>
-        <button class="ghost-btn" type="button" @click="leave">{{ $t('classroom.exitClass') }}</button>
-      </div>
-    </header>
-
     <!-- ===== 主体 ===== -->
     <main class="stage">
       <!-- 左：编辑模式为对话，上课模式为数字教师形象 -->
@@ -61,12 +15,66 @@
             <strong>{{ chatHeadLabel }} · {{ title }}</strong>
             <span>{{ headerHint }}</span>
           </div>
+          <div class="chat-actions">
+            <div class="mode-switch" role="tablist" :aria-label="$t('classroom.modeAria')">
+              <span class="mode-thumb" :class="{ right: mode === 'class' }"></span>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="mode === 'edit'"
+                :class="{ on: mode === 'edit' }"
+                :title="$t('classroom.editMode')"
+                :aria-label="$t('classroom.editMode')"
+                @click="mode = 'edit'"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20h4L18.5 9.5a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="mode === 'class'"
+                :class="{ on: mode === 'class' }"
+                :title="$t('classroom.classMode')"
+                :aria-label="$t('classroom.classMode')"
+                @click="mode = 'class'"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M10.2 7.6v4.8l4-2.4-4-2.4Z" fill="currentColor" />
+                  <path d="M12 16v4M8.5 20h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+            <button class="icon-btn" type="button" :title="$t('classroom.exitClass')" :aria-label="$t('classroom.exitClass')" @click="leave">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
         </header>
 
         <div ref="listRef" class="chat-list">
           <div v-for="m in messages" :key="m.id" class="msg" :class="m.role">
             <template v-if="m.role === 'user'">
-              <div class="bubble user-bubble">{{ m.text }}</div>
+              <div class="user-block">
+                <div class="bubble user-bubble">{{ m.text }}</div>
+                <div class="user-actions">
+                  <button class="msg-act" type="button" :title="$t('classroom.edit')" :aria-label="$t('classroom.edit')" @click="editUserMessage(m)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 20h4l10-10a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                  <button class="msg-act" type="button" :title="$t('classroom.withdraw')" :aria-label="$t('classroom.withdraw')" @click="withdrawUserMessage(m)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 7h14M10 7V5.5A1.5 1.5 0 0 1 11.5 4h1A1.5 1.5 0 0 1 14 5.5V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                      <path d="M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="user-avatar"><QAvatar :size="30" /></div>
             </template>
 
             <template v-else>
@@ -88,6 +96,20 @@
                       @click="quickAsk(opt)"
                     >
                       {{ opt }}
+                    </button>
+                  </div>
+                  <div v-if="!m.streaming" class="msg-actions">
+                    <button class="msg-act" type="button" :title="$t('classroom.copy')" :aria-label="$t('classroom.copy')" @click="copyMessage(m)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+                        <path d="M15 5.5H6.5A1.5 1.5 0 0 0 5 7v8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                      </svg>
+                    </button>
+                    <button class="msg-act" type="button" :title="$t('classroom.regenerate')" :aria-label="$t('classroom.regenerate')" @click="regenerateMessage(m)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 11a8 8 0 1 0-2.3 6.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        <path d="M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
                     </button>
                   </div>
                 </div>
@@ -162,8 +184,55 @@
         <div class="ts-glow glow-b"></div>
 
         <header class="ts-head">
-          <strong class="ts-teacher-name">{{ teacherName }}</strong>
-          <span class="live-pill"><i class="live-dot"></i>{{ speaking ? $t('classroom.speakingStatus') : $t('classroom.onlineStatus') }}</span>
+          <div class="teacher-orb small" :class="{ speaking: speaking }">
+            <img v-if="teacherAvatar" :src="teacherAvatar" alt="" class="orb-img" />
+            <QAvatar v-else :size="36" variant="teacher" />
+            <span class="orb-ring"></span>
+          </div>
+          <div class="chat-ident">
+            <strong>{{ $t('classroom.classMode') }} · {{ title }}</strong>
+            <span class="ident-status">
+              <i class="live-dot"></i>{{ speaking ? $t('classroom.speakingStatus', { name: teacherName }) : $t('classroom.lecturing', { name: teacherName }) }}
+            </span>
+          </div>
+          <div class="chat-actions">
+            <div class="mode-switch" role="tablist" :aria-label="$t('classroom.modeAria')">
+              <span class="mode-thumb" :class="{ right: mode === 'class' }"></span>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="mode === 'edit'"
+                :class="{ on: mode === 'edit' }"
+                :title="$t('classroom.editMode')"
+                :aria-label="$t('classroom.editMode')"
+                @click="mode = 'edit'"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20h4L18.5 9.5a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="mode === 'class'"
+                :class="{ on: mode === 'class' }"
+                :title="$t('classroom.classMode')"
+                :aria-label="$t('classroom.classMode')"
+                @click="mode = 'class'"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M10.2 7.6v4.8l4-2.4-4-2.4Z" fill="currentColor" />
+                  <path d="M12 16v4M8.5 20h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+            <button class="icon-btn" type="button" :title="$t('classroom.exitClass')" :aria-label="$t('classroom.exitClass')" @click="leave">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
         </header>
 
         <div class="ts-figure" :class="{ speaking }">
@@ -195,24 +264,34 @@
       <!-- 右：课件 + 讲稿/课堂互动 -->
       <section class="board">
         <div class="slide-panel">
-          <div class="slide-stage" :class="{ loading: imgLoading }">
+          <div class="slide-stage" :class="{ loading: imgLoading, empty: !currentUrl }">
             <Transition name="slide-fade" mode="out-in">
               <div v-if="currentUrl" :key="pageNo" class="slide-frame">
                 <img class="slide-img" :src="currentUrl" :alt="$t('classroom.slideAlt', { n: pageNo })" />
               </div>
               <div v-else class="slide-holder">
                 <div v-if="imgLoading" class="slide-skeleton"></div>
-                <p v-else>{{ $t('classroom.slidePreparing') }}</p>
+                <div v-else class="slide-empty">
+                  <span class="empty-icon">
+                    <svg viewBox="0 0 48 48" aria-hidden="true">
+                      <rect x="7" y="10" width="34" height="23" rx="4" fill="none" stroke="currentColor" stroke-width="2.2" />
+                      <path d="M24 33v6M18 39h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                      <path d="M20.5 17.5v7.5l6.5-3.75-6.5-3.75Z" fill="currentColor" />
+                    </svg>
+                  </span>
+                  <p class="empty-title">{{ $t('classroom.slidePreparing') }}</p>
+                  <p class="empty-hint">{{ $t('classroom.slidePreparingHint') }}</p>
+                </div>
               </div>
             </Transition>
 
             <!-- 左右翻页按钮，占用两侧留白，不遮挡课件 -->
-            <button class="slide-arrow prev" type="button" :disabled="pageNo <= 1" :title="$t('pager.prev')" @click="prevPage">
+            <button v-if="total" class="slide-arrow prev" type="button" :disabled="pageNo <= 1" :title="$t('pager.prev')" @click="prevPage">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </button>
-            <button class="slide-arrow next" type="button" :disabled="pageNo >= (total || 1)" :title="$t('pager.next')" @click="nextPage">
+            <button v-if="total" class="slide-arrow next" type="button" :disabled="pageNo >= (total || 1)" :title="$t('pager.next')" @click="nextPage">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M10 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
@@ -282,11 +361,41 @@
                       {{ opt }}
                     </button>
                   </div>
+                  <div v-if="!m.streaming" class="msg-actions">
+                    <button class="msg-act" type="button" :title="$t('classroom.copy')" :aria-label="$t('classroom.copy')" @click="copyMessage(m)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
+                        <path d="M15 5.5H6.5A1.5 1.5 0 0 0 5 7v8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                      </svg>
+                    </button>
+                    <button class="msg-act" type="button" :title="$t('classroom.regenerate')" :aria-label="$t('classroom.regenerate')" @click="regenerateMessage(m)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 11a8 8 0 1 0-2.3 6.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        <path d="M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </template>
 
               <template v-else>
-                <div class="cc-bubble me">{{ m.text }}</div>
+                <div class="cc-user">
+                  <div class="cc-bubble me">{{ m.text }}</div>
+                  <div class="cc-user-actions">
+                    <button class="msg-act" type="button" :title="$t('classroom.edit')" :aria-label="$t('classroom.edit')" @click="editUserMessage(m)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 20h4l10-10a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                    <button class="msg-act" type="button" :title="$t('classroom.withdraw')" :aria-label="$t('classroom.withdraw')" @click="withdrawUserMessage(m)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 7h14M10 7V5.5A1.5 1.5 0 0 1 11.5 4h1A1.5 1.5 0 0 1 14 5.5V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        <path d="M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="cc-avatar"><QAvatar :size="26" /></div>
               </template>
             </div>
 
@@ -318,8 +427,9 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
+import QAvatar from '@/components/QAvatar.vue'
 import teacherQ from '@/assets/teacher-q.jpg'
-import { getCourseware, getTeacherPreference, prepTitle } from '@/api'
+import { getCourseware, getPrepConversation, getTeacherPreference, prepTitle, rollbackPrepConversation } from '@/api'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
@@ -331,8 +441,8 @@ const userStore = useUserStore()
 const teacher = ref(null)
 const teacherName = computed(() => teacher.value?.name || '陈数')
 const teacherAvatar = computed(() => teacher.value?.avatarUrl || '')
-// 对话头部的 Q 版助教形象
-const chatAvatar = computed(() => teacherAvatar.value || teacherQ)
+// 编辑模式头部是备课助教阿优，与上课时的数字教师不是同一位
+const chatAvatar = teacherQ
 const isLive2D = computed(() => (teacher.value?.modelType || 'live2d') === 'live2d')
 const modelUrl = computed(() => teacher.value?.live2dModel || '/live2d/shizuku/shizuku.model.json')
 const teacherGreeting = computed(
@@ -354,7 +464,10 @@ const pageNo = ref(1)
 
 /* ---------- 新建课程：对话式引导 ---------- */
 const isNewCourse = route.params.id === 'new'
-const prepConversationId = `prep-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+// 从首页历史对话进入时沿用原有会话，否则生成新的会话标识
+const existingConversationId = String(route.query.conversationId || '').trim()
+const prepConversationId =
+  existingConversationId || `prep-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 // 首页选择：prep=智能备课，chat=和 STO 对话
 const homeMode = computed(() => (route.query.mode === 'chat' ? 'chat' : 'prep'))
 const isPrepMode = computed(() => isNewCourse && homeMode.value === 'prep')
@@ -598,7 +711,8 @@ async function streamPrep(question, msg) {
     body: JSON.stringify({
       conversationId: prepConversationId,
       topic: title.value,
-      question
+      question,
+      title: aiTitle.value || title.value
     })
   })
   if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status)
@@ -700,7 +814,10 @@ async function send(text) {
   draft.value = ''
   messages.value.push({ id: ++uid, role: 'user', text: content })
   scrollToBottom()
+  await answerQuestion(content)
+}
 
+async function answerQuestion(content) {
   if (isPrepMode.value) {
     thinking.value = true
     const msg = createAssistantMessage()
@@ -733,6 +850,89 @@ function quickAsk(option) {
   send(option)
 }
 
+/* ---------- AI 回复操作：复制 / 重新回复 ---------- */
+async function copyMessage(m) {
+  try {
+    await navigator.clipboard.writeText(m.text || '')
+    ElMessage.success(t('classroom.copied'))
+  } catch (e) {
+    ElMessage.warning(t('classroom.copied'))
+  }
+}
+
+async function regenerateMessage(m) {
+  if (m.streaming || thinking.value) return
+  const index = messages.value.findIndex((item) => item.id === m.id)
+  const prev = index > 0 ? messages.value[index - 1] : null
+  if (!prev || prev.role !== 'user') return
+  const question = prev.text
+  messages.value.splice(index, 1)
+  scrollToBottom()
+  // 移除后端的上一轮问答，再重新生成，避免记忆里出现重复提问
+  if (isPrepMode.value) {
+    try {
+      await rollbackPrepConversation(prepConversationId, 2)
+    } catch (e) {
+      // 后端撤回失败时仍允许前端重新生成
+    }
+  }
+  await answerQuestion(question)
+}
+
+/* ---------- 学生消息：悬停显示编辑 / 撤回 ---------- */
+async function removeUserRound(m) {
+  const index = messages.value.findIndex((item) => item.id === m.id)
+  if (index < 0) return
+  const next = messages.value[index + 1]
+  const count = next && next.role === 'assistant' ? 2 : 1
+  messages.value.splice(index, count)
+  scrollToBottom()
+  if (isPrepMode.value) {
+    try {
+      await rollbackPrepConversation(prepConversationId, count)
+    } catch (e) {
+      // 后端撤回失败不影响当前界面
+    }
+  }
+}
+
+async function withdrawUserMessage(m) {
+  if (m) await removeUserRound(m)
+}
+
+async function editUserMessage(m) {
+  if (!m) return
+  const text = m.text
+  await removeUserRound(m)
+  draft.value = text
+}
+
+/* ---------- 历史对话：按会话标识恢复消息 ---------- */
+async function loadPrepConversation() {
+  if (!existingConversationId) return
+  try {
+    const res = await getPrepConversation(existingConversationId)
+    const data = res.data || {}
+    if (data.title) aiTitle.value = data.title
+    // 开场白是系统代学生发出的引导问题，历史回放时不作为学生气泡展示
+    const startPrompt = t('prepGuide.startPrompt').trim()
+    const list = (Array.isArray(data.messages) ? data.messages : []).filter(
+      (item) => !(item.role === 'user' && String(item.content || '').trim() === startPrompt)
+    )
+    messages.value = list.map((item) => ({
+      id: ++uid,
+      role: item.role === 'user' ? 'user' : 'assistant',
+      page: 1,
+      text: item.content || '',
+      options: Array.isArray(item.suggestions) ? item.suggestions : [],
+      streaming: false
+    }))
+    scrollToBottom()
+  } catch (e) {
+    ElMessage.warning(t('classroom.loadFailed'))
+  }
+}
+
 /* ---------- 生命周期 ---------- */
 function onKeydown(event) {
   const tag = (event.target?.tagName || '').toLowerCase()
@@ -755,8 +955,12 @@ onMounted(async () => {
   seedMessages()
   await scrollToBottom()
   if (isPrepMode.value) {
-    await loadPrepTitle()
-    startPrepGuide()
+    if (existingConversationId) {
+      await loadPrepConversation()
+    } else {
+      await loadPrepTitle()
+      startPrepGuide()
+    }
   }
   window.addEventListener('keydown', onKeydown)
 
@@ -856,16 +1060,6 @@ onBeforeUnmount(() => {
   gap: 10px;
   flex: none;
 }
-.live-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: rgba(34, 197, 94, 0.1);
-  color: #15803d;
-  font-size: 11px;
-}
 .live-dot {
   width: 6px;
   height: 6px;
@@ -888,21 +1082,6 @@ onBeforeUnmount(() => {
   width: 13px;
   height: 13px;
 }
-.ghost-btn {
-  padding: 7px 15px;
-  border: 1px solid rgba(22, 35, 59, 0.1);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--sto-text-secondary);
-  font-family: var(--sto-font);
-  font-size: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.ghost-btn:hover {
-  color: var(--sto-primary);
-  border-color: rgba(109, 74, 255, 0.3);
-}
 
 /* ===== 主体 ===== */
 .stage {
@@ -912,8 +1091,8 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: grid;
   grid-template-columns: 460px minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px 12px 10px;
+  gap: 16px;
+  padding: 6px 16px 14px;
 }
 
 /* ===== 聊天 ===== */
@@ -938,9 +1117,11 @@ onBeforeUnmount(() => {
 }
 .chat-ident {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  overflow: hidden;
 }
 .chat-ident strong {
   font-size: 14px;
@@ -953,14 +1134,31 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: var(--sto-text-secondary);
 }
+.ident-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+/* 头部右侧：模式切换 + 返回 */
+.chat-actions {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chat-actions .mode-switch button {
+  width: 100%;
+  padding: 5px 0;
+}
 .chat-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 14px 10px;
+  padding: 16px 14px 34px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   scroll-behavior: smooth;
   background-color: #fbfcff;
   background-image:
@@ -985,17 +1183,69 @@ onBeforeUnmount(() => {
 }
 .msg.user {
   display: flex;
+  align-items: flex-start;
   justify-content: flex-end;
+  gap: 8px;
+}
+.user-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  max-width: 82%;
+}
+.user-avatar {
+  flex: none;
+  margin-top: 1px;
+  filter: drop-shadow(0 4px 8px rgba(22, 35, 59, 0.12));
 }
 .user-bubble {
-  max-width: 82%;
+  max-width: 100%;
   padding: 10px 14px;
-  border-radius: 16px 16px 4px 16px;
+  border-radius: 16px 4px 16px 16px;
   background: linear-gradient(135deg, #7c5cff, #a78bfa);
   color: #fff;
   font-size: 14px;
   line-height: 1.7;
   box-shadow: 0 8px 20px rgba(109, 74, 255, 0.24);
+}
+/* 悬停或聚焦时在学生气泡左侧浮出编辑 / 撤回 */
+.user-actions {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: 100%;
+  margin-right: 7px;
+  padding: 3px;
+  display: flex;
+  gap: 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(22, 35, 59, 0.08);
+  box-shadow: 0 6px 16px rgba(22, 35, 59, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 0.18s ease;
+}
+/* 透明桥接区：覆盖气泡与按钮之间的空隙，移动鼠标时不会丢失悬停态 */
+.user-actions::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 8px;
+}
+.user-actions .msg-act {
+  width: 22px;
+  height: 22px;
+}
+.msg.user:hover .user-actions,
+.msg.user:focus-within .user-actions {
+  opacity: 1;
+  pointer-events: auto;
 }
 .ai-meta {
   display: flex;
@@ -1065,6 +1315,44 @@ onBeforeUnmount(() => {
   color: #fff;
   transform: translateY(-1px);
 }
+/* 单条回复底部：复制 / 编辑 / 撤回 */
+.msg-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+  opacity: 0.55;
+  transition: opacity 0.18s ease;
+}
+.ai-card:hover .msg-actions {
+  opacity: 1;
+}
+.msg-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #9aa6bb;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.msg-act svg {
+  width: 14px;
+  height: 14px;
+}
+.msg-act:hover:not(:disabled) {
+  background: rgba(109, 74, 255, 0.1);
+  color: var(--sto-primary);
+}
+.msg-act:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .think-row {
   display: inline-flex;
   align-items: center;
@@ -1104,11 +1392,12 @@ onBeforeUnmount(() => {
   flex: none;
   margin: 0 12px 12px;
   padding: 10px 12px 8px;
-  border: 1px solid rgba(22, 35, 59, 0.08);
+  border: 1px solid rgba(109, 74, 255, 0.12);
   border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 10px 26px rgba(22, 35, 59, 0.06);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(238, 234, 255, 0.42));
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 10px 26px rgba(22, 35, 59, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 .composer:focus-within {
   border-color: rgba(109, 74, 255, 0.32);
@@ -1274,7 +1563,7 @@ onBeforeUnmount(() => {
 .board {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
   min-height: 0;
   min-width: 0;
 }
@@ -1302,6 +1591,14 @@ onBeforeUnmount(() => {
   background: #fff;
   overflow: hidden;
 }
+/* 尚无课件时的占位：浅紫光晕 + 点阵，不再是一整块纯白 */
+.slide-stage.empty {
+  padding: 0;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(124, 92, 255, 0.09), transparent 58%),
+    radial-gradient(circle at 1px 1px, rgba(109, 74, 255, 0.07) 1px, transparent 0) 0 0 / 18px 18px,
+    #fcfbff;
+}
 /* 画框铺满课件区，图片竖向填满、横向按比例留白，永不裁切 */
 .slide-frame {
   position: relative;
@@ -1325,6 +1622,38 @@ onBeforeUnmount(() => {
   height: 100%;
   color: var(--sto-text-secondary);
   font-size: 12px;
+}
+.slide-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+}
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(124, 92, 255, 0.16), rgba(56, 189, 248, 0.12));
+  box-shadow: inset 0 0 0 1px rgba(124, 92, 255, 0.14);
+  color: #7c5cff;
+}
+.empty-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.empty-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--sto-text);
+}
+.empty-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--sto-text-faint);
 }
 .slide-skeleton {
   width: 78%;
@@ -1514,32 +1843,59 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-/* ===== 模式切换 ===== */
+/* ===== 模式切换（纯图标分段控件） ===== */
 .mode-switch {
-  display: inline-flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 78px;
+  flex: none;
   padding: 3px;
   border-radius: 999px;
-  background: #f1f3fa;
-  border: 1px solid rgba(22, 35, 59, 0.06);
+  background: rgba(240, 238, 250, 0.9);
+  border: 1px solid rgba(109, 74, 255, 0.12);
+  isolation: isolate;
+}
+.mode-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7c5cff, #a78bfa);
+  box-shadow: 0 5px 14px rgba(109, 74, 255, 0.32);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mode-thumb.right {
+  transform: translateX(100%);
 }
 .mode-switch button {
-  width: 72px;
-  padding: 5px 0;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: 6px 0;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: var(--sto-text-secondary);
-  font-family: var(--sto-font);
-  font-size: 11px;
-  text-align: center;
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: color 0.22s ease;
+}
+.mode-switch button svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+.mode-switch button:hover:not(.on) {
+  color: var(--sto-primary);
 }
 .mode-switch button.on {
-  background: #fff;
-  color: var(--sto-primary);
+  color: #fff;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(22, 35, 59, 0.1);
 }
 
 /* ===== 上课模式：数字教师舞台 ===== */
@@ -1581,16 +1937,12 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   width: 100%;
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-.ts-teacher-name {
-  font-family: var(--sto-font-display);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--sto-text-dark);
+  gap: 11px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid rgba(22, 35, 59, 0.06);
 }
 .ts-figure {
   position: relative;
@@ -1702,7 +2054,7 @@ onBeforeUnmount(() => {
 .cc-head {
   flex: none;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   padding-bottom: 8px;
 }
@@ -1719,7 +2071,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 2px 6px;
+  padding: 4px 2px 28px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1785,11 +2137,55 @@ onBeforeUnmount(() => {
   color: #24324a;
   white-space: pre-wrap;
 }
-.cc-bubble.me {
+.cc-user {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
   max-width: 76%;
+}
+.cc-user-actions {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: 100%;
+  margin-right: 6px;
+  padding: 2px;
+  display: flex;
+  gap: 1px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(22, 35, 59, 0.08);
+  box-shadow: 0 6px 14px rgba(22, 35, 59, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 0.18s ease;
+}
+/* 透明桥接区：覆盖气泡与按钮之间的空隙，移动鼠标时不会丢失悬停态 */
+.cc-user-actions::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 7px;
+}
+.cc-user-actions .msg-act {
+  width: 20px;
+  height: 20px;
+}
+.cc-msg.user:hover .cc-user-actions,
+.cc-msg.user:focus-within .cc-user-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.cc-bubble.me {
+  max-width: 100%;
   padding: 9px 13px;
   border: none;
-  border-radius: 12px 12px 4px 12px;
+  border-radius: 12px 4px 12px 12px;
   background: linear-gradient(135deg, #7c5cff, #a78bfa);
   color: #fff;
   font-size: 11.5px;
@@ -1979,9 +2375,6 @@ onBeforeUnmount(() => {
   .tb-chip {
     display: none;
   }
-  .mode-switch button {
-    padding: 5px 9px;
-  }
   .slide-stage {
     padding: 0 42px;
   }
@@ -1994,11 +2387,6 @@ onBeforeUnmount(() => {
   }
   .slide-arrow.next {
     right: 5px;
-  }
-}
-@media (max-width: 900px) {
-  .live-pill {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2032,24 +2420,18 @@ html[data-theme='dark'] .topbar {
   background: rgba(13, 20, 36, 0.86);
   border-bottom-color: rgba(255, 255, 255, 0.07);
 }
-html[data-theme='dark'] .icon-btn,
-html[data-theme='dark'] .ghost-btn {
+html[data-theme='dark'] .icon-btn {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.12);
   color: var(--sto-text-secondary);
 }
-html[data-theme='dark'] .icon-btn:hover,
-html[data-theme='dark'] .ghost-btn:hover {
+html[data-theme='dark'] .icon-btn:hover {
   border-color: rgba(124, 92, 255, 0.45);
   color: var(--sto-primary-light);
 }
 html[data-theme='dark'] .tb-chip {
   background: rgba(124, 92, 255, 0.16);
   color: var(--sto-primary-light);
-}
-html[data-theme='dark'] .live-pill {
-  background: rgba(34, 197, 94, 0.16);
-  color: #6ee7a8;
 }
 
 /* 面板与卡片 */
@@ -2061,7 +2443,8 @@ html[data-theme='dark'] .class-chat {
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
 }
-html[data-theme='dark'] .chat-head {
+html[data-theme='dark'] .chat-head,
+html[data-theme='dark'] .ts-head {
   border-bottom-color: rgba(255, 255, 255, 0.07);
 }
 html[data-theme='dark'] .chat-list {
@@ -2092,6 +2475,13 @@ html[data-theme='dark'] .cc-bubble p {
 }
 html[data-theme='dark'] .opt-chip {
   background: rgba(124, 92, 255, 0.14);
+}
+html[data-theme='dark'] .msg-act {
+  color: var(--sto-text-faint);
+}
+html[data-theme='dark'] .msg-act:hover:not(:disabled) {
+  background: rgba(124, 92, 255, 0.18);
+  color: var(--sto-primary-light);
 }
 html[data-theme='dark'] .think-row {
   background: rgba(255, 255, 255, 0.06);
@@ -2127,6 +2517,18 @@ html[data-theme='dark'] .voice-btn:hover {
 html[data-theme='dark'] .slide-stage {
   background: #0b1322;
 }
+html[data-theme='dark'] .slide-stage.empty {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(124, 92, 255, 0.16), transparent 58%),
+    radial-gradient(circle at 1px 1px, rgba(124, 92, 255, 0.12) 1px, transparent 0) 0 0 / 18px 18px,
+    #0b1322;
+}
+html[data-theme='dark'] .user-actions,
+html[data-theme='dark'] .cc-user-actions {
+  background: rgba(28, 36, 56, 0.96);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
 html[data-theme='dark'] .progress-line {
   background: rgba(124, 92, 255, 0.18);
 }
@@ -2160,9 +2562,7 @@ html[data-theme='dark'] .mode-switch {
   border-color: rgba(255, 255, 255, 0.08);
 }
 html[data-theme='dark'] .mode-switch button.on {
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--sto-primary-light);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  color: #fff;
 }
 
 /* 数字教师舞台 */

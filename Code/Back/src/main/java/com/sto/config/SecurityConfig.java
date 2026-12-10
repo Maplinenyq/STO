@@ -58,7 +58,10 @@ public class SecurityConfig {
                         // SSE 等异步请求完成后会再次经过过滤器链，需放行 ASYNC/ERROR 分派
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/auth/**", "/actuator/health",
+                        // /api/auth/me 需要认证，其余认证入口对游客开放
+                        .requestMatchers("/api/auth/login", "/api/auth/register",
+                                "/api/auth/reset-password", "/api/auth/sms-code",
+                                "/actuator/health",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // 首页为公开落地页，游客也能看推荐、搜索课程和封面（仅第一页）
                         .requestMatchers(HttpMethod.GET, "/api/coursewares/recommend",

@@ -4,19 +4,29 @@ import com.sto.common.api.Result;
 import com.sto.module.chat.dto.ChatRequest;
 import com.sto.module.chat.dto.PrepChatRequest;
 import com.sto.module.chat.dto.PrepChatResponse;
+import com.sto.module.chat.dto.PrepConversationDetail;
+import com.sto.module.chat.dto.PrepConversationDto;
+import com.sto.module.chat.dto.PrepRenameRequest;
+import com.sto.module.chat.dto.PrepRollbackRequest;
 import com.sto.module.chat.dto.PrepTitleRequest;
 import com.sto.module.chat.service.ChatService;
+import com.sto.module.chat.service.PrepConversationService;
 import com.sto.security.LoginUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -25,6 +35,7 @@ import java.util.Map;
 public class ChatController {
 
     private final ChatService chatService;
+    private final PrepConversationService prepConversationService;
 
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@Valid @RequestBody ChatRequest request,
@@ -51,5 +62,54 @@ public class ChatController {
     @PostMapping("/prep/title")
     public Result<Map<String, String>> prepTitle(@Valid @RequestBody PrepTitleRequest request) {
         return Result.ok(Map.of("title", chatService.summarizeTopic(request.topic())));
+    }
+
+    /**
+     * 首页「历史对话」：当前用户的备课会话，按更新时间倒序。
+     */
+    @GetMapping("/prep/conversations")
+    public Result<List<PrepConversationDto>> conversations(@AuthenticationPrincipal LoginUser loginUser) {
+        return Result.ok(prepConversationService.list(loginUser.getUserId()));
+    }
+
+    @GetMapping("/prep/conversations/{id}")
+    public Result<PrepConversationDetail> conversation(@PathVariable String id,
+                                                       @AuthenticationPrincipal LoginUser loginUser) {
+        PrepConversationDetail detail = prepConversationService.detail(id, loginUser.getUserId());
+        if (detail == null) {
+            return Result.fail(404, "会话不存在或已过期");
+        }
+        return Result.ok(detail);
+    }
+
+    @PutMapping("/prep/conversations/{id}/title")
+    public Result<Void> renameConversation(@PathVariable String id,
+                                           @Valid @RequestBody PrepRenameRequest request,
+                                           @AuthenticationPrincipal LoginUser loginUser) {
+        if (!prepConversationService.rename(id, loginUser.getUserId(), request.title())) {
+            return Result.fail(404, "会话不存在或已过期");
+        }
+        return Result.ok();
+    }
+
+    @DeleteMapping("/prep/conversations/{id}")
+    public Result<Void> deleteConversation(@PathVariable String id,
+                                           @AuthenticationPrincipal LoginUser loginUser) {
+        if (!prepConversationService.delete(id, loginUser.getUserId())) {
+            return Result.fail(404, "会话不存在或已过期");
+        }
+        return Result.ok();
+    }
+
+    /**
+     * 撤回最近一轮对话，前端「撤回」按钮使用。
+     */
+    @PostMapping("/prep/conversations/{id}/rollback")
+    public Result<Void> rollbackConversation(@PathVariable String id,
+                                             @RequestBody(required = false) PrepRollbackRequest request,
+                                             @AuthenticationPrincipal LoginUser loginUser) {
+        PrepRollbackRequest safe = request == null ? new PrepRollbackRequest(2) : request;
+        prepConversationService.rollback(id, loginUser.getUserId(), safe.safeCount());
+        return Result.ok();
     }
 }

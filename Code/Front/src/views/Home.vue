@@ -122,6 +122,42 @@
                   <span class="menu-dot"></span>
                   <span>{{ userStore.isAdmin ? $t('settings.teacher') : $t('settings.chooseTeacher') }}</span>
                 </button>
+                <div class="history-wrap" @mouseenter="openHistory" @mouseleave="historyOpen = false">
+                  <button class="menu-item" type="button" @click="openHistory">
+                    <span class="menu-dot"></span>
+                    <span>{{ $t('settings.history') }}</span>
+                    <span class="menu-arrow">›</span>
+                  </button>
+                  <Transition name="menu">
+                    <div v-if="historyOpen" class="history-flyout">
+                      <p class="menu-title">{{ $t('settings.history') }}</p>
+                      <p v-if="historyLoading" class="history-empty">{{ $t('settings.historyLoading') }}</p>
+                      <p v-else-if="!historyGroups.length" class="history-empty">{{ $t('settings.historyEmpty') }}</p>
+                      <div v-else class="history-scroll">
+                        <div v-for="group in historyGroups" :key="group.label" class="history-group">
+                          <p class="history-date">{{ group.label }}</p>
+                          <div v-for="conv in group.items" :key="conv.conversationId" class="history-row">
+                            <button class="history-link" type="button" :title="conv.title" @click="openConversation(conv)">
+                              {{ conv.title }}
+                            </button>
+                            <span class="history-tools">
+                              <button type="button" :title="$t('settings.historyRename')" @click.stop="renameConversation(conv)">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                                </svg>
+                              </button>
+                              <button type="button" :title="$t('course.delete')" @click.stop="removeConversation(conv)">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                              </button>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </Transition>
+                </div>
                 <button class="menu-item danger" type="button" @click="onLogout">
                   <span class="menu-dot"></span>
                   <span>{{ $t('common.logout') }}</span>
@@ -451,7 +487,7 @@
 import { computed, nextTick, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import gsap from 'gsap'
 import logoUrl from '@/assets/logo.png'
 import AmbientBackground from '@/components/AmbientBackground.vue'
@@ -460,7 +496,7 @@ import QAvatar from '@/components/QAvatar.vue'
 import { useUserStore } from '@/stores/user'
 import { setLocale } from '@/i18n'
 import { useTheme } from '@/composables/useTheme'
-import { favoriteCourseware, listFavoriteCoursewares, recommendCoursewares, searchCoursewares, unfavoriteCourseware } from '@/api'
+import { deletePrepConversation, favoriteCourseware, listFavoriteCoursewares, listPrepConversations, recommendCoursewares, renamePrepConversation, searchCoursewares, unfavoriteCourseware } from '@/api'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -522,6 +558,87 @@ function goCourseware() {
 function goTeachers() {
   openMenu.value = ''
   router.push('/teachers')
+}
+
+// ---------- 历史对话（备课记忆存 Redis） ----------
+const historyOpen = ref(false)
+const historyLoading = ref(false)
+const historyList = ref([])
+
+const historyGroups = computed(() => {
+  const groups = new Map()
+  for (const conv of historyList.value) {
+    const date = new Date(conv.updatedAt || Date.now())
+    const label = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
+    if (!groups.has(label)) groups.set(label, [])
+    groups.get(label).push(conv)
+  }
+  return Array.from(groups, ([label, items]) => ({ label, items }))
+})
+
+async function loadHistory() {
+  if (!userStore.token) return
+  historyLoading.value = true
+  try {
+    const res = await listPrepConversations()
+    historyList.value = Array.isArray(res.data) ? res.data : []
+  } catch (e) {
+    historyList.value = []
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+function openHistory() {
+  openMenu.value = 'user'
+  historyOpen.value = true
+  if (!historyLoading.value) loadHistory()
+}
+
+async function renameConversation(conv) {
+  try {
+    const { value } = await ElMessageBox.prompt(t('settings.historyRename'), '', {
+      inputValue: conv.title,
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel')
+    })
+    const title = String(value || '').trim()
+    if (!title) return
+    await renamePrepConversation(conv.conversationId, title)
+    conv.title = title
+    ElMessage.success(t('settings.historyRenamed'))
+  } catch (e) {
+    // 取消或请求失败时不提示
+  }
+}
+
+async function removeConversation(conv) {
+  try {
+    await ElMessageBox.confirm(
+      t('settings.historyDeleteConfirm', { name: conv.title }),
+      t('course.delete'),
+      { type: 'warning', confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel') }
+    )
+  } catch (e) {
+    return
+  }
+  try {
+    await deletePrepConversation(conv.conversationId)
+    historyList.value = historyList.value.filter((item) => item.conversationId !== conv.conversationId)
+    ElMessage.success(t('settings.historyDeleted'))
+  } catch (e) {
+    ElMessage.warning(t('settings.historyEmpty'))
+  }
+}
+
+function openConversation(conv) {
+  openMenu.value = ''
+  historyOpen.value = false
+  router.push({
+    name: 'classroom',
+    params: { id: 'new' },
+    query: { mode: 'prep', title: conv.title, conversationId: conv.conversationId }
+  })
 }
 
 function onLogout() {
@@ -929,12 +1046,13 @@ onBeforeUnmount(() => {
 }
 
 .settings-panel {
-  min-width: 256px;
+  min-width: 206px;
+  padding: 8px;
   max-width: calc(100vw - 32px);
 }
 
 .menu-title {
-  margin: 4px 8px 8px;
+  margin: 4px 8px 6px;
   font-size: 11px;
   letter-spacing: 0.12em;
   color: var(--sto-text-faint);
@@ -945,8 +1063,8 @@ onBeforeUnmount(() => {
 .pref-block {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 2px 8px 6px;
+  gap: 7px;
+  padding: 2px 6px 5px;
 }
 
 .pref-row {
@@ -957,13 +1075,13 @@ onBeforeUnmount(() => {
 }
 
 .pref-label {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--sto-text-muted);
 }
 
 .pref-seg {
   display: grid;
-  width: 138px;
+  width: 118px;
   padding: 2px;
   border-radius: var(--sto-radius-pill);
   background: rgba(22, 35, 59, 0.06);
@@ -1045,6 +1163,100 @@ onBeforeUnmount(() => {
   margin-left: auto;
   font-size: 12px;
   opacity: 0.4;
+}
+
+/* 历史对话：二级飞出面板 */
+.history-wrap {
+  position: relative;
+}
+.history-flyout {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  width: 248px;
+  max-height: 340px;
+  padding: 8px 8px 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 40px rgba(22, 35, 59, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+  z-index: 41;
+}
+.history-scroll {
+  overflow-y: auto;
+  max-height: 280px;
+}
+.history-group + .history-group {
+  margin-top: 6px;
+}
+.history-date {
+  margin: 8px 8px 4px;
+  font-size: 11px;
+  color: var(--sto-text-faint);
+  letter-spacing: 0.04em;
+}
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  border-radius: 9px;
+}
+.history-row:hover {
+  background: rgba(109, 74, 255, 0.08);
+}
+.history-link {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sto-text);
+  font-family: var(--sto-font);
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.history-tools {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.history-row:hover .history-tools {
+  opacity: 1;
+}
+.history-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sto-text-faint);
+  cursor: pointer;
+}
+.history-tools button:hover {
+  background: rgba(109, 74, 255, 0.14);
+  color: var(--sto-primary);
+}
+.history-tools svg {
+  width: 13px;
+  height: 13px;
+}
+.history-empty {
+  margin: 10px 10px 6px;
+  font-size: 12px;
+  color: var(--sto-text-faint);
 }
 
 .user-pill,
@@ -2175,6 +2387,14 @@ html[data-theme='dark'] .attach-btn:hover {
 html[data-theme='dark'] .menu-panel {
   background: rgba(22, 31, 52, 0.96);
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+html[data-theme='dark'] .history-flyout {
+  background: rgba(22, 31, 52, 0.98);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+html[data-theme='dark'] .history-row:hover {
+  background: rgba(124, 92, 255, 0.16);
 }
 
 html[data-theme='dark'] .pref-seg {

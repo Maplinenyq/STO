@@ -17,8 +17,13 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        // 支持用户名登录，也支持手机号登录（演示账号已配置手机号）
         SysUser user = userMapper.selectOne(
-                Wrappers.<SysUser>lambdaQuery().eq(SysUser::getUsername, username));
+                Wrappers.<SysUser>lambdaQuery().eq(SysUser::getUsername, username).last("LIMIT 1"));
+        if (user == null) {
+            user = userMapper.selectOne(
+                    Wrappers.<SysUser>lambdaQuery().eq(SysUser::getPhone, username).last("LIMIT 1"));
+        }
         if (user == null) {
             throw new UsernameNotFoundException("用户不存在: " + username);
         }

@@ -39,6 +39,7 @@ public class ChatService {
     private final ChatClient chatClient;
     private final RetrievalService retrievalService;
     private final ChatHistoryService historyService;
+    private final PrepConversationService prepConversationService;
     private final CourseMapper courseMapper;
     private final ObjectMapper objectMapper;
     private final String classroomDesignSkill;
@@ -48,12 +49,14 @@ public class ChatService {
     public ChatService(ChatClient.Builder chatClientBuilder,
                        RetrievalService retrievalService,
                        ChatHistoryService historyService,
+                       PrepConversationService prepConversationService,
                        CourseMapper courseMapper,
                        ObjectMapper objectMapper,
                        @Value("${sto.ai.model.light:qwen-plus}") String lightModel) {
         this.chatClient = chatClientBuilder.build();
         this.retrievalService = retrievalService;
         this.historyService = historyService;
+        this.prepConversationService = prepConversationService;
         this.courseMapper = courseMapper;
         this.objectMapper = objectMapper;
         this.classroomDesignSkill = loadClassroomDesignSkill();
@@ -138,8 +141,9 @@ public class ChatService {
      * 新建课程前的对话式引导：不检索课件，只按引导提示词与学生多轮对话。
      */
     public PrepChatResponse prepReply(PrepChatRequest request, Long userId) {
-        List<Message> history = historyService.recent(request.conversationId(), HISTORY_LIMIT);
-        historyService.save(request.conversationId(), null, userId, "user", request.question());
+        List<Message> history = prepConversationService.recent(request.conversationId(), HISTORY_LIMIT);
+        prepConversationService.append(request.conversationId(), userId, request.title(),
+                request.topic(), "user", request.question());
 
         String answer = lightPrompt()
                 .system(buildPrepPrompt(request.topic()))
@@ -149,10 +153,12 @@ public class ChatService {
                 .content();
 
         String text = answer == null ? "" : answer.trim();
+        List<String> suggestions = generateSuggestions(request.topic(), text);
         if (!text.isEmpty()) {
-            historyService.save(request.conversationId(), null, userId, "assistant", text);
+            prepConversationService.append(request.conversationId(), userId, request.title(),
+                    request.topic(), "assistant", text, suggestions);
         }
-        return new PrepChatResponse(text, generateSuggestions(request.topic(), text));
+        return new PrepChatResponse(text, suggestions);
     }
 
     /**
@@ -160,8 +166,9 @@ public class ChatService {
      */
     public void prepStream(PrepChatRequest request, Long userId, SseEmitter emitter) {
         try {
-            List<Message> history = historyService.recent(request.conversationId(), HISTORY_LIMIT);
-            historyService.save(request.conversationId(), null, userId, "user", request.question());
+            List<Message> history = prepConversationService.recent(request.conversationId(), HISTORY_LIMIT);
+            prepConversationService.append(request.conversationId(), userId, request.title(),
+                    request.topic(), "user", request.question());
 
             StringBuilder answer = new StringBuilder();
             AtomicBoolean closed = new AtomicBoolean(false);
@@ -184,10 +191,11 @@ public class ChatService {
                     },
                     () -> {
                         String text = answer.toString().trim();
-                        if (!text.isEmpty()) {
-                            historyService.save(request.conversationId(), null, userId, "assistant", text);
-                        }
                         List<String> suggestions = generateSuggestions(request.topic(), text);
+                        if (!text.isEmpty()) {
+                            prepConversationService.append(request.conversationId(), userId, request.title(),
+                                    request.topic(), "assistant", text, suggestions);
+                        }
                         sendQuietly(emitter, "suggestions", Map.of("items", suggestions), closed);
                         sendQuietly(emitter, "done", Map.of(), closed);
                         emitter.complete();
