@@ -35,9 +35,9 @@
       </header>
 
       <div class="grid-wrap" v-loading="loading">
-        <div v-if="filteredTeachers.length" class="grid">
+        <div v-if="pagedTeachers.length" class="grid">
           <article
-            v-for="(teacher, index) in filteredTeachers"
+            v-for="(teacher, index) in pagedTeachers"
             :key="teacher.id"
             class="teacher-card"
             :class="{
@@ -52,6 +52,7 @@
                 :key="teacher.id + teacher.live2dModel"
                 :model-url="teacher.live2dModel"
                 :frame="cardFrame(teacher)"
+                :init-delay="index * 150"
                 class="card-live2d"
               />
               <img v-else-if="teacher.avatarUrl" :src="teacher.avatarUrl" :alt="teacher.name" class="avatar" />
@@ -91,6 +92,13 @@
         <el-empty
           v-else-if="!loading"
           :description="keyword ? $t('teacher.emptySearch') : (isAdmin ? $t('teacher.emptyAdmin') : $t('teacher.emptyStudent'))"
+        />
+
+        <BasePagination
+          v-model:current-page="page"
+          :page-size="pageSize"
+          :total="totalItems"
+          @change="onPageChange"
         />
       </div>
 
@@ -181,12 +189,13 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import CanvasBackground from '@/components/CanvasBackground.vue'
 import BaseDialog from '@/components/BaseDialog.vue'
+import BasePagination from '@/components/BasePagination.vue'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
 import {
   createTeacher,
@@ -221,6 +230,28 @@ const filteredTeachers = computed(() => {
     [t.name, t.tags].some((value) => (value || '').toLowerCase().includes(kw))
   )
 })
+
+// 卡片分页：每页 8 个，不足一页时 BasePagination 自动隐藏
+const page = ref(1)
+const pageSize = 8
+const totalItems = computed(() => filteredTeachers.value.length)
+const pagedTeachers = computed(() => {
+  const start = (page.value - 1) * pageSize
+  return filteredTeachers.value.slice(start, start + pageSize)
+})
+
+// 搜索关键词变化回到第一页；列表变短时收敛页码避免越界
+watch(keyword, () => {
+  page.value = 1
+})
+watch(totalItems, () => {
+  const maxPage = Math.max(1, Math.ceil(totalItems.value / pageSize))
+  if (page.value > maxPage) page.value = maxPage
+})
+
+function onPageChange() {
+  document.querySelector('.grid-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 // 新建 / 编辑
 const editorVisible = ref(false)

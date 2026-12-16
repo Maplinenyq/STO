@@ -2,6 +2,8 @@
   <div ref="homeRef" class="home">
     <!-- 背景：网格 + 椭圆轨道 + 文具/电脑/AI 元素 -->
     <CanvasBackground anchor=".composer" />
+    <!-- 鼠标跟随聚光（GPU 合成，不触发重绘） -->
+    <MouseSpotlight />
 
     <!-- 顶栏 -->
     <header class="topbar">
@@ -150,7 +152,7 @@
                   <button class="menu-item" type="button" @click.stop="toggleHistoryPin">
                     <span class="menu-dot"></span>
                     <span>{{ $t('settings.history') }}</span>
-                    <span class="menu-arrow">›</span>
+                    <span class="menu-arrow">‹</span>
                   </button>
                   <Transition name="menu">
                     <div v-if="historyOpen" class="history-flyout">
@@ -272,8 +274,17 @@
             />
           </div>
           <div class="composer-actions">
-            <button class="voice-btn" type="button" :title="$t('home.voice')" :aria-label="$t('home.voice')" @click="voicePlaceholder">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <button
+              class="voice-btn"
+              :class="{ recording: voiceState === 'recording', busy: voiceState === 'recognizing' }"
+              type="button"
+              :title="voiceTitle"
+              :aria-label="voiceTitle"
+              :disabled="voiceState === 'recognizing'"
+              @click="toggleVoice"
+            >
+              <span v-if="voiceState === 'recording'" class="voice-waves" aria-hidden="true"><i></i><i></i><i></i></span>
+              <svg v-else class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
                 <path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               </svg>
@@ -578,6 +589,7 @@ import { ElMessage } from 'element-plus'
 import gsap from 'gsap'
 import logoUrl from '@/assets/logo.png'
 import CanvasBackground from '@/components/CanvasBackground.vue'
+import MouseSpotlight from '@/components/MouseSpotlight.vue'
 import BaseDialog from '@/components/BaseDialog.vue'
 import CoursewareViewer from '@/components/CoursewareViewer.vue'
 import QAvatar from '@/components/QAvatar.vue'
@@ -585,6 +597,7 @@ import { useUserStore } from '@/stores/user'
 import { setLocale } from '@/i18n'
 import { useTheme } from '@/composables/useTheme'
 import { useAyou } from '@/composables/useAyou'
+import { useVoiceInput } from '@/composables/useVoiceInput'
 import { deletePrepConversation, favoriteCourseware, getUserInfo, listFavoriteCoursewares, listPrepConversations, recommendCoursewares, renamePrepConversation, searchCoursewares, unfavoriteCourseware, updateProfile } from '@/api'
 
 const router = useRouter()
@@ -624,10 +637,10 @@ function removeAttachment(index) {
   attachments.value.splice(index, 1)
 }
 
-// 语音输入：先占位，功能后续接入
-function voicePlaceholder() {
-  ElMessage.info(t('home.voiceSoon'))
-}
+// ---------- 语音输入：与课堂共用同一套录音转写逻辑 ----------
+const { state: voiceState, title: voiceTitle, toggle: toggleVoice } = useVoiceInput((text) => {
+  prompt.value = prompt.value ? `${prompt.value} ${text}` : text
+})
 
 // ---------- 顶栏菜单 ----------
 const openMenu = ref('')
@@ -2023,6 +2036,51 @@ html[lang^='en'] .hero-title {
   background: #f2f0ff;
   transform: translateY(-2px);
 }
+/* 录音中：红色脉冲 + 声波条 */
+.voice-btn.recording {
+  color: #fff;
+  background: linear-gradient(135deg, #ff7a8a, #ef4444);
+  border-color: transparent;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.16);
+  transform: none;
+}
+.voice-btn.recording:hover {
+  background: linear-gradient(135deg, #ff7a8a, #ef4444);
+  color: #fff;
+  transform: none;
+}
+.voice-btn.busy {
+  cursor: progress;
+  opacity: 0.75;
+}
+.voice-waves {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 16px;
+}
+.voice-waves i {
+  width: 2.5px;
+  height: 6px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: voice-wave 0.9s ease-in-out infinite;
+}
+.voice-waves i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.voice-waves i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes voice-wave {
+  0%,
+  100% {
+    height: 5px;
+  }
+  50% {
+    height: 16px;
+  }
+}
 .send-btn {
   position: relative;
   isolation: isolate;
@@ -2663,6 +2721,14 @@ html[data-theme='dark'] .voice-btn {
 html[data-theme='dark'] .voice-btn:hover {
   background: rgba(124, 92, 255, 0.18);
   color: var(--sto-primary-light);
+}
+
+/* 深色主题下录音态保持红色，不被上面的深色底覆盖 */
+html[data-theme='dark'] .voice-btn.recording,
+html[data-theme='dark'] .voice-btn.recording:hover {
+  background: linear-gradient(135deg, #ff7a8a, #ef4444);
+  border-color: transparent;
+  color: #fff;
 }
 
 html[data-theme='dark'] .attach-btn {

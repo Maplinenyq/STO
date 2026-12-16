@@ -675,9 +675,26 @@ onBeforeUnmount(() => {
   margin: 2px 0 4px;
 }
 
+/* 插画背后的柔光：让 PNG 透明区域（如头部）透出协调的紫调，而非页面底色 */
+.visual-hero::before {
+  content: '';
+  position: absolute;
+  inset: 8% 12%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(109, 74, 255, 0.16) 0%,
+    rgba(109, 74, 255, 0) 70%
+  );
+  filter: blur(4px);
+  z-index: 0;
+  pointer-events: none;
+}
+
 .hero-slide {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1367,5 +1384,15 @@ html[data-theme='dark'] .ghost-link:hover {
 
 html[data-theme='dark'] .sms-btn {
   background: rgba(124, 92, 255, 0.14);
+}
+
+/* 暗色下插画透明区透出更强的紫蓝光晕，避免露黑底显割裂 */
+html[data-theme='dark'] .visual-hero::before {
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(124, 92, 255, 0.32) 0%,
+    rgba(80, 60, 200, 0.12) 55%,
+    rgba(124, 92, 255, 0) 72%
+  );
 }
 </style>

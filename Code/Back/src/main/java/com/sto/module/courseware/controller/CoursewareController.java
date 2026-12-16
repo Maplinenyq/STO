@@ -1,10 +1,12 @@
 package com.sto.module.courseware.controller;
 
-import com.sto.common.api.ErrorCode;
-import com.sto.common.api.Result;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sto.common.api.ErrorCode;import com.sto.common.api.Result;
 import com.sto.common.exception.BusinessException;
 import com.sto.module.courseware.dto.CoursewareFolderRequest;
 import com.sto.module.courseware.dto.CoursewareFolderUpdateRequest;
+import com.sto.module.courseware.dto.CoursewareGenerateRequest;
 import com.sto.module.courseware.dto.CoursewareImportResult;
 import com.sto.module.courseware.dto.CoursewareMoveRequest;
 import com.sto.module.courseware.dto.CoursewarePinRequest;
@@ -12,6 +14,7 @@ import com.sto.module.courseware.dto.CoursewareRenameRequest;
 import com.sto.module.courseware.dto.CoursewareSearchResult;
 import com.sto.module.courseware.entity.Courseware;
 import com.sto.module.courseware.entity.CoursewareFolder;
+import com.sto.module.courseware.generate.CoursewareGenerateService;
 import com.sto.module.courseware.render.SlideRenderService;
 import com.sto.module.courseware.service.CoursewareFolderService;
 import com.sto.module.courseware.service.CoursewareFavoriteService;
@@ -27,6 +30,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,9 +42,11 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/coursewares")
@@ -53,6 +59,8 @@ public class CoursewareController {
     private final CoursewareFolderService folderService;
     private final CoursewareSearchService searchService;
     private final CoursewareFavoriteService favoriteService;
+    private final CoursewareGenerateService generateService;
+    private final ObjectMapper objectMapper;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<Courseware> upload(@RequestParam Long courseId,
@@ -63,6 +71,15 @@ public class CoursewareController {
         // 学生也能上传：上传后自动加入自己的收藏（落到当前个人文件夹），保证「我的课程」里能看到
         favoriteService.add(loginUser.getUserId(), courseware.getId(), folderId);
         return Result.ok(courseware);
+    }
+
+    /**
+     * AI 生成课件：同步生成 pptx 并建好课件记录，页图由既有解析管线异步渲染。
+     */
+    @PostMapping("/generate")
+    public Result<Courseware> generate(@RequestBody CoursewareGenerateRequest request,
+                                       @AuthenticationPrincipal LoginUser loginUser) {
+        return Result.ok(generateService.generate(loginUser.getUserId(), request));
     }
 
     @GetMapping("/recommend")
@@ -207,5 +224,33 @@ public class CoursewareController {
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
                 .body(new FileSystemResource(path));
+    }
+
+    /** 按学生的修改要求重写单页（仅 AI 生成课件支持）。 */
+    @PostMapping("/{id}/slides/{pageNo}/edit")
+    public Result<Void> editSlide(@PathVariable Long id, @PathVariable int pageNo,
+                                 @RequestBody Map<String, String> body) {
+        generateService.editSlide(id, pageNo, body == null ? null : body.get("instruction"));
+        return Result.ok(null);
+    }
+
+    /** 删除单页并重排页码（仅 AI 生成课件支持）。 */
+    @DeleteMapping("/{id}/slides/{pageNo}")
+    public Result<Void> deleteSlide(@PathVariable Long id, @PathVariable int pageNo) {
+        generateService.deleteSlide(id, pageNo);
+        return Result.ok(null);
+    }
+
+    /** 右侧讲稿栏用：返回 AI 生成课件的每页标题；导入类课件没有清单时返回空数组。 */
+    @GetMapping("/{id}/outline")
+    public Result<List<Map<String, Object>>> outline(@PathVariable Long id) throws IOException {
+        coursewareService.getRequired(id);
+        Path file = slideRenderService.outlinePath(id);
+        if (!Files.exists(file)) {
+            return Result.ok(List.of());
+        }
+        List<Map<String, Object>> pages = objectMapper.readValue(file.toFile(), new TypeReference<>() {
+        });
+        return Result.ok(pages);
     }
 }

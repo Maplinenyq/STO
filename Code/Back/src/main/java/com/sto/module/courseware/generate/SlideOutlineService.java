@@ -1,0 +1,310 @@
+package com.sto.module.courseware.generate;
+
+import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 课件大纲生成：强模型一次性产出语义大纲（标题 + 每页要点 + 讲者提示），
+ * 失败时做一次「修复重试」，仍失败则退回通用骨架，保证课堂流程不中断。
+ */
+@Slf4j
+@Service
+public class SlideOutlineService {
+
+    private static final int MAX_PAGES = 14;
+    private static final int MAX_POINTS = 6;
+
+    private final ChatClient chatClient;
+    private final ObjectMapper objectMapper;
+    private final String promptTemplate;
+    private final String strongModel;
+
+    public SlideOutlineService(ChatClient.Builder chatClientBuilder,
+                               ObjectMapper objectMapper,
+                               @Value("${sto.ai.model.strong:qwen-max}") String strongModel) {
+        this.chatClient = chatClientBuilder.build();
+        this.objectMapper = objectMapper;
+        this.strongModel = strongModel;
+        this.promptTemplate = load("prompts/slide-outline-skill.md");
+    }
+
+    public SlideDeck generate(String topic, String title, String profile) {
+        String prompt = buildPrompt(topic, title, profile);
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                String raw = call(prompt, attempt);
+                SlideDeck deck = parse(raw);
+                if (deck != null && !deck.pages().isEmpty()) {
+                    return normalize(deck, topic, title);
+                }
+            } catch (Exception e) {
+                log.warn("课件大纲第 {} 次生成失败: {}", attempt, e.getMessage());
+            }
+        }
+        log.warn("课件大纲生成失败，使用通用骨架兜底：{}", topic);
+        return fallbackDeck(topic, title);
+    }
+
+    private String call(String prompt, int attempt) {
+        String userPrompt = attempt == 1
+                ? prompt
+                : prompt + "\n\n【注意】上一次输出不是合法 JSON。这次只输出一个 JSON 对象，"
+                + "不要 markdown 代码块、不要解释、不要省略号，字符串内部不要出现未转义的双引号。";
+        String content = chatClient.prompt()
+                .options(DashScopeChatOptions.builder().withModel(strongModel).build())
+                .user(userPrompt)
+                .call()
+                .content();
+        return content == null ? "" : content;
+    }
+
+    private String buildPrompt(String topic, String title, String profile) {
+        // 不再拼 classroom-design-skill：里面的引导对话/开场白规则会把大纲主题带偏成入门课
+        return promptTemplate
+                .replace("{{topic}}", safe(topic))
+                .replace("{{title}}", safe(title))
+                .replace("{{profile}}", safe(profile))
+                .replace("{{difficulty}}", difficultyOf(profile));
+    }
+
+    private SlideDeck parse(String raw) {
+        String json = cleanJson(raw);
+        if (json.isBlank()) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(json, SlideDeck.class);
+        } catch (Exception e) {
+            log.warn("课件大纲 JSON 解析失败: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** 剥掉 markdown 代码块、前后解释文字与尾逗号，尽量把 JSON 捞出来。 */
+    private String cleanJson(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String text = raw.trim();
+        if (text.startsWith("```")) {
+            int firstLineEnd = text.indexOf('\n');
+            text = firstLineEnd > 0 ? text.substring(firstLineEnd + 1) : text;
+            int fenceEnd = text.lastIndexOf("```");
+            if (fenceEnd >= 0) {
+                text = text.substring(0, fenceEnd);
+            }
+        }
+        int start = text.indexOf('{');
+        int end = text.lastIndexOf('}');
+        if (start >= 0 && end > start) {
+            text = text.substring(start, end + 1);
+        }
+        return text.replaceAll(",\\s*([}\\]])", "$1").trim();
+    }
+
+    /** 结构兜底：补齐封面、限制页数与要点数量、清掉模型爱加的编号前缀。 */
+    private SlideDeck normalize(SlideDeck deck, String topic, String title) {
+        List<SlidePage> pages = new ArrayList<>();
+        for (SlidePage page : deck.pages()) {
+            List<String> points = new ArrayList<>();
+            for (String point : page.points()) {
+                String cleaned = stripBullet(point);
+                if (!cleaned.isBlank()) {
+                    points.add(cleaned.length() > 60 ? cleaned.substring(0, 60) : cleaned);
+                }
+                if (points.size() >= MAX_POINTS) {
+                    break;
+                }
+            }
+            pages.add(new SlidePage(page.kind(), page.title().trim(), points,
+                    sanitizeBlocks(page.blocks()), sanitizeImagePrompt(page), page.note()));
+            if (pages.size() >= MAX_PAGES) {
+                break;
+            }
+        }
+        if (pages.isEmpty()) {
+            return fallbackDeck(topic, title);
+        }
+        if (!SlidePage.KIND_COVER.equals(pages.get(0).kind())) {
+            pages.add(0, cover(topic, title));
+        }
+        String deckTitle = isBlank(deck.title()) ? defaultTitle(title, topic) : deck.title().trim();
+        String subtitle = isBlank(deck.subtitle()) ? "由 STO 小枫助教智能生成" : deck.subtitle().trim();
+        return new SlideDeck(deckTitle, subtitle, pages);
+    }
+
+    private String stripBullet(String point) {
+        if (point == null) {
+            return "";
+        }
+        return point.replaceAll("^[\\s•·\\-*]+", "")
+                .replaceAll("^[0-9一二三四五六七八九十]+[.、)）]\\s*", "")
+                .trim();
+    }
+
+    /** blocks 内容兜底：截断过长字段、丢弃空块，每页最多保留 5 个大块（2-5 是合法排版范围）。 */
+    private List<SlideBlock> sanitizeBlocks(List<SlideBlock> blocks) {
+        List<SlideBlock> result = new ArrayList<>();
+        if (blocks == null) {
+            return result;
+        }
+        for (SlideBlock block : blocks) {
+            if (block == null || isBlank(block.title())) {
+                continue;
+            }
+            String code = block.code() == null ? "" : block.code().trim();
+            if (code.length() > 120) {
+                code = code.substring(0, 120);
+            }
+            List<String> bullets = block.bullets() == null ? List.of() : block.bullets().stream()
+                    .filter(b -> b != null && !b.isBlank())
+                    .limit(3)
+                    .map(b -> clamp(b, 30))
+                    .toList();
+            result.add(new SlideBlock(clamp(block.title(), 30),
+                    clamp(block.detail() == null ? "" : block.detail(), 240), code, bullets));
+            if (result.size() >= 5) {
+                break;
+            }
+        }
+        return result;
+    }
+
+    /** 只有 cover/section 页保留配图提示词，其他页丢弃以控制出图成本。 */
+    private String sanitizeImagePrompt(SlidePage page) {
+        boolean allowed = SlidePage.KIND_COVER.equals(page.kind())
+                || SlidePage.KIND_SECTION.equals(page.kind());
+        return allowed ? clamp(page.imagePrompt(), 300) : "";
+    }
+
+    /** 按学生要求改写单页：只返回一页 JSON，其余页保持不动。 */
+    public SlidePage revisePage(SlidePage current, String instruction, String topic) {
+        String pageJson;
+        try {
+            pageJson = objectMapper.writeValueAsString(current);
+        } catch (Exception e) {
+            throw new IllegalStateException("页面序列化失败", e);
+        }
+        String prompt = """
+                你是 STO 在线学习平台的课程设计专家，现在只需要改写一页幻灯片。
+                课程主题：%s
+                当前页 JSON：%s
+                学生的修改要求：%s
+
+                只输出修改后的单个页面 JSON 对象，字段与当前页完全一致，不要输出数组、markdown 代码块或解释文字。
+                要求：kind 保持不变；除学生要求修改的部分外，其余内容尽量保持原样；
+                每块 detail 80-120 字、bullets 2-3 条（每条 12-20 字，块数多时可减少）；
+                全部使用中文，专业术语保留英文，不要编造不存在的知识点。
+                """.formatted(topic, pageJson, instruction);
+        SlidePage revised = parsePage(call(prompt, 0));
+        return new SlidePage(
+                isBlank(revised.kind()) ? current.kind() : revised.kind(),
+                clamp(revised.title(), 30),
+                revised.points().stream().limit(MAX_POINTS).toList(),
+                sanitizeBlocks(revised.blocks()),
+                sanitizeImagePrompt(revised),
+                revised.note());
+    }
+
+    private SlidePage parsePage(String raw) {
+        try {
+            return objectMapper.readValue(cleanJson(raw), SlidePage.class);
+        } catch (Exception e) {
+            throw new IllegalStateException("页面解析失败", e);
+        }
+    }
+
+    private String clamp(String text, int max) {
+        String trimmed = text == null ? "" : text.trim();
+        return trimmed.length() > max ? trimmed.substring(0, max) : trimmed;
+    }
+
+    private SlideDeck fallbackDeck(String topic, String title) {
+        String subject = isBlank(topic) ? "本课主题" : topic.trim();
+        List<SlidePage> pages = new ArrayList<>();
+        pages.add(cover(subject, title));
+        pages.add(new SlidePage(SlidePage.KIND_CONCEPT, "本课目标", List.of(), List.of(
+                new SlideBlock("建立整体脉络",
+                        "先了解" + subject + "在整个知识体系中的位置，梳理本课要解决的几个核心问题，形成清晰的学习地图。", ""),
+                new SlideBlock("掌握核心做法",
+                        "理解关键概念的定义与职责划分，动手完成一个可运行的基础示例，把抽象原理落到具体操作上。", "")), "", "先建立整体印象"));
+        pages.add(new SlidePage(SlidePage.KIND_CONCEPT, "核心概念", List.of(), List.of(
+                new SlideBlock("关键术语与定义",
+                        "逐个解释本课涉及的核心术语，说明每个概念的职责边界，以及它们之间如何协作配合。", ""),
+                new SlideBlock("常见误区提醒",
+                        "整理初学者最容易混淆或出错的地方，通过正反对比帮助你在实践中避开这些坑。", "")), "", "逐个解释术语"));
+        pages.add(new SlidePage(SlidePage.KIND_EXAMPLE, "动手示例", List.of(), List.of(
+                new SlideBlock("从零搭建示例",
+                        "从创建项目开始，一步步完成一个最小可运行示例，每一步都解释它在整体中的作用。", ""),
+                new SlideBlock("运行与验证",
+                        "运行示例并观察输出结果，对照预期验证行为是否正确，理解每行代码带来的变化。", "")), "", "边写边讲"));
+        pages.add(new SlidePage(SlidePage.KIND_PRACTICE, "课堂练习", List.of(), List.of(
+                new SlideBlock("修改并观察",
+                        "在示例基础上修改参数或逻辑，观察运行结果的变化，体会每个改动背后的设计意图。", ""),
+                new SlideBlock("处理边界情况",
+                        "尝试构造一个极端输入或异常场景，思考并实现对应的处理方式，巩固理解。", "")), "", "留出独立思考时间"));
+        pages.add(new SlidePage(SlidePage.KIND_SUMMARY, "总结", List.of(), List.of(
+                new SlideBlock("回顾关键点",
+                        "一起回顾本课的几个关键结论，把零散的知识点串成完整的知识链条，加深记忆。", ""),
+                new SlideBlock("下一步建议",
+                        "整理容易出错的地方并给出避坑建议，推荐下一步可以深入的方向与练习方式。", "")), "", "提醒课后复习"));
+        return new SlideDeck(defaultTitle(title, subject), "由 STO 小枫助教智能生成", pages);
+    }
+
+    private SlidePage cover(String topic, String title) {
+        String subject = isBlank(title) ? (isBlank(topic) ? "STO 智能课堂" : topic.trim()) : title.trim();
+        return new SlidePage(SlidePage.KIND_COVER, subject, List.of("由 STO 小枫助教智能生成"), List.of(), null, null);
+    }
+
+    private String defaultTitle(String title, String topic) {
+        if (!isBlank(title)) {
+            return title.trim();
+        }
+        if (!isBlank(topic)) {
+            return topic.trim().length() > 20 ? topic.trim().substring(0, 20) : topic.trim();
+        }
+        return "STO 智能课堂";
+    }
+
+    /** 按学生背景给一个可执行的难度指令，避免模型忽略背景信息。 */
+    private String difficultyOf(String profile) {
+        String text = profile == null ? "" : profile;
+        if (text.matches("(?s).*(零基础|没学过|没接触|不了解|初学|刚入门).*")) {
+            return "学生接近零基础：多用生活中的类比，少用术语，先讲清楚为什么需要它";
+        }
+        if (text.matches("(?s).*(熟练|精通|经常用|做过项目|有经验).*")) {
+            return "学生基础较好：补充原理、边界情况、性能与最佳实践，减少入门铺垫";
+        }
+        if (text.matches("(?s).*(了解|听过|学过|知道一些|有点基础).*")) {
+            return "学生了解基本概念：重点补原理、易错点和实操细节";
+        }
+        return "按入门到进阶的通用节奏推进，先讲清楚再深入";
+    }
+
+    private String load(String path) {
+        try {
+            return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            log.warn("提示词加载失败 {}", path);
+            return "";
+        }
+    }
+
+    private String safe(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+}

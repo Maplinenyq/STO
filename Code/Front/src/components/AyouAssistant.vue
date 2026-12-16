@@ -1,7 +1,7 @@
 <template>
   <div class="ayou-root">
     <Transition name="ayou-panel">
-      <section v-if="open" class="ayou-panel" role="dialog" :aria-label="$t('ayou.title')">
+      <section v-if="open" class="ayou-panel" :style="panelStyle" role="dialog" :aria-label="$t('ayou.title')">
         <header class="ayou-head">
           <span class="ayou-avatar"><img :src="ayouAvatar" alt="" /></span>
           <div class="ayou-ident">
@@ -56,24 +56,29 @@
 
     <button
       class="ayou-ball"
-      :class="{ active: open }"
+      :class="{ active: open, dragging, 'hint-right': hintOnRight }"
+      :style="ballStyle"
       type="button"
       :title="$t('ayou.open')"
       :aria-label="$t('ayou.open')"
       :aria-expanded="open"
-      @click="togglePanel"
+      @pointerdown="startDrag"
+      @pointerenter="onHoverStart"
+      @click="onBallClick"
+      @dragstart.prevent
     >
-      <img :src="ayouAvatar" alt="" class="ayou-ball-img" />
+      <AyouLive2D ref="live2dRef" class="ayou-ball-live" />
       <span class="ayou-hint">{{ $t('ayou.ballHint') }}</span>
     </button>
   </div>
 </template>
 
 <script setup>
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import ayouAvatar from '@/assets/ayou-avatar.jpg'
+import AyouLive2D from '@/components/AyouLive2D.vue'
+import ayouAvatar from '@/assets/xiaofeng-avatar.jpg'
 import { helpChat } from '@/api'
 
 const { t } = useI18n()
@@ -87,8 +92,19 @@ const ACTION_KEYS = {
 }
 
 const FAQ_TOPICS = ['start', 'courseware', 'flow', 'favorite', 'teacher', 'account', 'history', 'format']
-// 展示用的常见问题顺序每次打开面板都随机打乱
-const chipTopics = ref([...FAQ_TOPICS])
+const FAQ_VISIBLE_COUNT = 5
+// 每次从全部常见问题里随机抽几个展示，避免每次进来都是同样的问题
+function pickRandomTopics() {
+  const pool = [...FAQ_TOPICS]
+  const result = []
+  const count = Math.min(FAQ_VISIBLE_COUNT, pool.length)
+  for (let i = 0; i < count; i++) {
+    const idx = Math.floor(Math.random() * pool.length)
+    result.push(pool.splice(idx, 1)[0])
+  }
+  return result
+}
+const chipTopics = ref(pickRandomTopics())
 const chipsRef = ref(null)
 
 const open = ref(false)
@@ -97,9 +113,160 @@ const typing = ref(false)
 const listRef = ref(null)
 let uid = 0
 
+// ---------- 悬浮球拖拽与面板定位 ----------
+const live2dRef = ref(null)
+const BALL_SIZE = 108
+const EDGE = 12
+const PANEL_W = 400
+const PANEL_H = 560
+const PANEL_GAP = 14
+const POS_KEY = 'sto_ayou_pos'
+
+const ballPos = ref({ left: 0, top: 0 })
+const panelStyle = ref({})
+const dragging = ref(false)
+const hintOnRight = computed(() => ballPos.value.left < 170)
+const ballStyle = computed(() => ({
+  left: `${ballPos.value.left}px`,
+  top: `${ballPos.value.top}px`
+}))
+
+let dragState = null
+let suppressClick = false
+
+const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max))
+
+function maxLeft() {
+  return window.innerWidth - BALL_SIZE - EDGE
+}
+
+function maxTop() {
+  return window.innerHeight - BALL_SIZE - EDGE
+}
+
+function restorePos() {
+  const fallback = {
+    left: window.innerWidth - 26 - BALL_SIZE,
+    top: window.innerHeight - 26 - BALL_SIZE
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null')
+    if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+      ballPos.value = {
+        left: clamp(saved.left, EDGE, maxLeft()),
+        top: clamp(saved.top, EDGE, maxTop())
+      }
+      return
+    }
+  } catch (e) {
+    // 本地记录损坏时回到默认位置
+  }
+  ballPos.value = fallback
+}
+
+function savePos() {
+  localStorage.setItem(POS_KEY, JSON.stringify(ballPos.value))
+}
+
+function startDrag(event) {
+  if (event.button !== undefined && event.button !== 0) return
+  dragState = {
+    startX: event.clientX,
+    startY: event.clientY,
+    left: ballPos.value.left,
+    top: ballPos.value.top,
+    moved: false
+  }
+  window.addEventListener('pointermove', onDragMove)
+  window.addEventListener('pointerup', endDrag)
+  window.addEventListener('pointercancel', endDrag)
+}
+
+function onDragMove(event) {
+  if (!dragState) return
+  const dx = event.clientX - dragState.startX
+  const dy = event.clientY - dragState.startY
+  // 小于 4px 视为点击，避免轻微抖动打断展开
+  if (!dragState.moved && Math.hypot(dx, dy) < 4) return
+  dragState.moved = true
+  dragging.value = true
+  ballPos.value = {
+    left: clamp(dragState.left + dx, EDGE, maxLeft()),
+    top: clamp(dragState.top + dy, EDGE, maxTop())
+  }
+}
+
+function endDrag() {
+  window.removeEventListener('pointermove', onDragMove)
+  window.removeEventListener('pointerup', endDrag)
+  window.removeEventListener('pointercancel', endDrag)
+  if (dragState && dragState.moved) {
+    suppressClick = true
+    savePos()
+    setTimeout(() => {
+      suppressClick = false
+    }, 0)
+    if (open.value) placePanel()
+  }
+  dragging.value = false
+  dragState = null
+}
+
+function onBallClick() {
+  if (suppressClick) return
+  togglePanel()
+}
+
+// 悬停时让阿优挥手打招呼
+function onHoverStart() {
+  live2dRef.value?.wave()
+}
+
+// 面板贴着悬浮球展开：优先在上方，空间不足时放下方或居中收进视口
+function placePanel() {
+  const width = Math.min(PANEL_W, window.innerWidth - EDGE * 2)
+  const height = Math.min(PANEL_H, window.innerHeight - EDGE * 2)
+  const left = clamp(ballPos.value.left + BALL_SIZE - width, EDGE, window.innerWidth - width - EDGE)
+  let top = ballPos.value.top - height - PANEL_GAP
+  if (top < EDGE) {
+    const below = ballPos.value.top + BALL_SIZE + PANEL_GAP
+    top = below + height <= window.innerHeight - EDGE
+      ? below
+      : clamp(ballPos.value.top + BALL_SIZE / 2 - height / 2, EDGE, window.innerHeight - height - EDGE)
+  }
+  panelStyle.value = {
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    height: `${height}px`
+  }
+}
+
+function onResize() {
+  ballPos.value = {
+    left: clamp(ballPos.value.left, EDGE, maxLeft()),
+    top: clamp(ballPos.value.top, EDGE, maxTop())
+  }
+  if (open.value) placePanel()
+}
+
+onMounted(() => {
+  restorePos()
+  window.addEventListener('resize', onResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+  window.removeEventListener('pointermove', onDragMove)
+  window.removeEventListener('pointerup', endDrag)
+  window.removeEventListener('pointercancel', endDrag)
+})
+
 function togglePanel() {
   if (!open.value) {
-    chipTopics.value = [...FAQ_TOPICS].sort(() => Math.random() - 0.5)
+    placePanel()
+    chipTopics.value = pickRandomTopics()
+    live2dRef.value?.wave()
   }
   open.value = !open.value
 }
@@ -178,54 +345,53 @@ function goto(id) {
 <style scoped>
 .ayou-root {
   position: fixed;
-  right: 26px;
-  bottom: 26px;
+  right: 0;
+  bottom: 0;
   z-index: 2100;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 14px;
   font-family: var(--sto-font);
 }
 
 .ayou-ball {
-  position: relative;
-  width: 58px;
-  height: 58px;
-  padding: 3px;
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 108px;
+  height: 108px;
+  padding: 0;
   border: none;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 24%, #efe9ff, #cbbcff 55%, #8f74ff 100%);
-  box-shadow: 0 12px 30px rgba(109, 74, 255, 0.38);
-  cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: ayou-ball-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.ayou-ball::after {
-  content: '';
-  position: absolute;
-  inset: -7px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(124, 92, 255, 0.3);
-  animation: ayou-pulse 2.6s ease-out infinite;
+.ayou-ball-live {
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(90, 70, 160, 0.22));
 }
 
 .ayou-ball:hover {
-  transform: translateY(-2px) scale(1.04);
-  box-shadow: 0 16px 36px rgba(109, 74, 255, 0.46);
+  transform: translateY(-2px) scale(1.05);
 }
 
 .ayou-ball.active {
   transform: scale(0.96);
 }
 
-.ayou-ball-img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  border-radius: 50%;
-  object-fit: cover;
+.ayou-ball.dragging {
+  cursor: grabbing;
+  transform: scale(1.06);
+}
+
+@keyframes ayou-ball-in {
+  from { opacity: 0; transform: scale(0.6) translateY(14px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 .ayou-hint {
@@ -248,16 +414,21 @@ function goto(id) {
   opacity: 1;
 }
 
+/* 悬浮球被拖到左侧时，提示语改到右边，避免超出屏幕 */
+.ayou-ball.hint-right .ayou-hint {
+  right: auto;
+  left: calc(100% + 10px);
+}
+
 .ayou-panel {
-  width: 400px;
-  height: 560px;
+  position: fixed;
   display: flex;
   flex-direction: column;
   border-radius: 20px;
   overflow: hidden;
-  background: linear-gradient(180deg, #ffffff 0%, #fbfaff 100%);
-  border: 1px solid rgba(124, 92, 255, 0.16);
-  box-shadow: 0 28px 70px rgba(22, 35, 59, 0.26);
+  background: #ffffff;
+  border: 1px solid rgba(124, 92, 255, 0.2);
+  box-shadow: 0 22px 55px rgba(22, 35, 59, 0.2), 0 6px 16px rgba(124, 92, 255, 0.14);
 }
 
 .ayou-head {
@@ -265,18 +436,19 @@ function goto(id) {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 18px 18px 15px;
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.14), rgba(167, 139, 250, 0.08));
+  padding: 11px 18px;
+  background: linear-gradient(135deg, #7c5cff 0%, #9b7dff 55%, #b8a4ff 100%);
+  box-shadow: 0 3px 10px rgba(124, 92, 255, 0.28);
 }
 
 .ayou-avatar {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   display: inline-flex;
   overflow: hidden;
   border-radius: 50%;
-  box-shadow: 0 0 0 1.5px rgba(109, 74, 255, 0.24);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 3px 9px rgba(0, 0, 0, 0.2);
 }
 
 .ayou-avatar img {
@@ -295,13 +467,14 @@ function goto(id) {
 }
 
 .ayou-ident strong {
-  font-size: 14.5px;
-  color: var(--sto-text-dark);
+  font-size: 15px;
+  color: #fff;
+  letter-spacing: 0.3px;
 }
 
 .ayou-ident span {
   font-size: 12px;
-  color: var(--sto-text-secondary);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .ayou-close {
@@ -313,15 +486,16 @@ function goto(id) {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: transparent;
-  color: #9aa4b8;
+  background: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.9);
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .ayou-close:hover {
-  background: rgba(22, 35, 59, 0.06);
-  color: var(--sto-text-dark);
+  background: rgba(255, 255, 255, 0.32);
+  color: #fff;
+  transform: rotate(90deg);
 }
 
 .ayou-close svg {
@@ -407,8 +581,9 @@ function goto(id) {
 
 .ayou-msg.assistant p {
   border-radius: 12px 12px 12px 4px;
-  background: #f4f1ff;
+  background: linear-gradient(135deg, #f5f2ff 0%, #ece6ff 100%);
   color: #2b3550;
+  box-shadow: 0 2px 7px rgba(124, 92, 255, 0.1);
 }
 
 .ayou-msg.user p {
@@ -445,8 +620,9 @@ function goto(id) {
 .ayou-chips {
   flex: none;
   display: flex;
+  flex-wrap: nowrap;
   gap: 8px;
-  padding: 10px 16px 0;
+  padding: 10px 0 6px 16px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -455,10 +631,17 @@ function goto(id) {
   display: none;
 }
 
+/* 末尾留白：滚动到最右边时，最后一个按钮不贴死边缘 */
+.ayou-chips::after {
+  content: '';
+  flex: none;
+  width: 18px;
+}
+
 .ayou-chips button {
   flex: none;
-  padding: 7px 13px;
-  border: 1px solid rgba(109, 74, 255, 0.18);
+  padding: 6px 13px;
+  border: 1px solid rgba(109, 74, 255, 0.2);
   border-radius: 999px;
   background: #f7f5ff;
   color: var(--sto-primary);
@@ -466,7 +649,7 @@ function goto(id) {
   font-size: 12.5px;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .ayou-chips button:hover {
@@ -480,7 +663,7 @@ function goto(id) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px 16px;
+  padding: 10px 18px 16px;
 }
 
 .ayou-composer input {
@@ -488,19 +671,20 @@ function goto(id) {
   min-width: 0;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid rgba(22, 35, 59, 0.1);
+  border: 1px solid rgba(22, 35, 59, 0.08);
   border-radius: 12px;
-  background: #f7f8fc;
+  background: #f5f6fb;
   font-family: var(--sto-font);
   font-size: 13.5px;
   color: var(--sto-text-dark);
   outline: none;
-  transition: border-color 0.18s ease, background 0.18s ease;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
 
 .ayou-composer input:focus {
-  border-color: rgba(109, 74, 255, 0.45);
+  border-color: rgba(109, 74, 255, 0.5);
   background: #fff;
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.12);
 }
 
 .ayou-send {
@@ -539,21 +723,6 @@ function goto(id) {
   transform: translateY(10px) scale(0.96);
 }
 
-@keyframes ayou-pulse {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.7;
-  }
-  70% {
-    transform: scale(1.18);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1.18);
-    opacity: 0;
-  }
-}
-
 @keyframes ayou-typing {
   0%, 60%, 100% {
     transform: translateY(0);
@@ -573,7 +742,7 @@ html[data-theme='dark'] .ayou-panel {
 }
 
 html[data-theme='dark'] .ayou-head {
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.24), rgba(167, 139, 250, 0.08));
+  background: linear-gradient(135deg, #5b3fd6 0%, #7c5cff 60%, #9b7dff 100%);
 }
 
 html[data-theme='dark'] .ayou-msg.assistant p,
@@ -610,19 +779,7 @@ html[data-theme='dark'] .ayou-composer input:focus {
   background: rgba(255, 255, 255, 0.1);
 }
 
-@media (max-width: 640px) {
-  .ayou-root {
-    right: 16px;
-    bottom: 16px;
-  }
-  .ayou-panel {
-    width: calc(100vw - 32px);
-    height: min(78vh, 560px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ayou-ball::after,
   .ayou-msg.typing i {
     animation: none;
   }

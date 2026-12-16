@@ -1,5 +1,30 @@
 <template>
   <div class="classroom">
+    <!-- 单页编辑 -->
+    <BaseDialog v-model="slideEditOpen" :title="$t('classroom.editPage')" :description="$t('classroom.editPageTip')" width="480px">
+      <textarea v-model="slideEditText" class="slide-edit-input" rows="4" :placeholder="$t('classroom.editPagePlaceholder')"></textarea>
+      <template #footer>
+        <button class="dialog-btn" type="button" @click="slideEditOpen = false">{{ $t('classroom.editCancel') }}</button>
+        <button class="dialog-btn dialog-btn--primary" type="button" @click="confirmSlideEdit">{{ $t('classroom.editConfirm') }}</button>
+      </template>
+    </BaseDialog>
+
+    <!-- 删除某一页 -->
+    <BaseDialog v-model="slideDeleteOpen" :title="$t('classroom.deletePage')" :description="$t('classroom.deletePageConfirm', { n: slideDeleteTarget })" width="420px">
+      <template #footer>
+        <button class="dialog-btn" type="button" @click="slideDeleteOpen = false">{{ $t('classroom.editCancel') }}</button>
+        <button class="dialog-btn dialog-btn--danger" type="button" @click="confirmSlideDelete">{{ $t('classroom.deleteConfirm') }}</button>
+      </template>
+    </BaseDialog>
+
+    <!-- 撤回提问 -->
+    <BaseDialog v-model="withdrawOpen" :title="$t('classroom.withdraw')" :description="$t('classroom.withdrawConfirm')" width="420px">
+      <template #footer>
+        <button class="dialog-btn" type="button" @click="withdrawOpen = false">{{ $t('classroom.editCancel') }}</button>
+        <button class="dialog-btn dialog-btn--danger" type="button" @click="confirmWithdraw">{{ $t('classroom.deleteConfirm') }}</button>
+      </template>
+    </BaseDialog>
+
     <!-- ===== 主体 ===== -->
     <main class="stage">
       <!-- 左：编辑模式为对话，上课模式为数字教师形象 -->
@@ -79,13 +104,19 @@
               <div class="ai-block">
                 <div class="ai-meta">
                   <span class="ai-dot"></span>
-                  {{ isSearchMode ? $t('classroom.searchMeta') : (streamsPrep ? $t('classroom.callStats', { skills: skillCalls, knowledge: kbCalls }) : $t('classroom.thought', { page: m.page || pageNo })) }}
+                  {{ isSearchMode ? $t('classroom.searchMeta') : (streamsPrep ? metaLabel(m) : $t('classroom.thought', { page: m.page || pageNo })) }}
                 </div>
                 <div class="ai-card">
-                  <p class="ai-text">
+                  <div v-if="m.generating" class="ai-generating">
+                    <span class="gen-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span class="gen-label">{{ m.text }}</span>
+                    <span class="gen-elapsed">{{ $t('classroom.elapsedSeconds', { s: elapsed }) }}</span>
+                  </div>
+                  <p v-else class="ai-text">
                     {{ m.text }}<span v-if="m.streaming" class="caret"></span>
                   </p>
-                  <div v-if="m.options && m.options.length && !m.streaming" class="ai-options">
+                  <div v-if="m.generating" class="gen-bar" aria-hidden="true"><span></span></div>
+                  <div v-if="!m.generating && m.options && m.options.length && !m.streaming" class="ai-options">
                     <button
                       v-for="opt in m.options"
                       :key="opt"
@@ -96,7 +127,7 @@
                       {{ opt }}
                     </button>
                   </div>
-                  <div v-if="!m.streaming" class="msg-actions">
+                  <div v-if="!m.streaming && !m.generating" class="msg-actions">
                     <button class="msg-act" type="button" :title="$t('classroom.copy')" :aria-label="$t('classroom.copy')" @click="copyMessage(m)">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
@@ -210,6 +241,7 @@
             v-model="draft"
             rows="1"
             :placeholder="$t('classroom.composerPlaceholder')"
+            @input="onDraftInput"
             @keydown.enter.exact.prevent="send()"
           ></textarea>
           <div class="composer-bar">
@@ -229,8 +261,17 @@
               />
             </div>
             <div class="composer-actions">
-              <button class="voice-btn" type="button" :title="$t('classroom.voice')" @click="voicePlaceholder">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+              <button
+                class="voice-btn"
+                :class="{ recording: voiceState === 'recording', busy: voiceState === 'recognizing' }"
+                type="button"
+                :title="voiceTitle"
+                :aria-label="voiceTitle"
+                :disabled="voiceState === 'recognizing'"
+                @click="toggleVoice"
+              >
+                <span v-if="voiceState === 'recording'" class="voice-waves" aria-hidden="true"><i></i><i></i><i></i></span>
+                <svg v-else viewBox="0 0 24 24" aria-hidden="true">
                   <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
                   <path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                 </svg>
@@ -336,9 +377,20 @@
               <div v-if="currentUrl" :key="pageNo" class="slide-frame">
                 <img class="slide-img" :src="currentUrl" :alt="$t('classroom.slideAlt', { n: pageNo })" />
               </div>
-              <div v-else class="slide-holder">
-                <div v-if="imgLoading" class="slide-skeleton"></div>
-                <div v-else class="slide-empty">
+              <div v-else-if="imgLoading" key="skeleton" class="slide-holder">
+                <div class="slide-skeleton"></div>
+              </div>
+              <div v-else-if="deckPreparing" key="deck-skeleton" class="deck-skeleton">
+                <span class="deck-line w1"></span>
+                <span class="deck-line w2"></span>
+                <div class="deck-row">
+                  <span class="deck-card"></span>
+                  <span class="deck-card"></span>
+                </div>
+                <p class="deck-hint"><i class="deck-dot"></i>{{ $t('classroom.deckGenerating') }}<span class="deck-timer">{{ $t('classroom.elapsedSeconds', { s: elapsed }) }}</span></p>
+              </div>
+              <div v-else key="empty" class="slide-holder">
+                <div class="slide-empty">
                   <span class="empty-icon">
                     <svg viewBox="0 0 48 48" aria-hidden="true">
                       <rect x="7" y="10" width="34" height="23" rx="4" fill="none" stroke="currentColor" stroke-width="2.2" />
@@ -375,9 +427,16 @@
             <strong>{{ $t('classroom.scriptTitle') }}</strong>
             <span>{{ $t('classroom.scriptSub') }}</span>
           </header>
-          <div class="script-track">
+          <div class="script-track" @wheel="onScriptWheel">
+            <template v-if="deckPreparing">
+              <div v-for="n in 3" :key="'sk' + n" class="script-card script-skeleton">
+                <span class="sk-line sk-idx"></span>
+                <span class="sk-line sk-title"></span>
+                <span class="sk-line sk-text"></span>
+              </div>
+            </template>
             <button
-              v-for="card in scriptCards"
+              v-for="card in deckPreparing ? [] : scriptCards"
               :key="card.page"
               class="script-card"
               :class="{ active: card.page === pageNo }"
@@ -386,7 +445,19 @@
             >
               <span class="script-idx">{{ String(card.page).padStart(2, '0') }}</span>
               <span class="script-title">{{ card.title }}</span>
-              <span class="script-text">{{ card.text }}</span>
+              <span v-if="card.text" class="script-text">{{ card.text }}</span>
+              <span class="script-actions">
+                <span class="sa-btn" role="button" :title="$t('classroom.editPage')" @click.stop="editSlidePage(card.page)">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M11.2 2.4l2.4 2.4L6 12.4 3.4 13l.6-2.6 7.2-7.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span class="sa-btn del" role="button" :title="$t('classroom.deletePage')" @click.stop="deleteSlidePage(card.page)">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3.4 4.8h9.2M6.4 4.8V3.2h3.2v1.6M4.9 4.8l.6 8h5l.6-8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </span>
             </button>
           </div>
         </div>
@@ -491,12 +562,14 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import BaseDialog from '@/components/BaseDialog.vue'
 import { ElMessage } from 'element-plus'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
 import QAvatar from '@/components/QAvatar.vue'
 import ayouAvatar from '@/assets/ayou-avatar.jpg'
-import { bindPrepContext, getCourseware, getPrepConversation, getTeacher, getTeacherList, getTeacherPreference, prepTitle, recommendCoursewares, rollbackPrepConversation, searchCoursewares, setTeacherPreference } from '@/api'
+import { bindPrepContext, generateCourseware, getCourseware, getPrepConversation, getTeacher, getTeacherList, getTeacherPreference, prepTitle, recommendCoursewares, rollbackPrepConversation, searchCoursewares, setTeacherPreference } from '@/api'
 import { useUserStore } from '@/stores/user'
+import { useVoiceInput } from '@/composables/useVoiceInput'
 
 const route = useRoute()
 const router = useRouter()
@@ -505,7 +578,7 @@ const userStore = useUserStore()
 
 // 当前学生选择的教师；未选择时回退到默认数字教师
 const teacher = ref(null)
-const teacherName = computed(() => teacher.value?.name || '陈数')
+const teacherName = computed(() => teacher.value?.name || '小枫')
 const teacherAvatar = computed(() => teacher.value?.avatarUrl || '')
 // 编辑模式头部是备课助教阿优，与上课时的数字教师不是同一位
 const chatAvatar = ayouAvatar
@@ -562,6 +635,12 @@ const title = computed(() => {
   }
   const name = cw.value?.fileName || String(route.query.title || t('classroom.defaultTitle'))
   return name.replace(/\.[^.]+$/, '')
+})
+// 用户输入的原始主题（不经过 AI 概括）：生成课件时用它，避免短标题把主题泛化
+const rawTopic = computed(() => {
+  const raw = String(route.query.title || cw.value?.fileName || '').trim()
+  const cleaned = raw.replace(/\.[^.]+$/, '')
+  return cleaned || t('classroom.defaultTitle')
 })
 
 /* ---------- 页图 ---------- */
@@ -672,10 +751,10 @@ function removeAttachment(index) {
   attachments.value.splice(index, 1)
 }
 
-// 语音输入：先占位，功能后续接入
-function voicePlaceholder() {
-  ElMessage.info(t('classroom.voiceSoon'))
-}
+// 语音输入：与首页共用同一套录音转写逻辑
+const { state: voiceState, title: voiceTitle, toggle: toggleVoice } = useVoiceInput((text) => {
+  draft.value = draft.value ? `${draft.value} ${text}` : text
+})
 
 const speaking = computed(() => thinking.value || streamingCount.value > 0)
 const headerHint = computed(() => {
@@ -706,7 +785,52 @@ const PAGE_NOTES = computed(() => [
   { title: t('classroom.note4Title'), line: t('classroom.note4Line') }
 ])
 
+const slideTitles = ref([])
+// 正在生成课件：右侧上下两块都铺过场动画，不再显示静态占位
+const deckPreparing = ref(false)
+// 撤回提问确认
+const withdrawOpen = ref(false)
+const withdrawTarget = ref(null)
+// 正在「重新编辑」的用户消息 id，回车发送时替换掉原来那一轮
+const editingUserId = ref(null)
+// 单页编辑 / 删除弹窗
+const slideEditOpen = ref(false)
+const slideEditTarget = ref(0)
+const slideEditText = ref('')
+const slideDeleteOpen = ref(false)
+const slideDeleteTarget = ref(0)
+
+// 生成中计时：等待时给出「已用时 N 秒」，比一直转圈更有反馈
+const elapsed = ref(0)
+let elapsedTimer = null
+watch([thinking, deckPreparing], (states) => {
+  const busy = Boolean(states[0] || states[1])
+  if (busy && !elapsedTimer) {
+    elapsed.value = 0
+    elapsedTimer = setInterval(() => {
+      elapsed.value += 1
+    }, 1000)
+  } else if (!busy && elapsedTimer) {
+    clearInterval(elapsedTimer)
+    elapsedTimer = null
+  }
+})
+onBeforeUnmount(() => {
+  if (elapsedTimer) {
+    clearInterval(elapsedTimer)
+    elapsedTimer = null
+  }
+})
+
 const scriptCards = computed(() => {
+  // 优先用课件真实的每页标题，拿不到时退回通用讲稿
+  if (slideTitles.value.length) {
+    return slideTitles.value.map((item, i) => ({
+      page: Number(item.page) || i + 1,
+      title: item.title || t('classroom.slideUntitled', { n: i + 1 }),
+      text: ''
+    }))
+  }
   const count = Math.min(total.value || 1, 8)
   const notes = PAGE_NOTES.value
   return Array.from({ length: count }, (_, i) => ({
@@ -782,12 +906,33 @@ function createAssistantMessage() {
     page: pageNo.value,
     text: '',
     options: [],
-    streaming: true
+    streaming: true,
+    // 这一轮自己的技能 / 知识库调用次数，历史回放时由后端返回
+    skills: 0,
+    kbCalls: 0
   }
   messages.value.push(msg)
   scrollToBottom()
   // 必须返回数组里的响应式代理，直接改原始对象不会触发渲染
   return messages.value[messages.value.length - 1]
+}
+
+// 每条气泡显示本轮自己的调用次数，避免所有历史气泡跟着全局计数一起变
+function msgSkills(m) {
+  return typeof m.skills === 'number' ? m.skills : skillCalls.value
+}
+
+function msgKnowledge(m) {
+  return typeof m.kbCalls === 'number' ? m.kbCalls : kbCalls.value
+}
+
+// 有耗时的轮次显示「工具调用 N 次 · 耗时 M 秒」
+function metaLabel(m) {
+  const tools = msgSkills(m) + msgKnowledge(m)
+  const seconds = m.duration || 0
+  return seconds > 0
+    ? t('classroom.callStatsWithTime', { tools, seconds })
+    : t('classroom.callStats', { tools })
 }
 
 // 当前会话关联的课件：已加载取详情 id，否则用路由里的课件 id
@@ -805,7 +950,7 @@ async function streamPrep(question, msg) {
     headers,
     body: JSON.stringify({
       conversationId: prepConversationId,
-      topic: title.value,
+      topic: rawTopic.value,
       question,
       title: aiTitle.value || title.value,
       coursewareName: isCoursewarePrep.value ? coursewareName.value : null,
@@ -859,8 +1004,16 @@ async function streamPrep(question, msg) {
         const target = Number(payload.page || 0)
         if (target > 0) goPage(target)
       } else if (event === 'stats') {
-        skillCalls.value += Number(payload.skills || 0)
-        kbCalls.value += Number(payload.knowledge || 0)
+        const s = Number(payload.skills || 0)
+        const k = Number(payload.knowledge || 0)
+        skillCalls.value += s
+        kbCalls.value += k
+        msg.skills = (msg.skills || 0) + s
+        msg.kbCalls = (msg.kbCalls || 0) + k
+      } else if (event === 'generate') {
+        // 学生已确认生成：等这句话说完后再触发，避免文字和进度气泡抢屏
+        msg.needsGenerate = true
+        msg.generateTopic = payload.topic || rawTopic.value
       } else if (event === 'error' && !msg.text) {
         msg.text = t('prepGuide.fallbackQuestion')
       }
@@ -923,6 +1076,12 @@ function streamReply(msg, full) {
 async function send(text) {
   const content = (text ?? draft.value).trim()
   if (!content || thinking.value) return
+  // 从「重新编辑」进入时先撤回原来那一轮，避免重复提问
+  if (editingUserId.value) {
+    const target = messages.value.find((item) => item.id === editingUserId.value)
+    editingUserId.value = null
+    if (target) await removeUserRound(target)
+  }
   draft.value = ''
   messages.value.push({ id: ++uid, role: 'user', text: content })
   scrollToBottom()
@@ -949,6 +1108,9 @@ async function answerQuestion(content) {
       msg.teachers = teacherCards
     }
     scrollToBottom()
+    if (msg.needsGenerate) {
+      await startGenerate(msg)
+    }
     return
   }
 
@@ -960,6 +1122,81 @@ async function answerQuestion(content) {
     msg.options = reply.options
     streamReply(msg, reply.text)
   }, 900)
+}
+
+// 学生确认生成后：复用同一条助手气泡（不新开一条），先切成带动画的「生成中」，
+// 出片后在同一气泡里引导「继续调整 / 开始解析课件」，
+// 页图由解析管线异步渲染，就绪后再把气泡更新为就绪态
+async function startGenerate(trigger) {
+  const msg = trigger || createAssistantMessage()
+  msg.streaming = false
+  msg.generating = true
+  msg.options = []
+  msg.text = t('classroom.generating')
+  // 标记这一轮生成过课件，重新回复时要连带清掉
+  msg.generated = true
+  deckPreparing.value = true
+  // 生成课件本身算一次工具调用，点击即计入，生成过程中就能看到
+  skillCalls.value += 1
+  msg.skills = (msg.skills || 0) + 1
+  scrollToBottom()
+  try {
+    const res = await generateCourseware({
+      conversationId: prepConversationId,
+      topic: trigger?.generateTopic || rawTopic.value,
+      title: aiTitle.value || title.value
+    })
+    const id = res?.data?.id
+    if (!id) throw new Error('no courseware id')
+    // 记录并回写这一轮的调用次数与耗时
+    msg.duration = elapsed.value
+    reportStats(1, elapsed.value)
+    msg.generating = false
+    msg.text = t('classroom.generated')
+    msg.options = [t('classroom.optContinueEdit'), t('classroom.optParseCourseware')]
+    scrollToBottom()
+    pollGeneratedCourseware(id, msg)
+  } catch (e) {
+    msg.generating = false
+    msg.text = t('classroom.generateFailed')
+    deckPreparing.value = false
+    // 生成失败回退这次工具调用计数
+    skillCalls.value = Math.max(0, skillCalls.value - 1)
+    msg.skills = Math.max(0, (msg.skills || 0) - 1)
+    scrollToBottom()
+  }
+}
+
+// 后台轮询页图渲染进度：就绪后自动展示，完成后更新气泡
+async function pollGeneratedCourseware(id, msg) {
+  for (let i = 0; i < 60; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    try {
+      const detail = (await getCourseware(id))?.data
+      if (!detail) continue
+      if (detail.status === 'READY' && detail.slideCount) {
+        applyCourseware(detail)
+        await bindPrepContext(prepConversationId, {
+          coursewareId: id,
+          title: aiTitle.value || title.value,
+          topic: rawTopic.value
+        })
+        if (msg.text === t('classroom.generated')) {
+          msg.text = t('classroom.generatedReady', { n: detail.slideCount })
+          scrollToBottom()
+        }
+        return
+      }
+      if (detail.status === 'FAILED') {
+        if (!msg.streaming) msg.text = t('classroom.generateFailed')
+        deckPreparing.value = false
+        return
+      }
+    } catch (e) {
+      // 轮询单次失败忽略，继续下一轮
+    }
+  }
+  deckPreparing.value = false
 }
 
 function quickAsk(option) {
@@ -1013,14 +1250,28 @@ async function removeUserRound(m) {
 }
 
 async function withdrawUserMessage(m) {
+  if (!m) return
+  withdrawTarget.value = m
+  withdrawOpen.value = true
+}
+
+async function confirmWithdraw() {
+  const m = withdrawTarget.value
+  withdrawOpen.value = false
+  withdrawTarget.value = null
   if (m) await removeUserRound(m)
 }
 
+// 重新编辑：只把原问题回填输入框，用户按回车才重新发送
 async function editUserMessage(m) {
   if (!m) return
-  const text = m.text
-  await removeUserRound(m)
-  draft.value = text
+  draft.value = m.text
+  editingUserId.value = m.id
+}
+
+// 清空输入框视为放弃重新编辑，避免下一次发送误删原对话
+function onDraftInput() {
+  if (!draft.value.trim()) editingUserId.value = null
 }
 
 /* ---------- 智能搜索：开场白 + 推荐卡片 ---------- */
@@ -1071,6 +1322,153 @@ function applyCourseware(data) {
   total.value = data.slideCount || 0
   pageNo.value = 1
   showPage(1)
+  deckPreparing.value = false
+  slideTitles.value = []
+  loadOutline(data.id)
+}
+
+// 拉取每页标题，供右侧讲稿栏显示真实页标题
+async function loadOutline(coursewareId) {
+  try {
+    const headers = {}
+    if (userStore.token) headers.Authorization = `Bearer ${userStore.token}`
+    const resp = await fetch(`/api/coursewares/${coursewareId}/outline`, { headers })
+    if (!resp.ok) return
+    const body = await resp.json()
+    if (cw.value?.id === coursewareId) {
+      slideTitles.value = Array.isArray(body?.data) ? body.data : []
+    }
+  } catch (e) {
+    // 没有清单时保持通用讲稿
+  }
+}
+
+// 讲稿卡片横向排列：鼠标在卡片区滚轮时转成横向滚动
+function onScriptWheel(e) {
+  const el = e.currentTarget
+  if (!el || el.scrollWidth <= el.clientWidth) return
+  const delta = e.deltaY || e.deltaX
+  if (!delta) return
+  e.preventDefault()
+  el.scrollLeft += delta
+}
+
+// 单页编辑 / 删除：重写整份 pptx 后等页图重新渲染再刷新
+async function slideApi(url, options = {}) {
+  const headers = { ...(options.headers || {}) }
+  if (userStore.token) headers.Authorization = `Bearer ${userStore.token}`
+  const resp = await fetch(url, { ...options, headers })
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => '')
+    throw new Error(text || 'HTTP ' + resp.status)
+  }
+  return resp.json()
+}
+
+// 重新回复生成过课件的那一轮时，先把旧课件删掉并清空右侧预览
+async function clearGeneratedCourseware() {
+  const id = cw.value?.id
+  if (!id) return
+  try {
+    await slideApi(`/api/coursewares/${id}`, { method: 'DELETE' })
+  } catch (e) {
+    // 课件可能已被删除，忽略继续
+  }
+  Object.values(slideUrls).forEach((url) => URL.revokeObjectURL(url))
+  Object.keys(slideUrls).forEach((key) => delete slideUrls[key])
+  pending.clear()
+  cw.value = null
+  total.value = 0
+  pageNo.value = 1
+  slideTitles.value = []
+}
+
+// 把这一轮的工具调用次数与耗时回写到会话，历史回放时仍能看到
+async function reportStats(skills, seconds) {
+  if (!prepConversationId) return
+  try {
+    await slideApi(`/api/chat/prep/conversations/${prepConversationId}/stats`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ skills, seconds })
+    })
+  } catch (e) {
+    // 统计上报失败不影响主流程
+  }
+}
+
+async function waitCoursewareReady(id) {
+  for (let i = 0; i < 40; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    try {
+      const detail = (await getCourseware(id))?.data
+      if (detail?.status === 'READY' && detail.slideCount) {
+        Object.values(slideUrls).forEach((url) => URL.revokeObjectURL(url))
+        Object.keys(slideUrls).forEach((key) => delete slideUrls[key])
+        pending.clear()
+        imgLoading.value = false
+        total.value = detail.slideCount
+        if (pageNo.value > detail.slideCount) pageNo.value = detail.slideCount
+        cw.value = detail
+        showPage(pageNo.value)
+        loadOutline(id)
+        return
+      }
+      if (detail?.status === 'FAILED') return
+    } catch (e) {
+      // 忽略单次轮询失败
+    }
+  }
+}
+
+function editSlidePage(page) {
+  if (!cw.value?.id) return
+  slideEditTarget.value = page
+  slideEditText.value = ''
+  slideEditOpen.value = true
+}
+
+async function confirmSlideEdit() {
+  const instruction = slideEditText.value.trim()
+  if (!instruction) {
+    ElMessage.warning(t('classroom.editPageEmpty'))
+    return
+  }
+  const page = slideEditTarget.value
+  const id = cw.value?.id
+  slideEditOpen.value = false
+  if (!id) return
+  try {
+    await slideApi(`/api/coursewares/${id}/slides/${page}/edit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ instruction })
+    })
+    ElMessage.success(t('classroom.pageUpdating'))
+    await waitCoursewareReady(id)
+  } catch (e) {
+    ElMessage.error(t('classroom.pageEditFailed'))
+  }
+}
+
+function deleteSlidePage(page) {
+  if (!cw.value?.id) return
+  slideDeleteTarget.value = page
+  slideDeleteOpen.value = true
+}
+
+async function confirmSlideDelete() {
+  const page = slideDeleteTarget.value
+  const id = cw.value?.id
+  slideDeleteOpen.value = false
+  if (!id) return
+  try {
+    await slideApi(`/api/coursewares/${id}/slides/${page}`, { method: 'DELETE' })
+    ElMessage.success(t('classroom.pageDeleted'))
+    await waitCoursewareReady(id)
+  } catch (e) {
+    ElMessage.error(t('classroom.pageDeleteFailed'))
+  }
 }
 
 // 加载推荐课程的封面（课件第 1 页）
@@ -1186,7 +1584,7 @@ async function pickRecommendCourseware(item) {
         coursewareId: item.id,
         scene: isSearchMode.value ? 'search' : null,
         title: aiTitle.value || title.value,
-        topic: title.value
+        topic: rawTopic.value
       })
     } catch (e) {
       // 绑定失败不影响课件展示
@@ -1261,7 +1659,10 @@ async function loadPrepConversation() {
       page: 1,
       text: item.content || '',
       options: Array.isArray(item.suggestions) ? item.suggestions : [],
-      streaming: false
+      streaming: false,
+      skills: Number(item.skills || 0),
+      kbCalls: Number(item.knowledge || 0),
+      duration: Number(item.durationSeconds || 0)
     }))
     // 智能搜索会话：把课程卡片补到开场白下方；没有开场白时补一条
     if (isSearchMode.value) {
@@ -1563,12 +1964,11 @@ onBeforeUnmount(() => {
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%237c5cff' fill-opacity='0.05' d='M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z'/%3E%3C/svg%3E"),
     radial-gradient(circle at 1px 1px, rgba(109, 74, 255, 0.055) 1px, transparent 0),
-    radial-gradient(120% 80% at 0% 0%, rgba(124, 92, 255, 0.09), transparent 60%),
-    radial-gradient(100% 70% at 100% 100%, rgba(56, 189, 248, 0.07), transparent 62%);
-  background-size: 160px 160px, 18px 18px, 100% 100%, 100% 100%;
-  background-position: 50% 40%, 0 0, 0 0, 0 0;
-  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
-  background-attachment: scroll, local, scroll, scroll;
+    radial-gradient(120% 80% at 0% 0%, rgba(124, 92, 255, 0.08), transparent 60%);
+  background-size: 160px 160px, 18px 18px, 100% 100%;
+  background-position: 50% 40%, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-attachment: scroll, local, scroll;
 }
 .chat-list::-webkit-scrollbar {
   width: 5px;
@@ -1683,6 +2083,76 @@ onBeforeUnmount(() => {
   vertical-align: -2px;
   background: var(--sto-primary);
   animation: blink 0.9s steps(1) infinite;
+}
+/* 生成中：跳动三点 + 流光进度条，替代静态占位 */
+.ai-generating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 22px;
+}
+.gen-elapsed {
+  margin-left: auto;
+  flex: none;
+  font-size: 11.5px;
+  color: var(--sto-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.deck-timer {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.gen-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.gen-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sto-primary);
+  animation: dot-bounce 1.1s infinite;
+}
+.gen-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.gen-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.gen-label {
+  font-size: 14px;
+  color: #24324a;
+}
+.gen-bar {
+  position: relative;
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(109, 74, 255, 0.1);
+}
+.gen-bar span {
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 40%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(109, 74, 255, 0) 0%,
+    var(--sto-primary) 50%,
+    rgba(109, 74, 255, 0) 100%
+  );
+  animation: gen-slide 1.4s ease-in-out infinite;
+}
+@keyframes gen-slide {
+  0% {
+    left: -40%;
+  }
+  100% {
+    left: 100%;
+  }
 }
 .ai-options {
   display: flex;
@@ -2094,6 +2564,48 @@ onBeforeUnmount(() => {
   background: #f2f0ff;
   color: var(--sto-primary);
 }
+/* 录音中：红色底色 + 声波条 */
+.voice-btn.recording {
+  background: linear-gradient(135deg, #ff7a8a, #ef4444);
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+}
+.voice-btn.recording:hover {
+  background: linear-gradient(135deg, #ff7a8a, #ef4444);
+  color: #fff;
+}
+.voice-btn.busy {
+  cursor: progress;
+  opacity: 0.75;
+}
+.voice-waves {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+.voice-waves i {
+  width: 2px;
+  height: 5px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: voice-wave 0.9s ease-in-out infinite;
+}
+.voice-waves i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.voice-waves i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes voice-wave {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 14px;
+  }
+}
 .file-input {
   display: none;
 }
@@ -2280,6 +2792,84 @@ onBeforeUnmount(() => {
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
+/* 生成课件时的过场动画：标题 + 双卡片骨架，配合流光与呼吸点 */
+.deck-skeleton {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 30px 26px;
+  box-sizing: border-box;
+}
+.deck-line,
+.deck-card,
+.sk-line {
+  display: block;
+  background: linear-gradient(100deg, #eef1f8 20%, #f9fafd 40%, #eef1f8 60%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 8px;
+}
+.deck-line.w1 {
+  width: 46%;
+  height: 20px;
+}
+.deck-line.w2 {
+  width: 30%;
+  height: 12px;
+}
+.deck-row {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.deck-card {
+  flex: 1;
+  border-radius: 12px;
+}
+.deck-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--sto-text-faint);
+}
+.deck-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7c5cff;
+  animation: deck-pulse 1s ease-in-out infinite;
+}
+@keyframes deck-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+.script-skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.script-skeleton .sk-idx {
+  width: 28px;
+  height: 13px;
+  border-radius: 6px;
+}
+.script-skeleton .sk-title {
+  width: 64%;
+  height: 13px;
+}
+.script-skeleton .sk-text {
+  width: 88%;
+  height: 11px;
+}
 .teacher-orb {
   position: relative;
   width: 44px;
@@ -2462,6 +3052,63 @@ onBeforeUnmount(() => {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* 悬停卡片时浮出编辑 / 删除按钮 */
+.script-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.script-card:hover .script-actions,
+.script-card:focus-visible .script-actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+.sa-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(124, 92, 255, 0.12);
+  color: #6b5bd2;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+.sa-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.sa-btn:hover {
+  background: rgba(124, 92, 255, 0.24);
+  transform: translateY(-1px);
+}
+.sa-btn.del:hover {
+  background: rgba(255, 92, 92, 0.18);
+  color: #d64545;
+}
+.slide-edit-input {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1px solid rgba(124, 92, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(124, 92, 255, 0.04);
+  color: var(--sto-text);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+.slide-edit-input:focus {
+  border-color: rgba(124, 92, 255, 0.55);
+  background: #fff;
 }
 
 /* ===== 模式切换（纯图标分段控件） ===== */
@@ -3134,6 +3781,12 @@ html[data-theme='dark'] .voice-btn:hover {
   background: rgba(124, 92, 255, 0.16);
   color: var(--sto-primary-light);
 }
+/* 深色主题下录音态保持红色 */
+html[data-theme='dark'] .voice-btn.recording,
+html[data-theme='dark'] .voice-btn.recording:hover {
+  background: linear-gradient(135deg, #ff7a8a, #ef4444);
+  color: #fff;
+}
 
 /* 课件区与讲稿 */
 html[data-theme='dark'] .slide-stage {
@@ -3160,6 +3813,12 @@ html[data-theme='dark'] .slide-arrow {
   color: var(--sto-text-secondary);
 }
 html[data-theme='dark'] .slide-skeleton {
+  background: linear-gradient(100deg, #16213a 20%, #1e2b47 40%, #16213a 60%);
+  background-size: 200% 100%;
+}
+html[data-theme='dark'] .deck-line,
+html[data-theme='dark'] .deck-card,
+html[data-theme='dark'] .sk-line {
   background: linear-gradient(100deg, #16213a 20%, #1e2b47 40%, #16213a 60%);
   background-size: 200% 100%;
 }

@@ -18,6 +18,15 @@ export default {
     smsLabel: '【STO】演示短信',
     smsHint: '已发送至 {phone}，5 分钟内有效'
   },
+  // 语音输入（首页与课堂共用）
+  voice: {
+    input: '语音输入',
+    stop: '点击停止录音',
+    recognizing: '正在识别语音…',
+    empty: '没有识别到内容，请再说一次',
+    denied: '未获取到麦克风权限，请在浏览器中允许后重试',
+    unsupported: '当前浏览器不支持录音功能'
+  },
   settings: {
     title: '设置',
     nav: '功能导航',
@@ -48,7 +57,7 @@ export default {
     historyDeleted: '对话已删除',
     historyDeleteConfirm: '确定删除「{name}」吗？删除后无法恢复。',
     notDeveloped: '{label}功能开发中',
-    ayou: '阿优',
+    ayou: '小枫',
     on: '开启',
     off: '关闭',
     loggedOut: '已退出登录'
@@ -68,14 +77,14 @@ export default {
     nameRequired: '昵称不能为空'
   },
   ayou: {
-    title: '阿优 · STO 使用助手',
+    title: '小枫 · STO 使用助手',
     subtitle: '使用问题随时问我',
-    welcome: '你好，我是阿优 👋 有不会用的功能直接问我，也可以点下面的常见问题。',
+    welcome: '你好，我是小枫 👋 有不会用的功能直接问我，也可以点下面的常见问题。',
     fallback: '这个问题我还没学会，换个说法试试，或者从下面的常见问题里选一个。',
     placeholder: '问我怎么用 STO…',
-    open: '打开阿优助手',
+    open: '打开小枫助手',
     close: '关闭',
-    ballHint: '有问题问阿优',
+    ballHint: '有问题问小枫',
     actions: {
       courseware: '打开课件管理',
       teacher: '去选择教师',
@@ -84,7 +93,7 @@ export default {
     faq: {
       start: {
         q: '怎么开始智能备课？',
-        a: '在首页输入框选择「智能备课」，输入课程主题后回车，就会进入课堂页的编辑模式。阿优会先了解你的学习背景，再帮你准备课程内容。',
+        a: '在首页输入框选择「智能备课」，输入课程主题后回车，就会进入课堂页的编辑模式。小枫会先了解你的学习背景，再帮你准备课程内容。',
         k: '备课,开始备课,智能备课,怎么开始,准备课程,课程主题'
       },
       courseware: {
@@ -94,7 +103,7 @@ export default {
       },
       flow: {
         q: '上课流程是怎样的？',
-        a: '从课件进入课堂后先是编辑模式：阿优会确认是否开始解析课件；确认后生成上课内容，再点右上角切到「智能授课」，就可以开始听讲和提问了。',
+        a: '从课件进入课堂后先是编辑模式：小枫会确认是否开始解析课件；确认后生成上课内容，再点右上角切到「智能授课」，就可以开始听讲和提问了。',
         k: '上课,流程,怎么上课,授课,解析,开始上课'
       },
       favorite: {
@@ -132,8 +141,6 @@ export default {
     prep: '智能备课',
     chatWithSto: '智能搜索',
     attachment: '附件',
-    voice: '语音输入',
-    voiceSoon: '语音输入功能开发中',
     addAttachment: '添加附件',
     attachmentLimit: '最多添加 {count} 个附件',
     attachmentTooLarge: '单个附件不能超过 {size}MB',
@@ -387,15 +394,14 @@ export default {
     teacherSwitchFailed: '切换老师失败，请稍后重试',
     teacherReady: '已选择{name}老师～需要调整上课内容时，随时继续对话告诉我；也可以点下方按钮切换到学习页面。',
     switchLearning: '切换学习页面',
-    callStats: '技能调用 {skills} 次 · 知识库调用 {knowledge} 次',
+    callStats: '工具调用 {tools} 次',
+    callStatsWithTime: '工具调用 {tools} 次 · 耗时 {seconds} 秒',
     copy: '复制',
     copied: '已复制',
     edit: '编辑',
     withdraw: '撤回',
     regenerate: '重新回复',
     attach: '引入附件',
-    voice: '语音输入',
-    voiceSoon: '语音输入功能开发中',
     thought: '已思考 · 参考第 {page} 页',
     thinking: '正在结合课件思考',
     composerPlaceholder: '继续提问，回车发送…',
@@ -411,6 +417,29 @@ export default {
     slideAlt: '第 {n} 页',
     slidePreparing: '课件页正在准备中…',
     slidePreparingHint: '生成完成后会自动显示在这里',
+    deckGenerating: '正在生成课件画面…',
+    elapsedSeconds: '已用时 {s} 秒',
+    slideUntitled: '第 {n} 页',
+    generating: '正在生成课程 PPT…',
+    generated: '课件已经生成好了！右侧预览确认没问题后，直接点「生成课程讲解」就可以开始上课；需要改内容就点「继续编辑课件」😊',
+    generatedReady: '上课内容已准备好（共 {n} 页），右侧可以预览课件。也可以继续编辑课件，或直接切换上课模式开始学习',
+    generateFailed: '课件生成失败，可以稍后重试或继续调整备课内容',
+    optContinueEdit: '继续编辑课件',
+    optParseCourseware: '生成课程讲解',
+    editPage: '编辑这一页',
+    deletePage: '删除这一页',
+    editPageTip: '告诉 AI 这一页要怎么改，其余页保持不变',
+    editPagePlaceholder: '例如：把类比换成分库分表，并补一条常见误区',
+    editPageEmpty: '请填写修改要求',
+    editConfirm: '开始改写',
+    editCancel: '取消',
+    pageUpdating: '正在按你的要求改写这一页…',
+    pageEditFailed: '这一页改写失败，请稍后再试',
+    deletePageConfirm: '确定删除第 {n} 页吗？后面的页码会自动重排。',
+    deleteConfirm: '删除',
+    pageDeleted: '已删除该页，正在重新渲染',
+    pageDeleteFailed: '删除失败，请稍后再试',
+    withdrawConfirm: '删除后这轮提问和阿优的回复都会一起消失，确定撤回吗？',
     scriptTitle: '课堂讲稿',
     scriptSub: '跟随课件自动高亮，可点击跳转',
     interactionTitle: '课堂互动',

@@ -187,9 +187,11 @@ public class ChatService {
         String text = answer == null ? "" : answer.trim();
         List<String> suggestions = prepSuggestions(request.topic(), request.coursewareName(),
                 request.scene(), history, text);
+        int skills = tooling.session() == null ? 0 : tooling.session().skillCalls();
+        int knowledge = tooling.session() == null ? 0 : tooling.session().knowledgeCalls();
         if (!text.isEmpty()) {
             prepConversationService.append(request.conversationId(), userId, request.title(),
-                    request.topic(), "assistant", text, suggestions);
+                    request.topic(), "assistant", text, suggestions, skills, knowledge);
         }
         return new PrepChatResponse(text, suggestions);
     }
@@ -233,16 +235,24 @@ public class ChatService {
                         String text = answer.toString().trim();
                         List<String> suggestions = prepSuggestions(request.topic(), request.coursewareName(),
                                 request.scene(), history, text);
+                        int skills = tooling.session() == null ? 0 : tooling.session().skillCalls();
+                        int knowledge = tooling.session() == null ? 0 : tooling.session().knowledgeCalls();
                         if (!text.isEmpty()) {
+                            // 次数随消息落库，历史对话回放时才能还原每条气泡的调用统计
                             prepConversationService.append(request.conversationId(), userId, request.title(),
-                                    request.topic(), "assistant", text, suggestions);
+                                    request.topic(), "assistant", text, suggestions, skills, knowledge);
                         }
                         if (tooling.session() != null) {
                             sendQuietly(emitter, "stats", Map.of(
-                                    "skills", tooling.session().skillCalls(),
-                                    "knowledge", tooling.session().knowledgeCalls()), closed);
+                                    "skills", skills,
+                                    "knowledge", knowledge), closed);
                         }
                         sendQuietly(emitter, "suggestions", Map.of("items", suggestions), closed);
+                        if (shouldGenerate(request, text)) {
+                            sendQuietly(emitter, "generate",
+                                    Map.of("topic", request.topic() == null ? "" : request.topic(),
+                                            "title", request.title() == null ? "" : request.title()), closed);
+                        }
                         sendQuietly(emitter, "done", Map.of(), closed);
                         emitter.complete();
                     });
@@ -260,6 +270,20 @@ public class ChatService {
             }
             emitter.completeWithError(e);
         }
+    }
+
+    /**
+     * 学生确认生成课件时模型会输出固定话术，据此通知前端触发 AI 生成。
+     * 只在按主题备课的场景触发：课件入口已有课件，搜索场景绑定的是用户选中的课件，都不允许覆盖。
+     */
+    private boolean shouldGenerate(PrepChatRequest request, String text) {
+        if (text == null || !text.contains("正在为您生成")) {
+            return false;
+        }
+        if ("search".equalsIgnoreCase(request.scene())) {
+            return false;
+        }
+        return request.coursewareName() == null || request.coursewareName().isBlank();
     }
 
     /**
@@ -316,12 +340,25 @@ public class ChatService {
 
     /**
      * 把学生输入的主题概括成用于对话标题的短标题。
+     * 关键约束：必须保留核心对象与限定词，不能把「Java 线程池」概括成「Java 编程」，
+     * 否则这个标题会同时用于课件主题，导致生成内容跑偏。
      */
     public String summarizeTopic(String topic) {
         String source = stripTopicExtension(topic);
-        String prompt = "请把下面的课程主题概括成一个简洁的中文短标题，不超过 10 个汉字；"
-                + "英文术语（如 MyBatis）整体保留、不要拆开或截断；"
-                + "只输出标题本身，不要引号、书名号、标点、扩展名或解释。\n主题：" + source;
+        if (source.isBlank()) {
+            return "STO 智能课堂";
+        }
+        // 本身已经很短的主题直接沿用，避免模型把专有名词概括成大类别
+        if (source.length() <= 14) {
+            return shortenTitle(source);
+        }
+        String prompt = "请把下面的课程主题概括成一个中文短标题，要求：\n"
+                + "1. 长度 8-14 个汉字；\n"
+                + "2. 必须保留主题里的核心对象与限定词（技术名、场景、范围），"
+                + "例如「Java 线程池的实现原理与实战」应概括为「Java 线程池原理」，"
+                + "绝不能概括成「Java 编程」这类泛化大类；\n"
+                + "3. 英文术语（如 MyBatis、Redis）整体保留，不要拆开或截断；\n"
+                + "4. 只输出标题本身，不要引号、书名号、标点、扩展名或解释。\n主题：" + source;
         try {
             String title = lightPrompt().user(prompt).call().content();
             if (title == null || title.isBlank()) {
@@ -344,18 +381,11 @@ public class ChatService {
     }
 
     /**
-     * 标题控制在 10 字以内；略微超出时保留完整标题，
-     * 避免把中文词或英文术语从中间截断（如「MyBatis核心配」）。
+     * 标题控制在 14 字以内，避免把中文词或英文术语从中间截断（如「MyBatis核心配」）。
      */
     private String shortenTitle(String title) {
         String value = title == null ? "" : title.trim();
-        if (value.length() <= 10) {
-            return value;
-        }
-        if (value.length() <= 14) {
-            return value;
-        }
-        return value.substring(0, 12).trim();
+        return value.length() <= 14 ? value : value.substring(0, 14).trim();
     }
 
     private List<String> generateSuggestions(String topic, String answer) {

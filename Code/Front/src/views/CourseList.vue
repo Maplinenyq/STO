@@ -561,11 +561,17 @@ async function loadAll() {
 }
 
 function loadCovers(list = files.value) {
-  list.forEach((item) => {
-    if (item.status === 'READY' && item.slideCount > 0 && !covers.value[item.id]) {
-      fetchCover(item.id)
-    }
-  })
+  const pending = list.filter(
+    (item) => item.status === 'READY' && item.slideCount > 0 && !covers.value[item.id]
+  )
+  if (!pending.length) return
+  // 入场动画期间不抢主线程：等浏览器空闲再拉封面，避免背景动画掉帧
+  const run = () => pending.forEach((item) => fetchCover(item.id))
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 1500 })
+  } else {
+    setTimeout(run, 500)
+  }
 }
 
 async function fetchCover(id) {
@@ -576,7 +582,8 @@ async function fetchCover(id) {
     const resp = await fetch(`/api/coursewares/${id}/slides/1`, { headers })
     if (!resp.ok) throw new Error('HTTP ' + resp.status)
     const blob = await resp.blob()
-    covers.value = { ...covers.value, [id]: URL.createObjectURL(blob) }
+    // 直接属性赋值：只触发读了这个 key 的那张卡片重渲染，不再整网格重排
+    covers.value[id] = URL.createObjectURL(blob)
   } catch (e) {
     // 封面加载失败不打断整页
   }

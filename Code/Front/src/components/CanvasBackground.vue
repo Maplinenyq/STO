@@ -234,11 +234,13 @@ const decorIcons = [
 ]
 
 let orbitCtx = null
+const orbTweens = []
 let reduceMotion = false
 
 function initOrbits() {
   orbitCtx?.revert()
   orbitCtx = null
+  orbTweens.length = 0
   const svg = orbitSvg.value
   if (!svg || reduceMotion) return
   orbitCtx = gsap.context(() => {
@@ -253,20 +255,30 @@ function initOrbits() {
         duration,
         ease: 'none'
       }, -duration * offset)
+      orbTweens.push(tl)
       gsap.to(node, { opacity: 0.9, duration: 0.8, delay: 0.3 })
     })
   })
+  syncVisibility()
+}
+
+// 切到后台标签页时暂停轨道动画：省 CPU，也避免切回来时跳变
+function syncVisibility() {
+  if (reduceMotion) return
+  orbTweens.forEach((tl) => (document.hidden ? tl.pause() : tl.resume()))
 }
 
 onMounted(() => {
   reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   nextTick(updateCenter)
   window.addEventListener('resize', updateCenter)
+  document.addEventListener('visibilitychange', syncVisibility)
   initOrbits()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateCenter)
+  document.removeEventListener('visibilitychange', syncVisibility)
   orbitCtx?.revert()
 })
 </script>

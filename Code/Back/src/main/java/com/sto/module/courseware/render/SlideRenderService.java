@@ -67,6 +67,21 @@ public class SlideRenderService {
         return slideDir(coursewareId).resolve("page-" + pageNo + ".png");
     }
 
+    /** AI 生成课件时写入的每页标题清单，供右侧讲稿栏显示真实页标题。 */
+    public Path outlinePath(Long coursewareId) {
+        return slideDir(coursewareId).resolve("outline.json");
+    }
+
+    /** AI 生成课件的完整语义大纲，单页编辑/删除时据此重建整份 pptx。 */
+    public Path deckPath(Long coursewareId) {
+        return slideDir(coursewareId).resolve("deck.json");
+    }
+
+    /** 生成时用到的配图，编辑单页时复用其余页的原图。 */
+    public Path imageDir(Long coursewareId) {
+        return slideDir(coursewareId).resolve("images");
+    }
+
     /** 删除课件时清理已渲染的页图目录。 */
     public void deleteSlides(Long coursewareId) {
         Path slideDir = slideDir(coursewareId);

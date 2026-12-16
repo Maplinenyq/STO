@@ -18,6 +18,15 @@ export default {
     smsLabel: '[STO] Demo SMS',
     smsHint: 'Sent to {phone}, valid for 5 min'
   },
+  // Voice input (shared by home and classroom)
+  voice: {
+    input: 'Voice input',
+    stop: 'Click to stop recording',
+    recognizing: 'Recognizing speech…',
+    empty: 'Nothing recognized, please try again',
+    denied: 'Microphone access denied. Please allow it in your browser',
+    unsupported: 'Recording is not supported in this browser'
+  },
   settings: {
     title: 'Settings',
     nav: 'Navigation',
@@ -48,7 +57,7 @@ export default {
     historyDeleted: 'Conversation deleted',
     historyDeleteConfirm: 'Delete “{name}”? This cannot be undone.',
     notDeveloped: '{label} coming soon',
-    ayou: 'Ayou',
+    ayou: 'Xiaofeng',
     on: 'On',
     off: 'Off',
     loggedOut: 'Signed out'
@@ -68,14 +77,14 @@ export default {
     nameRequired: 'Nickname is required'
   },
   ayou: {
-    title: 'Ayou · STO Guide',
+    title: 'Xiaofeng · STO Guide',
     subtitle: 'Ask me anything about STO',
-    welcome: 'Hi, I am Ayou 👋 Ask me anything about using STO, or pick a common question below.',
+    welcome: 'Hi, I am Xiaofeng 👋 Ask me anything about using STO, or pick a common question below.',
     fallback: 'I have not learned that yet. Try rephrasing, or pick a common question below.',
     placeholder: 'How do I use STO…',
-    open: 'Open Ayou assistant',
+    open: 'Open Xiaofeng assistant',
     close: 'Close',
-    ballHint: 'Ask Ayou',
+    ballHint: 'Ask Xiaofeng',
     actions: {
       courseware: 'Open Courseware',
       teacher: 'Choose Teacher',
@@ -84,7 +93,7 @@ export default {
     faq: {
       start: {
         q: 'How do I start lesson prep?',
-        a: 'On the home page choose "Smart Prep", enter a topic and press Enter. You will enter the classroom in edit mode, where Ayou learns your background first.',
+        a: 'On the home page choose "Smart Prep", enter a topic and press Enter. You will enter the classroom in edit mode, where Xiaofeng learns your background first.',
         k: 'prep,prepare,start,lesson,smart prep,prepare lesson'
       },
       courseware: {
@@ -94,7 +103,7 @@ export default {
       },
       flow: {
         q: 'What is the teaching flow?',
-        a: 'Entering from courseware opens edit mode first: Ayou confirms whether to parse it, generates the lesson, then switch to "Smart Teaching" to start the class.',
+        a: 'Entering from courseware opens edit mode first: Xiaofeng confirms whether to parse it, generates the lesson, then switch to "Smart Teaching" to start the class.',
         k: 'class,flow,teach,teaching,parse,start class'
       },
       favorite: {
@@ -132,8 +141,6 @@ export default {
     prep: 'Smart prep',
     chatWithSto: 'Smart Search',
     attachment: 'Attachment',
-    voice: 'Voice input',
-    voiceSoon: 'Voice input coming soon',
     addAttachment: 'Add attachment',
     attachmentLimit: 'You can add up to {count} attachments',
     attachmentTooLarge: 'Each attachment must be under {size} MB',
@@ -387,15 +394,14 @@ export default {
     teacherSwitchFailed: 'Failed to switch teacher, please try again',
     teacherReady: 'Selected {name}. Tell me anytime if you want to adjust the lesson content, or switch to the learning page below.',
     switchLearning: 'Switch to learning page',
-    callStats: 'Skills {skills} · Knowledge base {knowledge}',
+    callStats: 'Tool calls {tools}',
+    callStatsWithTime: 'Tool calls {tools} · {seconds}s',
     copy: 'Copy',
     copied: 'Copied',
     edit: 'Edit',
     withdraw: 'Undo',
     regenerate: 'Regenerate',
     attach: 'Add attachment',
-    voice: 'Voice input',
-    voiceSoon: 'Voice input coming soon',
     thought: 'Thought · Page {page}',
     thinking: 'Thinking with the slides',
     composerPlaceholder: 'Ask more, Enter to send…',
@@ -411,6 +417,29 @@ export default {
     slideAlt: 'Page {n}',
     slidePreparing: 'Preparing slide…',
     slidePreparingHint: 'It will appear here once ready',
+    deckGenerating: 'Rendering course slides…',
+    elapsedSeconds: '{s}s elapsed',
+    slideUntitled: 'Slide {n}',
+    generating: 'Generating the deck…',
+    generated: 'Your deck is ready! Check the preview on the right, then tap "Generate lesson" to start; tap "Continue editing" if you want to change something 😊',
+    generatedReady: 'Lesson ready ({n} pages), preview is on the right. Keep editing the deck, or switch to class mode to start learning',
+    generateFailed: 'Generation failed, please try again later',
+    optContinueEdit: 'Continue editing',
+    optParseCourseware: 'Generate lesson',
+    editPage: 'Edit this slide',
+    deletePage: 'Delete this slide',
+    editPageTip: 'Tell the AI how to change this slide; other slides stay untouched',
+    editPagePlaceholder: 'e.g. replace the analogy with sharding and add a common pitfall',
+    editPageEmpty: 'Please describe the change',
+    editConfirm: 'Rewrite',
+    editCancel: 'Cancel',
+    pageUpdating: 'Rewriting this slide…',
+    pageEditFailed: 'Failed to rewrite this slide, please retry',
+    deletePageConfirm: 'Delete slide {n}? Following pages will be renumbered.',
+    deleteConfirm: 'Delete',
+    pageDeleted: 'Slide deleted, re-rendering',
+    pageDeleteFailed: 'Delete failed, please retry',
+    withdrawConfirm: 'This will remove your question and the reply above it. Continue?',
     scriptTitle: 'Lecture script',
     scriptSub: 'Highlights with the slide; click to jump',
     interactionTitle: 'Class chat',

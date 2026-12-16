@@ -6,5 +6,8 @@ public record PrepMessageDto(
         String role,
         String content,
         long createdAt,
-        List<String> suggestions) {
+        List<String> suggestions,
+        int skills,
+        int knowledge,
+        int durationSeconds) {
 }

@@ -127,6 +127,23 @@ public class ChatController {
     }
 
     /**
+     * 生成课件完成后补记这一轮的工具调用次数与耗时，供历史对话回放显示。
+     */
+    @PostMapping("/prep/conversations/{id}/stats")
+    public Result<Void> appendConversationStats(@PathVariable String id,
+                                                @RequestBody(required = false) java.util.Map<String, Object> body,
+                                                @AuthenticationPrincipal LoginUser loginUser) {
+        int skills = body == null ? 0 : toInt(body.get("skills"));
+        int seconds = body == null ? 0 : toInt(body.get("seconds"));
+        prepConversationService.addStats(id, loginUser.getUserId(), skills, seconds);
+        return Result.ok();
+    }
+
+    private int toInt(Object value) {
+        return value instanceof Number number ? number.intValue() : 0;
+    }
+
+    /**
      * 撤回最近一轮对话，前端「撤回」按钮使用。
      */
     @PostMapping("/prep/conversations/{id}/rollback")

@@ -42,7 +42,8 @@ public class PrepConversationService {
     }
 
     private record StoredMessage(String role, String content, Instant createdAt,
-                                 List<String> suggestions) {
+                                 List<String> suggestions, Integer skills, Integer knowledge,
+                                 Integer durationSeconds) {
     }
 
     public void append(String conversationId, Long userId, String title, String topic,
@@ -52,6 +53,16 @@ public class PrepConversationService {
 
     public void append(String conversationId, Long userId, String title, String topic,
                        String role, String content, List<String> suggestions) {
+        append(conversationId, userId, title, topic, role, content, suggestions, 0, 0);
+    }
+
+    /**
+     * skills / knowledge 为这一轮的技能与知识库调用次数，随消息一起存，
+     * 这样从历史对话回放时每条气泡仍能显示当时的调用次数。
+     */
+    public void append(String conversationId, Long userId, String title, String topic,
+                       String role, String content, List<String> suggestions,
+                       int skills, int knowledge) {
         try {
             Instant now = Instant.now();
             Meta meta = readMeta(conversationId);
@@ -65,7 +76,8 @@ public class PrepConversationService {
             }
             writeJson(CONV_KEY + conversationId, meta);
             redisTemplate.opsForList().rightPush(MSG_KEY + conversationId,
-                    objectMapper.writeValueAsString(new StoredMessage(role, content, now, suggestions)));
+                    objectMapper.writeValueAsString(new StoredMessage(role, content, now, suggestions,
+                            skills, knowledge, 0)));
             redisTemplate.expire(MSG_KEY + conversationId, TTL);
             redisTemplate.opsForZSet().add(USER_KEY + userId, conversationId, now.toEpochMilli());
             redisTemplate.expire(USER_KEY + userId, TTL);
@@ -173,7 +185,10 @@ public class PrepConversationService {
             for (String value : values) {
                 StoredMessage stored = objectMapper.readValue(value, StoredMessage.class);
                 messages.add(new PrepMessageDto(stored.role(), stored.content(),
-                        stored.createdAt().toEpochMilli(), stored.suggestions()));
+                        stored.createdAt().toEpochMilli(), stored.suggestions(),
+                        stored.skills() == null ? 0 : stored.skills(),
+                        stored.knowledge() == null ? 0 : stored.knowledge(),
+                        stored.durationSeconds() == null ? 0 : stored.durationSeconds()));
             }
             return messages;
         } catch (Exception e) {
@@ -212,6 +227,45 @@ public class PrepConversationService {
         } catch (Exception e) {
             log.warn("备课会话删除失败 {}: {}", conversationId, e.getMessage());
             return false;
+        }
+    }
+
+    /**
+     * 生成课件完成后补记这一轮的工具调用次数与耗时：
+     * 生成发生在流式回答之后，只有回写到 Redis，历史对话回放才能看到真实统计。
+     */
+    public void addStats(String conversationId, Long userId, int skills, int seconds) {
+        Meta meta = readMeta(conversationId);
+        if (meta == null || !userId.equals(meta.userId())) {
+            return;
+        }
+        try {
+            String key = MSG_KEY + conversationId;
+            Long size = redisTemplate.opsForList().size(key);
+            if (size == null || size == 0) {
+                return;
+            }
+            int scan = (int) Math.min(size, 6L);
+            for (int i = 1; i <= scan; i++) {
+                String value = redisTemplate.opsForList().index(key, -i);
+                if (value == null) {
+                    continue;
+                }
+                StoredMessage message = objectMapper.readValue(value, StoredMessage.class);
+                if (!"assistant".equals(message.role())) {
+                    continue;
+                }
+                int totalSkills = (message.skills() == null ? 0 : message.skills()) + Math.max(0, skills);
+                int totalSeconds = Math.max(seconds,
+                        message.durationSeconds() == null ? 0 : message.durationSeconds());
+                StoredMessage updated = new StoredMessage(message.role(), message.content(),
+                        message.createdAt(), message.suggestions(), totalSkills,
+                        message.knowledge() == null ? 0 : message.knowledge(), totalSeconds);
+                redisTemplate.opsForList().set(key, size - i, objectMapper.writeValueAsString(updated));
+                return;
+            }
+        } catch (Exception e) {
+            log.warn("补记备课消息统计失败 {}: {}", conversationId, e.getMessage());
         }
     }
 

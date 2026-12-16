@@ -6,7 +6,6 @@
 			"natori_pro_t06.4096/texture_00.png"
 		],
 		"Physics": "natori_pro_t06.physics3.json",
-		"Pose": "natori.pose3.json",
 		"DisplayInfo": "natori_pro_t06.cdi3.json",
 		"Expressions": [
 			{

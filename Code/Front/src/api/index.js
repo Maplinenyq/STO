@@ -10,6 +10,9 @@ export const updateProfile = (data) => request.put('/auth/profile', data)
 // 阿优悬浮助手：平台使用答疑
 export const helpChat = (data) => request.post('/chat/help', data)
 
+// 语音识别：上传录制的音频（multipart，字段名 file），返回识别文本
+export const transcribeSpeech = (formData) => request.post('/speech/transcribe', formData)
+
 // 课程 / 班级
 export const getCourseList = (params) => request.get('/courses', { params })
 export const getCourseDetail = (id) => request.get(`/courses/${id}`)
@@ -27,6 +30,9 @@ export const importCoursewares = (courseId, folderId) =>
 export const listCoursewares = (courseId, folderId) =>
   request.get('/coursewares', { params: { courseId, ...(folderId ? { folderId } : {}) } })
 export const getCourseware = (id) => request.get(`/coursewares/${id}`)
+// AI 生成课件：后端同步生成 pptx，页图由解析管线异步渲染，需要较长超时
+export const generateCourseware = (data) =>
+  request.post('/coursewares/generate', data, { timeout: 180000 })
 // 打开预览弹窗时上报一次浏览，返回最新浏览次数
 export const recordCoursewareView = (id) => request.post(`/coursewares/${id}/view`)
 export const listFavoriteCoursewares = (folderId) =>

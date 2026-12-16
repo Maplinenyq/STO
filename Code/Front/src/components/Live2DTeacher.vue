@@ -2,7 +2,10 @@
   <div class="live2d-host">
     <canvas ref="canvasRef" class="live2d-canvas"></canvas>
     <div v-if="!ready" class="live2d-fallback">
-      <span class="fallback-orb">AI</span>
+      <span class="fallback-orb">
+        AI
+        <span class="fallback-ring" aria-hidden="true"></span>
+      </span>
       <p>{{ failed ? '数字人加载失败，已使用占位形象' : '数字人加载中…' }}</p>
     </div>
   </div>
@@ -15,7 +18,9 @@ const props = defineProps({
   speaking: { type: Boolean, default: false },
   modelUrl: { type: String, default: '/live2d/shizuku/shizuku.model.json' },
   // 展示方式：full=课堂全身；contain=卡片里完整显示（胸像/Q版）；bust=卡片里裁到上半身
-  frame: { type: String, default: 'full' }
+  frame: { type: String, default: 'full' },
+  // 延迟初始化（毫秒）：卡片列表错峰加载，避免多张大纹理模型同时初始化互相挤占
+  initDelay: { type: Number, default: 0 }
 })
 
 const canvasRef = ref(null)
@@ -26,23 +31,49 @@ let app = null
 let model = null
 let resizeObserver = null
 let idleTimer = null
+let initTimer = null
 let destroyed = false
 
-const CORE_URL = '/live2d/live2d.min.js'
+const CUBISM2_CORE = '/live2d/live2d.min.js'
+const CUBISM4_CORE = '/live2d/live2dcubismcore.min.js'
 
-function loadCore() {
+// Cubism 4 模型以 .model3.json 结尾，运行时核心与加载入口都不同
+function isCubism4Url(url) {
+  return url.endsWith('.model3.json')
+}
+
+let idleGroup = null
+
+// 兼容 Cubism 2 的 idle 与 Cubism 4 的 Idle 组名，取模型实际声明的一组
+// haru_greeter 等模型的组名是空字符串，用 ?? 保留空串，调用处以 !== null 判断
+function resolveIdleGroup(m) {
+  const motions = m?.internalModel?.settings?.motions || {}
+  const names = Object.keys(motions)
+  return ['idle', 'Idle'].find((g) => motions[g]) ?? names[0] ?? null
+}
+
+function loadCore(url, flag, readyCheck) {
   return new Promise((resolve, reject) => {
-    if (window.Live2D) return resolve()
-    const existing = document.querySelector('script[data-live2d-core]')
+    if (readyCheck()) return resolve()
+    const existing = document.querySelector(`script[data-live2d-core="${flag}"]`)
     if (existing) {
-      existing.addEventListener('load', () => resolve())
-      existing.addEventListener('error', () => reject(new Error('core load failed')))
+      // 脚本已在加载中：轮询就绪标志，避免错过已错过的 load 事件
+      const timer = setInterval(() => {
+        if (readyCheck()) {
+          clearInterval(timer)
+          resolve()
+        }
+      }, 100)
+      setTimeout(() => {
+        clearInterval(timer)
+        reject(new Error('core load timeout'))
+      }, 10000)
       return
     }
     const script = document.createElement('script')
-    script.src = CORE_URL
+    script.src = url
     script.async = true
-    script.dataset.live2dCore = '1'
+    script.dataset.live2dCore = flag
     script.onload = () => resolve()
     script.onerror = () => reject(new Error('core load failed'))
     document.head.appendChild(script)
@@ -91,11 +122,16 @@ function layout() {
 
 async function init() {
   try {
-    await loadCore()
+    const cubism4 = isCubism4Url(props.modelUrl)
+    const readyCheck = () => (cubism4 ? !!window.Live2DCubismCore : !!window.Live2D)
+    await loadCore(cubism4 ? CUBISM4_CORE : CUBISM2_CORE, cubism4 ? 'cubism4' : 'cubism2', readyCheck)
     const PIXI = await import('pixi.js')
     // pixi-live2d-display 内部会读取 window.PIXI
     window.PIXI = PIXI
-    const { Live2DModel } = await import('pixi-live2d-display/cubism2')
+    // import() 参数必须是静态字符串字面量，Vite 才能正确转换；三元表达式会导致浏览器裸模块名解析失败
+    const { Live2DModel } = await (cubism4
+      ? import('pixi-live2d-display/cubism4')
+      : import('pixi-live2d-display/cubism2'))
     if (destroyed) return
 
     const host = canvasRef.value.parentElement
@@ -120,9 +156,10 @@ async function init() {
     // 模型首帧/容器布局完成后多次校正，防止尺寸未就绪时按原始大小渲染
     ;[120, 350, 800].forEach((delay) => setTimeout(layout, delay))
 
-    model.motion('idle')
+    idleGroup = resolveIdleGroup(model)
+    if (idleGroup !== null) model.motion(idleGroup)
     idleTimer = setInterval(() => {
-      if (model && !props.speaking) model.motion('idle')
+      if (model && !props.speaking && idleGroup !== null) model.motion(idleGroup)
     }, 9000)
 
     resizeObserver = new ResizeObserver(layout)
@@ -133,19 +170,9 @@ async function init() {
   }
 }
 
-watch(
-  () => props.speaking,
-  (speaking) => {
-    if (!model || !speaking) return
-    // 讲解时播一段待机动作，模拟“在说话”
-    model.motion('idle')
-  }
-)
-
-onMounted(init)
-
 onBeforeUnmount(() => {
   destroyed = true
+  clearTimeout(initTimer)
   clearInterval(idleTimer)
   resizeObserver?.disconnect()
   try {
@@ -157,6 +184,25 @@ onBeforeUnmount(() => {
     app?.destroy(true)
   } catch (e) {
     /* ignore */
+  }
+})
+
+watch(
+  () => props.speaking,
+  (speaking) => {
+    if (!model || !speaking) return
+    // 讲解时播一段待机动作，模拟“在说话”
+    if (idleGroup !== null) model.motion(idleGroup)
+  }
+)
+
+onMounted(() => {
+  if (props.initDelay > 0) {
+    initTimer = setTimeout(() => {
+      if (!destroyed) init()
+    }, props.initDelay)
+  } else {
+    init()
   }
 })
 </script>
@@ -185,6 +231,7 @@ onBeforeUnmount(() => {
   gap: 14px;
 }
 .fallback-orb {
+  position: relative;
   width: 104px;
   height: 104px;
   display: grid;
@@ -196,7 +243,22 @@ onBeforeUnmount(() => {
   font-size: 26px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  animation: breathing 4.2s ease-in-out infinite;
+  animation: breathing 2.6s ease-in-out infinite;
+}
+/* 加载旋转环：模型就绪前的过渡提示 */
+.fallback-ring {
+  position: absolute;
+  inset: -11px;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.9);
+  border-right-color: rgba(255, 255, 255, 0.4);
+  animation: fallback-spin 0.9s linear infinite;
+}
+@keyframes fallback-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .live2d-fallback p {
   margin: 0;
@@ -210,6 +272,12 @@ onBeforeUnmount(() => {
   }
   50% {
     transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fallback-ring,
+  .fallback-orb {
+    animation: none;
   }
 }
 </style>

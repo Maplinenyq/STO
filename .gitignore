@@ -52,3 +52,7 @@ Document/DashScope.txt
 *.tmp
 *.bak
 *.orig
+
+# ===== 本地启动脚本 / 临时修数据脚本（含本地凭据，不入库） =====
+start-backend-tmp.cmd
+teacher-fix.sql
