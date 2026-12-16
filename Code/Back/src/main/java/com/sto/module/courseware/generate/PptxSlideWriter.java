@@ -38,7 +38,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * 把语义大纲渲染成 pptx：坐标、配色、字号都在这里统一，
  * 大模型只负责"讲什么"，不负责"摆在哪"，版面不会因为模型发挥而崩。
  *
- * v5 视觉：每次生成随机挑一套配色（亮色 / 暗色各 3 套），
+ * v5 视觉：每次生成随机挑一套配色（亮色 / 暗色各 3 套）与一种背景底纹（5 种），
  * 内容页按块数 2-5 随机排版（上下、左右、三栏、2×2、四列、通栏混排），
  * 卡片字号随卡片宽高自适应；配图只出现在封面与章节页，缺图自动降级纯排版。
  */
@@ -112,13 +112,33 @@ public class PptxSlideWriter {
                     new Color(0x24, 0x37, 0x31), new Color(0x0A, 0x12, 0x11), new Color(0xC0, 0xEB, 0xC4)));
 
     private Theme theme;
+    private int bg;
     private byte[] contentBg;
     private byte[] coverBg;
 
+    /** 背景样式：配色之外再随机挑一种底纹，避免每份课件背景都一样。 */
+    private static final int BACKGROUND_STYLES = 5;
+
+    /** 主题、背景与每页排版变体：持久化后，编辑单页时其它页的配色和排版都不会变。 */
+    public record LayoutPlan(int theme, int bg, List<Integer> variants) {
+        public int variantOf(int index) {
+            return variants != null && index >= 0 && index < variants.size() ? variants.get(index) : -1;
+        }
+    }
+
     /** images：key 为页序号（0-based），value 为该页配图 PNG 字节；无图的页不放 key。 */
-    public Path write(SlideDeck deck, Map<Integer, byte[]> images, Path target) throws IOException {
-        // 每次生成随机挑一套配色，同一份课件的所有页保持一致
-        theme = THEMES.get(ThreadLocalRandom.current().nextInt(THEMES.size()));
+    public LayoutPlan write(SlideDeck deck, Map<Integer, byte[]> images, Path target, LayoutPlan plan)
+            throws IOException {
+        // 有历史排版方案时沿用原主题与背景；首次生成才随机挑一套
+        int themeIndex = plan != null && plan.theme() >= 0 && plan.theme() < THEMES.size()
+                ? plan.theme()
+                : ThreadLocalRandom.current().nextInt(THEMES.size());
+        int bgIndex = plan != null && plan.bg() >= 0 && plan.bg() < BACKGROUND_STYLES
+                ? plan.bg()
+                : ThreadLocalRandom.current().nextInt(BACKGROUND_STYLES);
+        theme = THEMES.get(themeIndex);
+        bg = bgIndex;
+        List<Integer> variants = new java.util.ArrayList<>();
         contentBg = renderBackground(false);
         coverBg = renderBackground(true);
         try (XMLSlideShow ppt = new XMLSlideShow()) {
@@ -133,11 +153,13 @@ public class PptxSlideWriter {
                 paintBackground(slide, SlidePage.KIND_COVER.equals(page.kind()));
                 String kind = page.kind();
                 if (SlidePage.KIND_COVER.equals(kind)) {
-                    cover(slide, deck, page, image);
+                    int coverVariant = plan == null ? -1 : plan.variantOf(i);
+                    variants.add(cover(slide, deck, page, image, coverVariant));
                 } else if (SlidePage.KIND_SECTION.equals(kind)) {
-                    section(slide, page, ++sectionNo, image);
+                    int sectionVariant = plan == null ? -1 : plan.variantOf(i);
+                    variants.add(section(slide, page, ++sectionNo, image, sectionVariant));
                 } else {
-                    content(slide, page);
+                    variants.add(content(slide, page, plan == null ? -1 : plan.variantOf(i)));
                 }
                 footer(slide, deck, pageNo, total);
                 pageNo++;
@@ -148,22 +170,41 @@ public class PptxSlideWriter {
             }
         } finally {
             theme = null;
+            bg = 0;
             contentBg = null;
             coverBg = null;
         }
-        return target;
+        return new LayoutPlan(themeIndex, bgIndex, variants);
     }
 
-    /** Java 2D 画背景：对角渐变 + 右上圆环组 + 左下柔光斑，颜色跟随主题。 */
+    /** Java 2D 画背景：按 bg 在几种底纹中选一种，颜色全部跟随主题。 */
     private byte[] renderBackground(boolean cover) throws IOException {
         int w = PAGE_W * 2;
         int h = PAGE_H * 2;
         BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        double factor = theme.dark() ? 1.5 : 1.0;
+        switch (bg) {
+            case 1 -> backgroundCornerGlow(g, w, h, cover, factor);
+            case 2 -> backgroundDiagonalStripes(g, w, h, cover, factor);
+            case 3 -> backgroundArch(g, w, h, cover, factor);
+            case 4 -> backgroundGrid(g, w, h, cover, factor);
+            default -> backgroundRings(g, w, h, cover, factor);
+        }
+        // 顶部细渐变条：所有底纹共用，保证视觉统一
+        g.setPaint(new GradientPaint(0, 0, theme.primary(), w, 0, theme.primarySoft()));
+        g.fillRect(0, 0, w, 14);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
+    }
+
+    /** 底纹 0：对角渐变 + 右上双圆环 + 左下柔光斑。 */
+    private void backgroundRings(Graphics2D g, int w, int h, boolean cover, double factor) {
         g.setPaint(new GradientPaint(0, 0, theme.bgFrom(), w, h, theme.bgTo()));
         g.fillRect(0, 0, w, h);
-        double factor = theme.dark() ? 1.5 : 1.0;
         g.setColor(alpha(theme.ring(), (int) ((cover ? 165 : 120) * factor)));
         g.setStroke(new BasicStroke(5f));
         g.drawOval(w - 340, -180, 520, 520);
@@ -178,12 +219,68 @@ public class PptxSlideWriter {
             g.setColor(alpha(theme.glow(), (int) ((cover ? 18 : 12) * factor)));
             g.fillOval(-r / 2, h - r / 2 - 160, r, r);
         }
-        g.setPaint(new GradientPaint(0, 0, theme.primary(), w, 0, theme.primarySoft()));
-        g.fillRect(0, 0, w, 14);
-        g.dispose();
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        ImageIO.write(image, "png", out);
-        return out.toByteArray();
+    }
+
+    /** 底纹 1：竖向渐变 + 右下大圆色块 + 左下细圆环。 */
+    private void backgroundCornerGlow(Graphics2D g, int w, int h, boolean cover, double factor) {
+        g.setPaint(new GradientPaint(0, 0, theme.bgFrom(), 0, h, theme.bgTo()));
+        g.fillRect(0, 0, w, h);
+        int r = cover ? 1080 : 860;
+        g.setColor(alpha(theme.glow(), (int) ((cover ? 30 : 22) * factor)));
+        g.fillOval(w - r / 2 - 120, h - r / 2 + 60, r, r);
+        g.setColor(alpha(theme.ring(), (int) (135 * factor)));
+        g.setStroke(new BasicStroke(5f));
+        g.drawOval(-180, h - 520, 620, 620);
+        if (cover) {
+            g.setColor(alpha(theme.primarySoft(), (int) (60 * factor)));
+            g.fillOval(w - 420, 120, 90, 90);
+        }
+    }
+
+    /** 底纹 2：纯色底 + 45° 斜条纹 + 左下大圆柔光。 */
+    private void backgroundDiagonalStripes(Graphics2D g, int w, int h, boolean cover, double factor) {
+        g.setColor(theme.bgFrom());
+        g.fillRect(0, 0, w, h);
+        g.setColor(alpha(theme.ring(), (int) ((cover ? 44 : 32) * factor)));
+        g.setStroke(new BasicStroke(14f));
+        for (int x = -h; x < w; x += 110) {
+            g.drawLine(x, h, x + h, 0);
+        }
+        int r = cover ? 980 : 760;
+        g.setColor(alpha(theme.glow(), (int) ((cover ? 34 : 26) * factor)));
+        g.fillOval(-r / 3, h - r + 120, r, r);
+    }
+
+    /** 底纹 3：竖向渐变 + 顶部大拱形圆 + 右下柔光。 */
+    private void backgroundArch(Graphics2D g, int w, int h, boolean cover, double factor) {
+        g.setPaint(new GradientPaint(0, 0, theme.bgFrom(), w, h, theme.bgTo()));
+        g.fillRect(0, 0, w, h);
+        int r = cover ? 1560 : 1320;
+        g.setColor(alpha(theme.primarySoft(), (int) ((cover ? 34 : 24) * factor)));
+        g.fillOval(w / 2 - r / 2, -r * 3 / 5, r, r);
+        g.setColor(alpha(theme.ring(), (int) (140 * factor)));
+        g.setStroke(new BasicStroke(6f));
+        g.drawOval(w / 2 - r / 2, -r * 3 / 5, r, r);
+        g.setColor(alpha(theme.glow(), (int) ((cover ? 26 : 20) * factor)));
+        g.fillOval(w - 420, h - 380, 620, 620);
+    }
+
+    /** 底纹 4：浅色网格 + 左上大圆 + 右下圆角方块。 */
+    private void backgroundGrid(Graphics2D g, int w, int h, boolean cover, double factor) {
+        g.setColor(theme.bgFrom());
+        g.fillRect(0, 0, w, h);
+        g.setColor(alpha(theme.ring(), (int) ((cover ? 46 : 34) * factor)));
+        int step = 64;
+        for (int x = 0; x < w; x += step) {
+            g.fillRect(x, 0, 2, h);
+        }
+        for (int y = 0; y < h; y += step) {
+            g.fillRect(0, y, w, 2);
+        }
+        g.setColor(alpha(theme.glow(), (int) ((cover ? 30 : 22) * factor)));
+        g.fillOval(-360, -360, 900, 900);
+        g.setColor(alpha(theme.primarySoft(), (int) ((cover ? 60 : 40) * factor)));
+        g.fillRoundRect(w - 460, h - 360, 320, 320, 72, 72);
     }
 
     private Color alpha(Color color, int a) {
@@ -291,49 +388,106 @@ public class PptxSlideWriter {
                 : new Dimension(buffered.getWidth(), buffered.getHeight());
     }
 
-    private void cover(XSLFSlide slide, SlideDeck deck, SlidePage page, byte[] image) throws IOException {
+    /** 封面：三种文字编排随机选，配图始终在右侧；返回本次实际使用的变体。 */
+    private int cover(XSLFSlide slide, SlideDeck deck, SlidePage page, byte[] image, int fixedVariant)
+            throws IOException {
         boolean withImage = image != null && image.length > 0;
         String subtitle = isBlank(deck.subtitle()) ? "由 STO 小枫助教智能生成" : deck.subtitle();
-        if (withImage) {
-            // 左文右图
-            rect(slide, MARGIN, 108, 9, 168, theme.primary());
-            text(slide, page.title(), MARGIN + 32, 100, 470, 130, 38, true, theme.text(), TextAlign.LEFT);
-            text(slide, subtitle, MARGIN + 34, 244, 460, 92, 17, false, theme.muted(), TextAlign.LEFT);
-            badge(slide, "STO 智能课堂 · AI 生成", MARGIN + 34, 348, 210, 34);
-            pageImage(slide, image, 560, 96, 320, 300);
-        } else {
-            rect(slide, MARGIN, 108, 9, 168, theme.primary());
-            text(slide, page.title(), MARGIN + 32, 100, 730, 124, 44, true, theme.text(), TextAlign.LEFT);
-            text(slide, subtitle, MARGIN + 34, 238, 690, 58, 18, false, theme.muted(), TextAlign.LEFT);
-            rect(slide, MARGIN + 34, 330, 56, 5, theme.primary());
-            rect(slide, MARGIN + 100, 330, 20, 5, theme.numeral());
-            badge(slide, "STO 智能课堂 · AI 生成", MARGIN + 34, 354, 210, 34);
-            XSLFAutoShape b1 = autoShape(slide, ShapeType.ROUND_RECT, MARGIN + 6, 430, 52, 52);
-            b1.setFillColor(theme.primaryLight());
-            XSLFAutoShape b2 = autoShape(slide, ShapeType.ROUND_RECT, MARGIN + 70, 452, 26, 26);
-            b2.setFillColor(theme.numeral());
+        double textW = withImage ? 470 : 730;
+        int variant = fixedVariant >= 0 ? Math.min(fixedVariant, 2)
+                : ThreadLocalRandom.current().nextInt(3);
+        switch (variant) {
+            case 1 -> {
+                // 副标题在上，短横线引出大标题
+                text(slide, subtitle, MARGIN + 34, 150, textW, 58, 17, false, theme.muted(), TextAlign.LEFT);
+                rect(slide, MARGIN + 34, 216, 56, 5, theme.primary());
+                rect(slide, MARGIN + 100, 216, 20, 5, theme.numeral());
+                text(slide, page.title(), MARGIN + 32, 240, textW + (withImage ? 0 : 80), 150, 44, true,
+                        theme.text(), TextAlign.LEFT);
+                badge(slide, "STO 智能课堂 · AI 生成", MARGIN + 34, 404, 210, 34);
+            }
+            case 2 -> {
+                // 重心下移：标题在最下方
+                text(slide, subtitle, MARGIN + 34, 246, textW, 58, 17, false, theme.muted(), TextAlign.LEFT);
+                text(slide, page.title(), MARGIN + 32, 300, textW + (withImage ? 0 : 60), 150, 46, true,
+                        theme.text(), TextAlign.LEFT);
+                rect(slide, MARGIN + 34, 452, 90, 5, theme.primary());
+                XSLFAutoShape dot = autoShape(slide, ShapeType.ELLIPSE, MARGIN + 136, 444, 20, 20);
+                dot.setFillColor(theme.primaryLight());
+                badge(slide, "STO 智能课堂 · AI 生成", MARGIN + 34, 108, 210, 34);
+            }
+            default -> {
+                // 左侧竖条 + 标题 + 副标题
+                rect(slide, MARGIN, 108, 9, 168, theme.primary());
+                text(slide, page.title(), MARGIN + 32, 100, textW + (withImage ? 0 : 60), 130,
+                        withImage ? 38 : 44, true, theme.text(), TextAlign.LEFT);
+                text(slide, subtitle, MARGIN + 34, 238, textW, 58, 18, false, theme.muted(), TextAlign.LEFT);
+                rect(slide, MARGIN + 34, 330, 56, 5, theme.primary());
+                rect(slide, MARGIN + 100, 330, 20, 5, theme.numeral());
+                badge(slide, "STO 智能课堂 · AI 生成", MARGIN + 34, 354, 210, 34);
+                if (!withImage) {
+                    XSLFAutoShape b1 = autoShape(slide, ShapeType.ROUND_RECT, MARGIN + 6, 430, 52, 52);
+                    b1.setFillColor(theme.primaryLight());
+                    XSLFAutoShape b2 = autoShape(slide, ShapeType.ROUND_RECT, MARGIN + 70, 452, 26, 26);
+                    b2.setFillColor(theme.numeral());
+                }
+            }
         }
+        if (withImage) {
+            pageImage(slide, image, 560, 96, 320, 300);
+        }
+        return variant;
     }
 
-    /** 章节页：左侧大序号 + 标题 + 小节名；有配图时右侧放图。 */
-    private void section(XSLFSlide slide, SlidePage page, int index, byte[] image) throws IOException {
+    /** 章节页：三种序号/标题编排随机选；有配图时右侧放图。 */
+    private int section(XSLFSlide slide, SlidePage page, int index, byte[] image, int fixedVariant)
+            throws IOException {
         boolean withImage = image != null && image.length > 0;
         double textW = withImage ? 520 : 800;
-        text(slide, String.format("%02d", index), MARGIN - 4, 118, 260, 150, 84, true, theme.numeral(),
-                TextAlign.LEFT);
-        text(slide, page.title(), MARGIN, 276, textW, 80, 34, true, theme.text(), TextAlign.LEFT);
-        rect(slide, MARGIN + 2, 366, 56, 5, theme.primary());
-        if (!page.points().isEmpty()) {
-            text(slide, String.join("  ·  ", page.points()), MARGIN + 2, 384, textW - 24, 42, 13, false,
-                    theme.muted(), TextAlign.LEFT);
+        String no = String.format("%02d", index);
+        int variant = fixedVariant >= 0 ? Math.min(fixedVariant, 2)
+                : ThreadLocalRandom.current().nextInt(3);
+        switch (variant) {
+            case 1 -> {
+                // 序号与标题同行
+                text(slide, no, MARGIN - 4, 226, 160, 120, 70, true, theme.numeral(), TextAlign.LEFT);
+                text(slide, page.title(), MARGIN + 160, 244, textW - 160, 96, 31, true, theme.text(),
+                        TextAlign.LEFT);
+                rect(slide, MARGIN + 162, 344, 56, 5, theme.primary());
+                if (!page.points().isEmpty()) {
+                    text(slide, String.join("  ·  ", page.points()), MARGIN + 162, 364, textW - 184, 42, 13,
+                            false, theme.muted(), TextAlign.LEFT);
+                }
+            }
+            case 2 -> {
+                // 居中排版
+                text(slide, no, MARGIN, 148, textW, 120, 74, true, theme.numeral(), TextAlign.CENTER);
+                text(slide, page.title(), MARGIN, 274, textW, 84, 33, true, theme.text(), TextAlign.CENTER);
+                rect(slide, MARGIN + textW / 2 - 28, 366, 56, 5, theme.primary());
+                if (!page.points().isEmpty()) {
+                    text(slide, String.join("  ·  ", page.points()), MARGIN, 384, textW, 42, 13, false,
+                            theme.muted(), TextAlign.CENTER);
+                }
+            }
+            default -> {
+                // 大序号在上、标题在下
+                text(slide, no, MARGIN - 4, 118, 260, 150, 84, true, theme.numeral(), TextAlign.LEFT);
+                text(slide, page.title(), MARGIN, 276, textW, 80, 34, true, theme.text(), TextAlign.LEFT);
+                rect(slide, MARGIN + 2, 366, 56, 5, theme.primary());
+                if (!page.points().isEmpty()) {
+                    text(slide, String.join("  ·  ", page.points()), MARGIN + 2, 384, textW - 24, 42, 13,
+                            false, theme.muted(), TextAlign.LEFT);
+                }
+            }
         }
         if (withImage) {
             pageImage(slide, image, 624, 128, 268, 300);
         }
+        return variant;
     }
 
-    /** 内容页：标题 + 2-5 个大块，布局随机（上下 / 左右 / 三栏 / 2×2 / 四列 / 通栏混排）。 */
-    private void content(XSLFSlide slide, SlidePage page) {
+    /** 内容页：标题 + 2-5 个大块，布局按 variant 固定或随机；返回本页实际使用的 variant。 */
+    private int content(XSLFSlide slide, SlidePage page, int fixedVariant) {
         badge(slide, kindLabel(page.kind()), 806, 44, 84, 30);
         text(slide, clamp(page.title(), 28), MARGIN, 44, 700, 58, 28, true, theme.text(), TextAlign.LEFT);
         rect(slide, MARGIN + 2, 108, 48, 5, theme.primary());
@@ -342,13 +496,12 @@ public class PptxSlideWriter {
         boolean codeStyle = SlidePage.KIND_EXAMPLE.equals(page.kind());
         boolean practice = SlidePage.KIND_PRACTICE.equals(page.kind());
         if (blocks.size() >= 2) {
-            layoutBlocks(slide, blocks, codeStyle, practice);
-            return;
+            return layoutBlocks(slide, blocks, codeStyle, practice, fixedVariant);
         }
         // 兼容旧格式：points 渲染
         List<String> points = page.points();
         if (points.isEmpty()) {
-            return;
+            return -1;
         }
         double top = 150;
         double bottom = 468;
@@ -361,27 +514,44 @@ public class PptxSlideWriter {
             double y = blockTop + i * rowH + (rowH - cardH) / 2 - 4;
             pointCard(slide, points.get(i), i + 1, MARGIN, y, 812, cardH, fontSize);
         }
+        return -1;
     }
 
-    /** 按块数随机选一种排布，卡片尺寸再决定字号。 */
-    private void layoutBlocks(XSLFSlide slide, List<SlideBlock> blocks, boolean codeStyle, boolean practice) {
+    /** 按块数选一种排布（fixedVariant >= 0 时沿用历史排版），卡片尺寸再决定字号；返回实际使用的 variant。 */
+    private int layoutBlocks(XSLFSlide slide, List<SlideBlock> blocks, boolean codeStyle, boolean practice,
+                             int fixedVariant) {
         int n = blocks.size();
         double left = MARGIN;
         double top = 150;
         double w = PAGE_W - MARGIN * 2;
         double h = 468 - top;
         double gap = 14;
-        int variant = ThreadLocalRandom.current().nextInt(3);
+        int variantCount = variantCountFor(n);
+        int variant = fixedVariant >= 0 ? Math.min(fixedVariant, variantCount - 1)
+                : ThreadLocalRandom.current().nextInt(variantCount);
 
         if (n == 2) {
             if (variant == 2) {
-                // 上下两大块（文字量大时容易被压缩，概率降低）
+                // 上下平分：适合「先讲问题，再讲做法」的先后关系
                 double cardH = (h - gap) / 2;
                 blockCard(slide, blocks.get(0), left, top, w, cardH, codeStyle, practice);
                 blockCard(slide, blocks.get(1), left, top + cardH + gap, w, cardH, codeStyle, practice);
+            } else if (variant == 4) {
+                // 上大下小错位：主块通栏，次块右下对齐
+                double topH = (h - gap) * 0.58;
+                double botH = h - gap - topH;
+                double botW = w * 0.86;
+                blockCard(slide, blocks.get(0), left, top, w, topH, codeStyle, practice);
+                blockCard(slide, blocks.get(1), left + (w - botW), top + topH + gap, botW, botH,
+                        codeStyle, practice);
             } else {
-                // 左右两大块：单卡高度最大，最适合承载长段说明
-                double cardW = variant == 0 ? (w - gap) / 2 : (w - gap) * 0.44;
+                // 左右分栏：0 等比、1 左窄右宽、3 左宽右窄
+                double ratio = switch (variant) {
+                    case 1 -> 0.44;
+                    case 3 -> 0.58;
+                    default -> 0.5;
+                };
+                double cardW = (w - gap) * ratio;
                 double restW = w - gap - cardW;
                 blockCard(slide, blocks.get(0), left, top, cardW, h, codeStyle, practice);
                 blockCard(slide, blocks.get(1), left + cardW + gap, top, restW, h, codeStyle, practice);
@@ -402,6 +572,20 @@ public class PptxSlideWriter {
                 blockCard(slide, blocks.get(1), left, top + topH + gap, cardW, botH, codeStyle, practice);
                 blockCard(slide, blocks.get(2), left + cardW + gap, top + topH + gap, cardW, botH,
                         codeStyle, practice);
+            } else if (variant == 2) {
+                // 三列横排
+                double cardW = (w - gap * 2) / 3;
+                for (int i = 0; i < 3; i++) {
+                    blockCard(slide, blocks.get(i), left + i * (cardW + gap), top, cardW, h, codeStyle, practice);
+                }
+            } else if (variant == 3) {
+                // 上两列 + 下通栏
+                double topH = (h - gap) * 0.54;
+                double botH = h - gap - topH;
+                double cardW = (w - gap) / 2;
+                blockCard(slide, blocks.get(0), left, top, cardW, topH, codeStyle, practice);
+                blockCard(slide, blocks.get(1), left + cardW + gap, top, cardW, topH, codeStyle, practice);
+                blockCard(slide, blocks.get(2), left, top + topH + gap, w, botH, codeStyle, practice);
             } else {
                 // 左通栏 + 右两行
                 double leftW = (w - gap) * 0.46;
@@ -428,11 +612,21 @@ public class PptxSlideWriter {
                 for (int i = 0; i < 4; i++) {
                     blockCard(slide, blocks.get(i), left + i * (cardW + gap), top, cardW, h, codeStyle, practice);
                 }
-            } else {
+            } else if (variant == 2) {
                 // 四行竖排
                 double cardH = (h - gap * 3) / 4;
                 for (int i = 0; i < 4; i++) {
                     blockCard(slide, blocks.get(i), left, top + i * (cardH + gap), w, cardH, codeStyle, practice);
+                }
+            } else {
+                // 上通栏 + 下三列
+                double topH = (h - gap) * 0.46;
+                double botH = h - gap - topH;
+                double cardW = (w - gap * 2) / 3;
+                blockCard(slide, blocks.get(0), left, top, w, topH, codeStyle, practice);
+                for (int i = 0; i < 3; i++) {
+                    blockCard(slide, blocks.get(i + 1), left + i * (cardW + gap), top + topH + gap,
+                            cardW, botH, codeStyle, practice);
                 }
             }
         } else {
@@ -456,6 +650,17 @@ public class PptxSlideWriter {
                 }
             }
         }
+        return variant;
+    }
+
+    /** 每种块数可选的排布数量：越多越不容易看出重复。 */
+    private int variantCountFor(int blocks) {
+        return switch (blocks) {
+            case 2 -> 5;
+            case 3 -> 5;
+            case 4 -> 4;
+            default -> 2;
+        };
     }
 
     /** 大块卡片：序号圆 + 块标题 + 详细说明（自动换行）+ 可选代码行；字号随卡片宽高自适应。 */

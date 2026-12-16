@@ -48,14 +48,19 @@ public class SlideRenderService {
             Files.createDirectories(slideDir);
             cleanOldImages(slideDir);
             Path pdf = source;
+            long started = System.currentTimeMillis();
             if ("pptx".equalsIgnoreCase(courseware.getFileType())) {
                 pdf = convertToPdf(source, slideDir);
                 if (pdf == null) {
                     return 0;
                 }
+                log.info("课件 {} LibreOffice 转 PDF 耗时 {} ms", courseware.getId(),
+                        System.currentTimeMillis() - started);
             }
+            long renderStart = System.currentTimeMillis();
             int pages = renderPdf(pdf, slideDir);
-            log.info("课件 {} 生成幻灯片页图 {} 张", courseware.getId(), pages);
+            log.info("课件 {} 生成幻灯片页图 {} 张，PDF 渲染耗时 {} ms", courseware.getId(), pages,
+                    System.currentTimeMillis() - renderStart);
             return pages;
         } catch (Exception e) {
             log.warn("课件 {} 幻灯片渲染失败: {}", courseware.getId(), e.getMessage());
@@ -75,6 +80,11 @@ public class SlideRenderService {
     /** AI 生成课件的完整语义大纲，单页编辑/删除时据此重建整份 pptx。 */
     public Path deckPath(Long coursewareId) {
         return slideDir(coursewareId).resolve("deck.json");
+    }
+
+    /** 生成时选定的配色主题与每页排版变体，编辑单页时沿用，避免整份课件换色。 */
+    public Path layoutPath(Long coursewareId) {
+        return slideDir(coursewareId).resolve("layout.json");
     }
 
     /** 生成时用到的配图，编辑单页时复用其余页的原图。 */
@@ -106,13 +116,19 @@ public class SlideRenderService {
         return Paths.get(storageRoot, "slides", String.valueOf(coursewareId));
     }
 
+    /**
+     * LibreOffice 复用同一份用户配置目录：Windows 下每次新建配置要十几秒，
+     * 复用后转换基本只剩启动与转码时间。同一配置目录不能被两个实例同时使用，转换串行。
+     */
+    private static final Object LO_LOCK = new Object();
+
     private Path convertToPdf(Path source, Path slideDir) throws IOException, InterruptedException {
         if (!libreOfficeEnabled) {
             log.warn("LibreOffice 未启用，跳过 PPTX 转 PDF");
             return null;
         }
         String baseName = source.getFileName().toString().replaceAll("\\.[^.]+$", "");
-        Path profile = slideDir.resolve("lo-profile");
+        Path profile = sharedProfileDir();
         List<String> command = List.of(
                 sofficePath,
                 "-env:UserInstallation=" + profile.toUri(),
@@ -123,31 +139,39 @@ public class SlideRenderService {
                 "--outdir",
                 slideDir.toString(),
                 source.toAbsolutePath().toString());
-        Process process;
-        try {
-            process = new ProcessBuilder(command).redirectErrorStream(true).start();
-        } catch (IOException e) {
-            log.warn("无法启动 LibreOffice({})，请安装或配置 sto.libreoffice.soffice-path: {}",
-                    sofficePath, e.getMessage());
-            return null;
+        synchronized (LO_LOCK) {
+            Process process;
+            try {
+                process = new ProcessBuilder(command).redirectErrorStream(true).start();
+            } catch (IOException e) {
+                log.warn("无法启动 LibreOffice({})，请安装或配置 sto.libreoffice.soffice-path: {}",
+                        sofficePath, e.getMessage());
+                return null;
+            }
+            boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
+            if (!finished) {
+                process.destroyForcibly();
+                log.warn("LibreOffice 转换超时（{} 秒）", timeoutSeconds);
+                return null;
+            }
+            String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+            if (process.exitValue() != 0) {
+                log.warn("LibreOffice 转换失败，exit={}，output={}", process.exitValue(), output);
+                return null;
+            }
+            Path pdf = slideDir.resolve(baseName + ".pdf");
+            if (!Files.exists(pdf)) {
+                log.warn("LibreOffice 未产出 PDF，output={}", output);
+                return null;
+            }
+            return pdf;
         }
-        boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
-        if (!finished) {
-            process.destroyForcibly();
-            log.warn("LibreOffice 转换超时（{} 秒）", timeoutSeconds);
-            return null;
-        }
-        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
-        if (process.exitValue() != 0) {
-            log.warn("LibreOffice 转换失败，exit={}，output={}", process.exitValue(), output);
-            return null;
-        }
-        Path pdf = slideDir.resolve(baseName + ".pdf");
-        if (!Files.exists(pdf)) {
-            log.warn("LibreOffice 未产出 PDF，output={}", output);
-            return null;
-        }
-        return pdf;
+    }
+
+    private Path sharedProfileDir() throws IOException {
+        Path dir = Paths.get(storageRoot, "slides", ".lo-profile");
+        Files.createDirectories(dir);
+        return dir;
     }
 
     private int renderPdf(Path pdf, Path slideDir) throws IOException {

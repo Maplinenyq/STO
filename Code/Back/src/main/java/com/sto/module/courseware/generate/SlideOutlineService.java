@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 课件大纲生成：强模型一次性产出语义大纲（标题 + 每页要点 + 讲者提示），
@@ -23,6 +24,18 @@ public class SlideOutlineService {
 
     private static final int MAX_PAGES = 14;
     private static final int MAX_POINTS = 6;
+
+    /** 每份课件随机挑一种讲解思路与信息密度，避免每次生成结构千篇一律。 */
+    private static final List<String> STYLES = List.of(
+            "用真实场景切入：先抛出一个具体场景或故障现象，再引出概念与解法",
+            "用对比讲解：把相近概念或两种做法并列对照，突出差异与取舍",
+            "用步骤拆解：按操作步骤逐步推进，每一步说明为什么这么做",
+            "用类比讲解：先用生活化类比建立直觉，再落到专业术语与实现",
+            "用问题驱动：每章以一个问题开场，回答问题的过程就是讲解过程");
+    private static final List<String> RHYTHMS = List.of(
+            "每页多用 2 块，把每个知识点讲深讲透",
+            "每页在 3-4 块之间，信息密度偏高，并列要点多一些",
+            "块数不固定，按内容自然在 2-5 块之间浮动，有的页深讲有的页并列");
 
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper;
@@ -40,9 +53,11 @@ public class SlideOutlineService {
 
     public SlideDeck generate(String topic, String title, String profile) {
         String prompt = buildPrompt(topic, title, profile);
+        // 首次用较高温度换来结构上的差异；重试时降温，优先保证 JSON 合法
+        double temperature = 0.9 + ThreadLocalRandom.current().nextDouble() * 0.3;
         for (int attempt = 1; attempt <= 2; attempt++) {
             try {
-                String raw = call(prompt, attempt);
+                String raw = call(prompt, attempt, attempt == 1 ? temperature : 0.4);
                 SlideDeck deck = parse(raw);
                 if (deck != null && !deck.pages().isEmpty()) {
                     return normalize(deck, topic, title);
@@ -55,13 +70,16 @@ public class SlideOutlineService {
         return fallbackDeck(topic, title);
     }
 
-    private String call(String prompt, int attempt) {
+    private String call(String prompt, int attempt, double temperature) {
         String userPrompt = attempt == 1
                 ? prompt
                 : prompt + "\n\n【注意】上一次输出不是合法 JSON。这次只输出一个 JSON 对象，"
                 + "不要 markdown 代码块、不要解释、不要省略号，字符串内部不要出现未转义的双引号。";
         String content = chatClient.prompt()
-                .options(DashScopeChatOptions.builder().withModel(strongModel).build())
+                .options(DashScopeChatOptions.builder()
+                        .withModel(strongModel)
+                        .withTemperature(temperature)
+                        .build())
                 .user(userPrompt)
                 .call()
                 .content();
@@ -70,11 +88,19 @@ public class SlideOutlineService {
 
     private String buildPrompt(String topic, String title, String profile) {
         // 不再拼 classroom-design-skill：里面的引导对话/开场白规则会把大纲主题带偏成入门课
-        return promptTemplate
+        String base = promptTemplate
                 .replace("{{topic}}", safe(topic))
                 .replace("{{title}}", safe(title))
                 .replace("{{profile}}", safe(profile))
                 .replace("{{difficulty}}", difficultyOf(profile));
+        int pages = 10 + ThreadLocalRandom.current().nextInt(5);
+        String style = STYLES.get(ThreadLocalRandom.current().nextInt(STYLES.size()));
+        String rhythm = RHYTHMS.get(ThreadLocalRandom.current().nextInt(RHYTHMS.size()));
+        return base + "\n\n【本次生成偏好（在满足上面所有规则的前提下遵循）】\n"
+                + "- 讲解主线：" + style + "\n"
+                + "- 信息密度：" + rhythm + "\n"
+                + "- 本次总页数：" + pages + " 页\n"
+                + "- 页面标题与章节名换一种说法，不要每次都用「核心概念」「动手示例」这类通用标题，要贴合本次主题的具体内容。";
     }
 
     private SlideDeck parse(String raw) {
@@ -206,7 +232,7 @@ public class SlideOutlineService {
                 每块 detail 80-120 字、bullets 2-3 条（每条 12-20 字，块数多时可减少）；
                 全部使用中文，专业术语保留英文，不要编造不存在的知识点。
                 """.formatted(topic, pageJson, instruction);
-        SlidePage revised = parsePage(call(prompt, 0));
+        SlidePage revised = parsePage(call(prompt, 1, 0.7));
         return new SlidePage(
                 isBlank(revised.kind()) ? current.kind() : revised.kind(),
                 clamp(revised.title(), 30),

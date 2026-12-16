@@ -374,20 +374,20 @@
         <div class="slide-panel">
           <div class="slide-stage" :class="{ loading: imgLoading, empty: !currentUrl }">
             <Transition name="slide-fade" mode="out-in">
-              <div v-if="currentUrl" :key="pageNo" class="slide-frame">
-                <img class="slide-img" :src="currentUrl" :alt="$t('classroom.slideAlt', { n: pageNo })" />
-              </div>
-              <div v-else-if="imgLoading" key="skeleton" class="slide-holder">
-                <div class="slide-skeleton"></div>
-              </div>
-              <div v-else-if="deckPreparing" key="deck-skeleton" class="deck-skeleton">
+              <div v-if="deckPreparing || editingPage === pageNo || deletingPage === pageNo" key="deck-skeleton" class="deck-skeleton">
                 <span class="deck-line w1"></span>
                 <span class="deck-line w2"></span>
                 <div class="deck-row">
                   <span class="deck-card"></span>
                   <span class="deck-card"></span>
                 </div>
-                <p class="deck-hint"><i class="deck-dot"></i>{{ $t('classroom.deckGenerating') }}<span class="deck-timer">{{ $t('classroom.elapsedSeconds', { s: elapsed }) }}</span></p>
+                <p class="deck-hint"><i class="deck-dot"></i>{{ editingPage === pageNo ? $t('classroom.pageUpdating') : (deletingPage === pageNo ? $t('classroom.pageDeleting') : $t('classroom.deckGenerating')) }}<span class="deck-timer">{{ $t('classroom.elapsedSeconds', { s: elapsed }) }}</span></p>
+              </div>
+              <div v-else-if="currentUrl" :key="pageNo" class="slide-frame">
+                <img class="slide-img" :src="currentUrl" :alt="$t('classroom.slideAlt', { n: pageNo })" />
+              </div>
+              <div v-else-if="imgLoading" key="skeleton" class="slide-holder">
+                <div class="slide-skeleton"></div>
               </div>
               <div v-else key="empty" class="slide-holder">
                 <div class="slide-empty">
@@ -424,8 +424,38 @@
 
         <div v-if="mode === 'edit'" class="script-panel">
           <header class="script-head">
-            <strong>{{ $t('classroom.scriptTitle') }}</strong>
-            <span>{{ $t('classroom.scriptSub') }}</span>
+            <strong>{{ scriptMode === 'edit' ? $t('classroom.editCourseware') : $t('classroom.scriptTitle') }}</strong>
+            <span>{{ scriptMode === 'edit' ? $t('classroom.editCoursewareSub') : $t('classroom.scriptSub') }}</span>
+            <div class="script-switch" role="tablist" :aria-label="$t('classroom.scriptSwitchAria')">
+              <span class="ss-thumb" :class="{ right: scriptMode === 'script' }"></span>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="scriptMode === 'edit'"
+                :class="{ on: scriptMode === 'edit' }"
+                :title="$t('classroom.editCourseware')"
+                :aria-label="$t('classroom.editCourseware')"
+                @click="scriptMode = 'edit'"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20h4L18.5 9.5a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="scriptMode === 'script'"
+                :class="{ on: scriptMode === 'script' }"
+                :title="$t('classroom.scriptTitle')"
+                :aria-label="$t('classroom.scriptTitle')"
+                @click="scriptMode = 'script'"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 6a2 2 0 0 1 2-2h9.5v16H6a2 2 0 0 1-2-2V6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                  <path d="M8 8.5h4.5M8 12h4.5M8 15.5h2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
           </header>
           <div class="script-track" @wheel="onScriptWheel">
             <template v-if="deckPreparing">
@@ -435,30 +465,54 @@
                 <span class="sk-line sk-text"></span>
               </div>
             </template>
-            <button
-              v-for="card in deckPreparing ? [] : scriptCards"
-              :key="card.page"
-              class="script-card"
-              :class="{ active: card.page === pageNo }"
-              type="button"
-              @click="goPage(card.page)"
-            >
-              <span class="script-idx">{{ String(card.page).padStart(2, '0') }}</span>
-              <span class="script-title">{{ card.title }}</span>
-              <span v-if="card.text" class="script-text">{{ card.text }}</span>
-              <span class="script-actions">
-                <span class="sa-btn" role="button" :title="$t('classroom.editPage')" @click.stop="editSlidePage(card.page)">
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M11.2 2.4l2.4 2.4L6 12.4 3.4 13l.6-2.6 7.2-7.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-                  </svg>
-                </span>
-                <span class="sa-btn del" role="button" :title="$t('classroom.deletePage')" @click.stop="deleteSlidePage(card.page)">
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M3.4 4.8h9.2M6.4 4.8V3.2h3.2v1.6M4.9 4.8l.6 8h5l.6-8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </span>
+            <div v-else-if="scriptMode === 'edit' && !scriptCards.length" class="script-empty">
+              <span class="se-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M7 9h6M7 12.5h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  <path d="M9 20h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
               </span>
-            </button>
+              <p class="se-title">{{ $t('classroom.scriptEmptyTitle') }}</p>
+              <p class="se-sub">{{ $t('classroom.scriptEmptySub') }}</p>
+            </div>
+            <!-- 讲稿模式：生成课堂讲解的能力还没做，先用统一占位 -->
+            <div v-else-if="scriptMode === 'script'" class="script-empty">
+              <span class="se-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M10.2 8.6v6.8l5.6-3.4-5.6-3.4Z" fill="currentColor" />
+                </svg>
+              </span>
+              <p class="se-title">{{ $t('classroom.scriptPendingTitle') }}</p>
+              <p class="se-sub">{{ $t('classroom.scriptPendingSub') }}</p>
+            </div>
+            <template v-else>
+              <button
+                v-for="card in scriptCards"
+                :key="card.page"
+                class="script-card"
+                :class="{ active: card.page === pageNo }"
+                type="button"
+                @click="goPage(card.page)"
+              >
+                <span class="script-idx">{{ String(card.page).padStart(2, '0') }}</span>
+                <span class="script-title">{{ card.title }}</span>
+                <span v-if="card.text" class="script-text">{{ card.text }}</span>
+                <span class="script-actions">
+                  <span class="sa-btn" role="button" :title="$t('classroom.editPage')" @click.stop="editSlidePage(card.page)">
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M11.2 2.4l2.4 2.4L6 12.4 3.4 13l.6-2.6 7.2-7.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <span class="sa-btn del" role="button" :title="$t('classroom.deletePage')" @click.stop="deleteSlidePage(card.page)">
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M3.4 4.8h9.2M6.4 4.8V3.2h3.2v1.6M4.9 4.8l.6 8h5l.6-8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                </span>
+              </button>
+            </template>
           </div>
         </div>
 
@@ -786,8 +840,14 @@ const PAGE_NOTES = computed(() => [
 ])
 
 const slideTitles = ref([])
+// 右侧下方卡片：编辑课件 / 课件讲稿 两种模式
+const scriptMode = ref('edit')
 // 正在生成课件：右侧上下两块都铺过场动画，不再显示静态占位
 const deckPreparing = ref(false)
+// 正在被 AI 改写的那一页；生成期间该页显示骨架动画，其余页保持原样
+const editingPage = ref(0)
+// 正在被删除的那一页；删除完成前只有这一页显示过场动画
+const deletingPage = ref(0)
 // 撤回提问确认
 const withdrawOpen = ref(false)
 const withdrawTarget = ref(null)
@@ -803,8 +863,8 @@ const slideDeleteTarget = ref(0)
 // 生成中计时：等待时给出「已用时 N 秒」，比一直转圈更有反馈
 const elapsed = ref(0)
 let elapsedTimer = null
-watch([thinking, deckPreparing], (states) => {
-  const busy = Boolean(states[0] || states[1])
+watch([thinking, deckPreparing, editingPage, deletingPage], (states) => {
+  const busy = Boolean(states[0] || states[1] || states[2] || states[3])
   if (busy && !elapsedTimer) {
     elapsed.value = 0
     elapsedTimer = setInterval(() => {
@@ -823,20 +883,11 @@ onBeforeUnmount(() => {
 })
 
 const scriptCards = computed(() => {
-  // 优先用课件真实的每页标题，拿不到时退回通用讲稿
-  if (slideTitles.value.length) {
-    return slideTitles.value.map((item, i) => ({
-      page: Number(item.page) || i + 1,
-      title: item.title || t('classroom.slideUntitled', { n: i + 1 }),
-      text: ''
-    }))
-  }
-  const count = Math.min(total.value || 1, 8)
-  const notes = PAGE_NOTES.value
-  return Array.from({ length: count }, (_, i) => ({
-    page: i + 1,
-    title: notes[i % notes.length].title,
-    text: notes[i % notes.length].line
+  // 只显示课件真实的每页标题；还没生成课件时留空，由空状态占位
+  return slideTitles.value.map((item, i) => ({
+    page: Number(item.page) || i + 1,
+    title: item.title || t('classroom.slideUntitled', { n: i + 1 }),
+    text: ''
   }))
 })
 
@@ -1148,6 +1199,10 @@ async function startGenerate(trigger) {
     })
     const id = res?.data?.id
     if (!id) throw new Error('no courseware id')
+    // 课件文件已被新内容覆盖，清掉旧页图缓存，等渲染完成后重新拉
+    Object.values(slideUrls).forEach((url) => URL.revokeObjectURL(url))
+    Object.keys(slideUrls).forEach((key) => delete slideUrls[key])
+    pending.clear()
     // 记录并回写这一轮的调用次数与耗时
     msg.duration = elapsed.value
     reportStats(1, elapsed.value)
@@ -1397,15 +1452,20 @@ async function reportStats(skills, seconds) {
   }
 }
 
-async function waitCoursewareReady(id) {
+async function waitCoursewareReady(id, fromPage = 1) {
   for (let i = 0; i < 40; i++) {
     await new Promise((resolve) => setTimeout(resolve, 1000))
     try {
       const detail = (await getCourseware(id))?.data
       if (detail?.status === 'READY' && detail.slideCount) {
-        Object.values(slideUrls).forEach((url) => URL.revokeObjectURL(url))
-        Object.keys(slideUrls).forEach((key) => delete slideUrls[key])
-        pending.clear()
+        // 只让受影响的页重新拉图，前面的页保持缓存不闪
+        Object.keys(slideUrls).forEach((key) => {
+          if (Number(key) >= fromPage) {
+            URL.revokeObjectURL(slideUrls[key])
+            delete slideUrls[key]
+            pending.delete(Number(key))
+          }
+        })
         imgLoading.value = false
         total.value = detail.slideCount
         if (pageNo.value > detail.slideCount) pageNo.value = detail.slideCount
@@ -1438,16 +1498,20 @@ async function confirmSlideEdit() {
   const id = cw.value?.id
   slideEditOpen.value = false
   if (!id) return
+  // 只让被修改的这一页显示生成动画，其余页维持原样
+  editingPage.value = page
   try {
     await slideApi(`/api/coursewares/${id}/slides/${page}/edit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ instruction })
     })
-    ElMessage.success(t('classroom.pageUpdating'))
-    await waitCoursewareReady(id)
+    await waitCoursewareReady(id, page)
+    ElMessage.success(t('classroom.pageUpdated'))
   } catch (e) {
     ElMessage.error(t('classroom.pageEditFailed'))
+  } finally {
+    editingPage.value = 0
   }
 }
 
@@ -1462,12 +1526,16 @@ async function confirmSlideDelete() {
   const id = cw.value?.id
   slideDeleteOpen.value = false
   if (!id) return
+  // 只有这一页显示过场动画；删除完成后停在原位置（即自动跳到下一页）
+  deletingPage.value = page
   try {
     await slideApi(`/api/coursewares/${id}/slides/${page}`, { method: 'DELETE' })
+    await waitCoursewareReady(id, page)
     ElMessage.success(t('classroom.pageDeleted'))
-    await waitCoursewareReady(id)
   } catch (e) {
     ElMessage.error(t('classroom.pageDeleteFailed'))
+  } finally {
+    deletingPage.value = 0
   }
 }
 
@@ -1653,17 +1721,26 @@ async function loadPrepConversation() {
     const list = (Array.isArray(data.messages) ? data.messages : []).filter(
       (item) => !(item.role === 'user' && hiddenPrompts.includes(String(item.content || '').trim()))
     )
-    messages.value = list.map((item) => ({
-      id: ++uid,
-      role: item.role === 'user' ? 'user' : 'assistant',
-      page: 1,
-      text: item.content || '',
-      options: Array.isArray(item.suggestions) ? item.suggestions : [],
-      streaming: false,
-      skills: Number(item.skills || 0),
-      kbCalls: Number(item.knowledge || 0),
-      duration: Number(item.durationSeconds || 0)
-    }))
+    // 「正在为您生成课件…」是模型在出片前的过渡话术，课件已经生成完的话，
+    // 回放时直接显示完成态，避免历史对话内容与当时看到的不一致
+    const generatingMark = /正在为您生成/
+    messages.value = list.map((item) => {
+      const content = String(item.content || '')
+      const generated = item.role !== 'user' && Boolean(data.coursewareId) && generatingMark.test(content)
+      return {
+        id: ++uid,
+        role: item.role === 'user' ? 'user' : 'assistant',
+        page: 1,
+        text: generated ? t('classroom.generated') : content,
+        options: generated
+          ? [t('classroom.optContinueEdit'), t('classroom.optParseCourseware')]
+          : (Array.isArray(item.suggestions) ? item.suggestions : []),
+        streaming: false,
+        skills: Number(item.skills || 0),
+        kbCalls: Number(item.knowledge || 0),
+        duration: Number(item.durationSeconds || 0)
+      }
+    })
     // 智能搜索会话：把课程卡片补到开场白下方；没有开场白时补一条
     if (isSearchMode.value) {
       let opening = messages.value[0]
@@ -2979,7 +3056,7 @@ onBeforeUnmount(() => {
 .script-head {
   flex: none;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   padding-bottom: 10px;
 }
@@ -2988,9 +3065,58 @@ onBeforeUnmount(() => {
   font-size: 13px;
   font-weight: 600;
 }
-.script-head span {
+.script-head > span {
   font-size: 10.5px;
   color: var(--sto-text-secondary);
+}
+/* 编辑课件 / 课件讲稿 切换开关：贴在卡片右上角 */
+.script-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 58px;
+  flex: none;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(240, 238, 250, 0.9);
+  border: 1px solid rgba(109, 74, 255, 0.12);
+  isolation: isolate;
+}
+.ss-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7c5cff, #a78bfa);
+  box-shadow: 0 4px 10px rgba(109, 74, 255, 0.3);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ss-thumb.right {
+  transform: translateX(100%);
+}
+.script-switch button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 4px 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sto-text-secondary);
+  cursor: pointer;
+  transition: color 0.22s ease;
+}
+.script-switch button svg {
+  width: 13px;
+  height: 13px;
+}
+.script-switch button.on {
+  color: #fff;
 }
 .script-track {
   flex: 1;
@@ -3006,6 +3132,46 @@ onBeforeUnmount(() => {
 .script-track::-webkit-scrollbar-thumb {
   background: rgba(22, 35, 59, 0.14);
   border-radius: 999px;
+}
+/* 还没生成课件：讲稿栏展示空状态，不再显示通用讲稿卡片 */
+.script-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  border: 1px dashed rgba(22, 35, 59, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+  text-align: center;
+}
+.se-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 2px;
+  border-radius: 12px;
+  background: rgba(124, 107, 176, 0.1);
+  color: var(--sto-primary);
+}
+.se-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.se-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sto-text-secondary);
+}
+.se-sub {
+  margin: 0;
+  font-size: 11px;
+  color: var(--sto-text-faint);
 }
 .script-card {
   flex: none;
@@ -3071,8 +3237,8 @@ onBeforeUnmount(() => {
 .sa-btn {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   background: rgba(124, 92, 255, 0.12);
   color: #6b5bd2;
@@ -3109,6 +3275,19 @@ onBeforeUnmount(() => {
 .slide-edit-input:focus {
   border-color: rgba(124, 92, 255, 0.55);
   background: #fff;
+}
+/* 暗色主题下输入框跟随深色底，避免白色块突兀 */
+html[data-theme='dark'] .slide-edit-input {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(160, 140, 255, 0.26);
+  color: var(--sto-text);
+}
+html[data-theme='dark'] .slide-edit-input:focus {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(160, 140, 255, 0.55);
+}
+html[data-theme='dark'] .slide-edit-input::placeholder {
+  color: var(--sto-text-faint);
 }
 
 /* ===== 模式切换（纯图标分段控件） ===== */
@@ -3824,6 +4003,14 @@ html[data-theme='dark'] .sk-line {
 }
 html[data-theme='dark'] .script-card {
   background: rgba(255, 255, 255, 0.04);
+}
+html[data-theme='dark'] .script-empty {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+}
+html[data-theme='dark'] .script-switch {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 html[data-theme='dark'] .script-card.active {
   background: linear-gradient(180deg, rgba(124, 92, 255, 0.2), rgba(255, 255, 255, 0.04));
