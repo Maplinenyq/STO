@@ -39,37 +39,7 @@
             <span>{{ headerHint }}</span>
           </div>
           <div class="chat-actions">
-            <div class="mode-switch" role="tablist" :aria-label="$t('classroom.modeAria')">
-              <span class="mode-thumb" :class="{ right: mode === 'class' }"></span>
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="mode === 'edit'"
-                :class="{ on: mode === 'edit' }"
-                :title="$t('classroom.editMode')"
-                :aria-label="$t('classroom.editMode')"
-                @click="mode = 'edit'"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 20h4L18.5 9.5a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="mode === 'class'"
-                :class="{ on: mode === 'class' }"
-                :title="$t('classroom.classMode')"
-                :aria-label="$t('classroom.classMode')"
-                @click="mode = 'class'"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
-                  <path d="M10.2 7.6v4.8l4-2.4-4-2.4Z" fill="currentColor" />
-                  <path d="M12 16v4M8.5 20h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                </svg>
-              </button>
-            </div>
+            <ModeSwitch v-model="mode" compact />
             <button class="icon-btn" type="button" :title="$t('classroom.exitClass')" :aria-label="$t('classroom.exitClass')" @click="leave">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -79,141 +49,23 @@
         </header>
 
         <div ref="listRef" class="chat-list">
-          <div v-for="m in messages" :key="m.id" class="msg" :class="m.role">
-            <template v-if="m.role === 'user'">
-              <div class="user-block">
-                <div class="bubble user-bubble">{{ m.text }}</div>
-                <div class="user-actions">
-                  <button class="msg-act" type="button" :title="$t('classroom.edit')" :aria-label="$t('classroom.edit')" @click="editUserMessage(m)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4 20h4l10-10a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-                    </svg>
-                  </button>
-                  <button class="msg-act" type="button" :title="$t('classroom.withdraw')" :aria-label="$t('classroom.withdraw')" @click="withdrawUserMessage(m)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M5 7h14M10 7V5.5A1.5 1.5 0 0 1 11.5 4h1A1.5 1.5 0 0 1 14 5.5V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                      <path d="M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <div class="user-avatar"><QAvatar :size="30" /></div>
-            </template>
-
-            <template v-else>
-              <div class="ai-block">
-                <div class="ai-meta">
-                  <span class="ai-dot"></span>
-                  {{ isSearchMode ? $t('classroom.searchMeta') : (streamsPrep ? metaLabel(m) : $t('classroom.thought', { page: m.page || pageNo })) }}
-                </div>
-                <div class="ai-card">
-                  <div v-if="m.generating" class="ai-generating">
-                    <span class="gen-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <span class="gen-label">{{ m.text }}</span>
-                    <span class="gen-elapsed">{{ $t('classroom.elapsedSeconds', { s: elapsed }) }}</span>
-                  </div>
-                  <p v-else class="ai-text">
-                    {{ m.text }}<span v-if="m.streaming" class="caret"></span>
-                  </p>
-                  <div v-if="m.generating" class="gen-bar" aria-hidden="true"><span></span></div>
-                  <div v-if="!m.generating && m.options && m.options.length && !m.streaming" class="ai-options">
-                    <button
-                      v-for="opt in m.options"
-                      :key="opt"
-                      class="opt-chip"
-                      type="button"
-                      @click="quickAsk(opt)"
-                    >
-                      {{ opt }}
-                    </button>
-                  </div>
-                  <div v-if="!m.streaming && !m.generating" class="msg-actions">
-                    <button class="msg-act" type="button" :title="$t('classroom.copy')" :aria-label="$t('classroom.copy')" @click="copyMessage(m)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
-                        <path d="M15 5.5H6.5A1.5 1.5 0 0 0 5 7v8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                      </svg>
-                    </button>
-                    <button class="msg-act" type="button" :title="$t('classroom.regenerate')" :aria-label="$t('classroom.regenerate')" @click="regenerateMessage(m)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M20 11a8 8 0 1 0-2.3 6.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                        <path d="M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-                <div v-if="m.coursewares && m.coursewares.length" class="rec-block">
-                  <p class="rec-title">
-                    {{ $t('classroom.recommendCourses') }}
-                    <span class="rec-sub">{{ $t('classroom.coursePickHint') }}</span>
-                  </p>
-                  <div class="rec-course-grid">
-                    <button
-                      v-for="c in m.coursewares"
-                      :key="'cw-' + c.id"
-                      class="rec-course-card"
-                      type="button"
-                      @click="pickRecommendCourseware(c)"
-                    >
-                      <span class="rec-cover">
-                        <img v-if="recommendCovers[c.id]" :src="recommendCovers[c.id]" :alt="stripExt(c.fileName)" />
-                        <span v-else class="rec-cover-fallback">
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <rect x="3" y="4" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
-                            <path d="M8 21h8M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                          </svg>
-                        </span>
-                        <span class="rec-cover-chip">{{ $t('common.pages', { n: c.slideCount }) }}</span>
-                      </span>
-                      <span class="rec-course-name">{{ stripExt(c.fileName) }}</span>
-                    </button>
-                  </div>
-                </div>
-                <div v-if="m.teachers && m.teachers.length" class="rec-block">
-                  <p class="rec-title">
-                    {{ $t('classroom.recommendTeachers') }}
-                    <span class="rec-sub">{{ $t('classroom.teacherPickHint') }}</span>
-                  </p>
-                  <div class="rec-teacher-grid">
-                    <button
-                      v-for="item in m.teachers"
-                      :key="'t-' + item.id"
-                      class="rec-teacher-card"
-                      :class="{ selected: teacher && teacher.id === item.id }"
-                      type="button"
-                      @click="pickRecommendTeacher(item)"
-                    >
-                      <img v-if="item.avatarUrl" class="rec-avatar" :src="item.avatarUrl" alt="" />
-                      <Live2DTeacher
-                        v-else-if="item.modelType === 'live2d' && item.live2dModel"
-                        :key="'rc-' + item.id + item.live2dModel"
-                        :model-url="item.live2dModel"
-                        :frame="teacherCardFrame(item)"
-                        class="rec-live2d"
-                      />
-                      <QAvatar v-else class="rec-avatar" :size="30" variant="teacher" />
-                      <span class="rec-main">
-                        <span class="rec-name">{{ item.name }}</span>
-                        <span class="rec-tag-row">
-                          <span v-for="tag in teacherTagList(item)" :key="tag" class="rec-tag">{{ tag }}</span>
-                        </span>
-                      </span>
-                      <span v-if="teacher && teacher.id === item.id" class="rec-check">✓</span>
-                    </button>
-                  </div>
-                </div>
-                <div v-if="m.switchButton" class="switch-class-row">
-                  <button class="switch-class-btn" type="button" @click="goLearningPage">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
-                      <path d="M10.2 7.6v4.8l4-2.4-4-2.4Z" fill="currentColor" />
-                    </svg>
-                    {{ $t('classroom.switchLearning') }}
-                  </button>
-                </div>
-              </div>
-            </template>
-          </div>
+          <ChatMessage
+            v-for="m in messages"
+            :key="m.id"
+            :m="m"
+            :meta="metaText(m)"
+            :elapsed="elapsed"
+            :covers="recommendCovers"
+            :selected-teacher-id="teacher?.id ?? null"
+            @edit-user="editUserMessage(m)"
+            @withdraw-user="withdrawUserMessage(m)"
+            @copy="copyMessage(m)"
+            @regenerate="regenerateMessage(m)"
+            @quick-ask="quickAsk"
+            @pick-course="pickRecommendCourseware"
+            @pick-teacher="pickRecommendTeacher"
+            @switch-class="goLearningPage"
+          />
 
           <div v-if="thinking" class="msg assistant">
             <div class="think-row">
@@ -224,389 +76,67 @@
           </div>
         </div>
 
-        <div class="composer">
-          <div v-if="attachments.length" class="composer-files">
-            <span v-for="(file, i) in attachments" :key="file.name + i" class="file-chip">
-              <svg class="file-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-                <path d="M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-              </svg>
-              <span class="file-name">{{ file.name }}</span>
-              <button class="file-remove" type="button" :aria-label="$t('common.remove')" @click="removeAttachment(i)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
-              </button>
-            </span>
-          </div>
-          <textarea
-            v-model="draft"
-            rows="1"
-            :placeholder="$t('classroom.composerPlaceholder')"
-            @input="onDraftInput"
-            @keydown.enter.exact.prevent="send()"
-          ></textarea>
-          <div class="composer-bar">
-            <div class="composer-tools">
-              <button class="tool-attach" type="button" :title="$t('classroom.attach')" :aria-label="$t('classroom.attach')" @click="fileInput?.click()">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M21 11.5 12.5 20a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10.5 18a2 2 0 0 1-2.8-2.8l7.8-7.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <input
-                ref="fileInput"
-                class="file-input"
-                type="file"
-                multiple
-                accept=".pdf,.ppt,.pptx,.doc,.docx,.txt,.md"
-                @change="onPickFiles"
-              />
-            </div>
-            <div class="composer-actions">
-              <button
-                class="voice-btn"
-                :class="{ recording: voiceState === 'recording', busy: voiceState === 'recognizing' }"
-                type="button"
-                :title="voiceTitle"
-                :aria-label="voiceTitle"
-                :disabled="voiceState === 'recognizing'"
-                @click="toggleVoice"
-              >
-                <span v-if="voiceState === 'recording'" class="voice-waves" aria-hidden="true"><i></i><i></i><i></i></span>
-                <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8" />
-                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                </svg>
-              </button>
-              <button class="send-btn" type="button" :disabled="!draft.trim() || thinking" @click="send()">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
+        <ChatComposer v-model="draft" :thinking="thinking" @send="send()" @draft-input="onDraftInput" />
       </section>
 
       <!-- 上课模式：左侧虚拟教师形象 -->
-      <section v-else class="teacher-stage">
-        <div class="ts-glow glow-a"></div>
-        <div class="ts-glow glow-b"></div>
-
-        <header class="ts-head">
-          <div class="teacher-orb small" :class="{ speaking: speaking }">
-            <img v-if="teacherAvatar" :src="teacherAvatar" alt="" class="orb-img" />
-            <QAvatar v-else :size="36" variant="teacher" />
-            <span class="orb-ring"></span>
-          </div>
-          <div class="chat-ident">
-            <strong>{{ $t('classroom.classMode') }} · {{ title }}</strong>
-            <span class="ident-status">
-              <i class="live-dot"></i>{{ speaking ? $t('classroom.speakingStatus', { name: teacherName }) : $t('classroom.lecturing', { name: teacherName }) }}
-            </span>
-          </div>
-          <div class="chat-actions">
-            <div class="mode-switch" role="tablist" :aria-label="$t('classroom.modeAria')">
-              <span class="mode-thumb" :class="{ right: mode === 'class' }"></span>
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="mode === 'edit'"
-                :class="{ on: mode === 'edit' }"
-                :title="$t('classroom.editMode')"
-                :aria-label="$t('classroom.editMode')"
-                @click="mode = 'edit'"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 20h4L18.5 9.5a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="mode === 'class'"
-                :class="{ on: mode === 'class' }"
-                :title="$t('classroom.classMode')"
-                :aria-label="$t('classroom.classMode')"
-                @click="mode = 'class'"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
-                  <path d="M10.2 7.6v4.8l4-2.4-4-2.4Z" fill="currentColor" />
-                  <path d="M12 16v4M8.5 20h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                </svg>
-              </button>
-            </div>
-            <button class="icon-btn" type="button" :title="$t('classroom.exitClass')" :aria-label="$t('classroom.exitClass')" @click="leave">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-          </div>
-        </header>
-
-        <div class="ts-figure" :class="{ speaking }">
-          <Live2DTeacher
-            v-if="isLive2D"
-            :key="modelUrl"
-            :model-url="modelUrl"
-            :speaking="speaking"
-          />
-          <div v-else class="ts-portrait">
-            <img v-if="teacherAvatar" :src="teacherAvatar" :alt="teacherName" />
-            <div v-else class="portrait-fallback">{{ teacherName.slice(0, 1) }}</div>
-          </div>
-        </div>
-
-        <div class="ts-caption">
-          <span class="cap-bar"></span>
-          <p>{{ latestTeacherText }}</p>
-        </div>
-
-        <div class="ts-tags">
-          <span>{{ $t('classroom.tagVoice') }}</span>
-          <span>{{ $t('classroom.tagQA') }}</span>
-          <span>{{ $t('classroom.tagQuiz') }}</span>
-        </div>
-        <p class="ts-credit">{{ isLive2D ? $t('classroom.creditLive2d') : $t('classroom.creditAi') }}</p>
-      </section>
+      <TeacherStage
+        v-else
+        :mode="mode"
+        :teacher-avatar="teacherAvatar"
+        :teacher-name="teacherName"
+        :speaking="speaking"
+        :title="title"
+        :is-live2d="isLive2D"
+        :model-url="modelUrl"
+        :latest-text="latestTeacherText"
+        @update:mode="mode = $event"
+        @exit="leave"
+      />
 
       <!-- 右：课件 + 讲稿/课堂互动 -->
       <section class="board">
-        <div class="slide-panel">
-          <div class="slide-stage" :class="{ loading: imgLoading, empty: !currentUrl }">
-            <Transition name="slide-fade" mode="out-in">
-              <div v-if="deckPreparing || editingPage === pageNo || deletingPage === pageNo" key="deck-skeleton" class="deck-skeleton">
-                <span class="deck-line w1"></span>
-                <span class="deck-line w2"></span>
-                <div class="deck-row">
-                  <span class="deck-card"></span>
-                  <span class="deck-card"></span>
-                </div>
-                <p class="deck-hint"><i class="deck-dot"></i>{{ editingPage === pageNo ? $t('classroom.pageUpdating') : (deletingPage === pageNo ? $t('classroom.pageDeleting') : $t('classroom.deckGenerating')) }}<span class="deck-timer">{{ $t('classroom.elapsedSeconds', { s: elapsed }) }}</span></p>
-              </div>
-              <div v-else-if="currentUrl" :key="pageNo" class="slide-frame">
-                <img class="slide-img" :src="currentUrl" :alt="$t('classroom.slideAlt', { n: pageNo })" />
-              </div>
-              <div v-else-if="imgLoading" key="skeleton" class="slide-holder">
-                <div class="slide-skeleton"></div>
-              </div>
-              <div v-else key="empty" class="slide-holder">
-                <div class="slide-empty">
-                  <span class="empty-icon">
-                    <svg viewBox="0 0 48 48" aria-hidden="true">
-                      <rect x="7" y="10" width="34" height="23" rx="4" fill="none" stroke="currentColor" stroke-width="2.2" />
-                      <path d="M24 33v6M18 39h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-                      <path d="M20.5 17.5v7.5l6.5-3.75-6.5-3.75Z" fill="currentColor" />
-                    </svg>
-                  </span>
-                  <p class="empty-title">{{ isSearchMode ? $t('classroom.searchSlideTitle') : $t('classroom.slidePreparing') }}</p>
-                  <p class="empty-hint">{{ isSearchMode ? $t('classroom.searchSlideHint') : $t('classroom.slidePreparingHint') }}</p>
-                </div>
-              </div>
-            </Transition>
+        <DeckPreview
+          :url="currentUrl"
+          :total="total"
+          :page-no="pageNo"
+          :preparing="deckPreparing"
+          :editing-page="editingPage"
+          :deleting-page="deletingPage"
+          :elapsed="elapsed"
+          :loading="imgLoading"
+          :is-search-mode="isSearchMode"
+          @prev="prevPage"
+          @next="nextPage"
+        />
 
-            <!-- 左右翻页按钮，占用两侧留白，不遮挡课件 -->
-            <button v-if="total" class="slide-arrow prev" type="button" :disabled="pageNo <= 1" :title="$t('pager.prev')" @click="prevPage">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-            <button v-if="total" class="slide-arrow next" type="button" :disabled="pageNo >= (total || 1)" :title="$t('pager.next')" @click="nextPage">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M10 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-
-            <div class="progress-line">
-              <span :style="{ width: progress + '%' }"></span>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="mode === 'edit'" class="script-panel">
-          <header class="script-head">
-            <strong>{{ scriptMode === 'edit' ? $t('classroom.editCourseware') : $t('classroom.scriptTitle') }}</strong>
-            <span>{{ scriptMode === 'edit' ? $t('classroom.editCoursewareSub') : $t('classroom.scriptSub') }}</span>
-            <div class="script-switch" role="tablist" :aria-label="$t('classroom.scriptSwitchAria')">
-              <span class="ss-thumb" :class="{ right: scriptMode === 'script' }"></span>
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="scriptMode === 'edit'"
-                :class="{ on: scriptMode === 'edit' }"
-                :title="$t('classroom.editCourseware')"
-                :aria-label="$t('classroom.editCourseware')"
-                @click="scriptMode = 'edit'"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 20h4L18.5 9.5a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="scriptMode === 'script'"
-                :class="{ on: scriptMode === 'script' }"
-                :title="$t('classroom.scriptTitle')"
-                :aria-label="$t('classroom.scriptTitle')"
-                @click="scriptMode = 'script'"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 6a2 2 0 0 1 2-2h9.5v16H6a2 2 0 0 1-2-2V6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-                  <path d="M8 8.5h4.5M8 12h4.5M8 15.5h2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                </svg>
-              </button>
-            </div>
-          </header>
-          <div class="script-track" @wheel="onScriptWheel">
-            <template v-if="deckPreparing">
-              <div v-for="n in 3" :key="'sk' + n" class="script-card script-skeleton">
-                <span class="sk-line sk-idx"></span>
-                <span class="sk-line sk-title"></span>
-                <span class="sk-line sk-text"></span>
-              </div>
-            </template>
-            <div v-else-if="scriptMode === 'edit' && !scriptCards.length" class="script-empty">
-              <span class="se-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                  <rect x="3" y="4" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-                  <path d="M7 9h6M7 12.5h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                  <path d="M9 20h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                </svg>
-              </span>
-              <p class="se-title">{{ $t('classroom.scriptEmptyTitle') }}</p>
-              <p class="se-sub">{{ $t('classroom.scriptEmptySub') }}</p>
-            </div>
-            <!-- 讲稿模式：生成课堂讲解的能力还没做，先用统一占位 -->
-            <div v-else-if="scriptMode === 'script'" class="script-empty">
-              <span class="se-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-                  <path d="M10.2 8.6v6.8l5.6-3.4-5.6-3.4Z" fill="currentColor" />
-                </svg>
-              </span>
-              <p class="se-title">{{ $t('classroom.scriptPendingTitle') }}</p>
-              <p class="se-sub">{{ $t('classroom.scriptPendingSub') }}</p>
-            </div>
-            <template v-else>
-              <button
-                v-for="card in scriptCards"
-                :key="card.page"
-                class="script-card"
-                :class="{ active: card.page === pageNo }"
-                type="button"
-                @click="goPage(card.page)"
-              >
-                <span class="script-idx">{{ String(card.page).padStart(2, '0') }}</span>
-                <span class="script-title">{{ card.title }}</span>
-                <span v-if="card.text" class="script-text">{{ card.text }}</span>
-                <span class="script-actions">
-                  <span class="sa-btn" role="button" :title="$t('classroom.editPage')" @click.stop="editSlidePage(card.page)">
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <path d="M11.2 2.4l2.4 2.4L6 12.4 3.4 13l.6-2.6 7.2-7.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-                    </svg>
-                  </span>
-                  <span class="sa-btn del" role="button" :title="$t('classroom.deletePage')" @click.stop="deleteSlidePage(card.page)">
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <path d="M3.4 4.8h9.2M6.4 4.8V3.2h3.2v1.6M4.9 4.8l.6 8h5l.6-8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  </span>
-                </span>
-              </button>
-            </template>
-          </div>
-        </div>
+        <ScriptPanel
+          v-if="mode === 'edit'"
+          v-model="scriptMode"
+          :cards="scriptCards"
+          :page-no="pageNo"
+          :preparing="deckPreparing"
+          @go-page="goPage"
+          @edit-page="editSlidePage"
+          @delete-page="deleteSlidePage"
+        />
 
         <!-- 上课模式：教师与学生互动聊天 -->
-        <div v-else class="class-chat">
-          <header class="cc-head">
-            <strong>{{ $t('classroom.interactionTitle') }}</strong>
-            <span>{{ $t('classroom.interactionSub') }}</span>
-          </header>
-
-          <div ref="classListRef" class="cc-list">
-            <div v-for="m in messages" :key="m.id" class="cc-msg" :class="m.role">
-              <template v-if="m.role === 'assistant'">
-                <div class="cc-avatar">
-                  <img v-if="teacherAvatar" :src="teacherAvatar" :alt="teacherName" class="cc-avatar-img" />
-                  <span v-else>AI</span>
-                </div>
-                <div class="cc-body">
-                  <div class="cc-name">{{ teacherName }}</div>
-                  <div class="cc-bubble">
-                    <p>
-                      {{ m.text }}<span v-if="m.streaming" class="caret"></span>
-                    </p>
-                    <button class="cc-play" type="button" :title="$t('classroom.playVoice')">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor" />
-                      </svg>
-                    </button>
-                  </div>
-                  <div v-if="m.options && m.options.length && !m.streaming" class="ai-options">
-                    <button
-                      v-for="opt in m.options"
-                      :key="opt"
-                      class="opt-chip"
-                      type="button"
-                      @click="quickAsk(opt)"
-                    >
-                      {{ opt }}
-                    </button>
-                  </div>
-                  <div v-if="!m.streaming" class="msg-actions">
-                    <button class="msg-act" type="button" :title="$t('classroom.copy')" :aria-label="$t('classroom.copy')" @click="copyMessage(m)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
-                        <path d="M15 5.5H6.5A1.5 1.5 0 0 0 5 7v8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                      </svg>
-                    </button>
-                    <button class="msg-act" type="button" :title="$t('classroom.regenerate')" :aria-label="$t('classroom.regenerate')" @click="regenerateMessage(m)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M20 11a8 8 0 1 0-2.3 6.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                        <path d="M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              </template>
-
-              <template v-else>
-                <div class="cc-user">
-                  <div class="cc-bubble me">{{ m.text }}</div>
-                  <div class="cc-user-actions">
-                    <button class="msg-act" type="button" :title="$t('classroom.edit')" :aria-label="$t('classroom.edit')" @click="editUserMessage(m)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 20h4l10-10a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-                      </svg>
-                    </button>
-                    <button class="msg-act" type="button" :title="$t('classroom.withdraw')" :aria-label="$t('classroom.withdraw')" @click="withdrawUserMessage(m)">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 7h14M10 7V5.5A1.5 1.5 0 0 1 11.5 4h1A1.5 1.5 0 0 1 14 5.5V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                        <path d="M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-                <div class="cc-avatar"><QAvatar :size="26" /></div>
-              </template>
-            </div>
-
-            <div v-if="thinking" class="cc-thinking">
-              <span class="think-dot"></span>
-              {{ $t('classroom.thinkingName', { name: teacherName }) }}<span class="think-dots"><i></i><i></i><i></i></span>
-            </div>
-          </div>
-
-          <div class="cc-input">
-            <input
-              v-model="draft"
-              type="text"
-              :placeholder="$t('classroom.askPlaceholder', { name: teacherName })"
-              @keydown.enter.prevent="send()"
-            />
-            <button type="button" :disabled="!draft.trim() || thinking" @click="send()">{{ $t('classroom.send') }}</button>
-          </div>
-        </div>
+        <ClassChatPanel
+          v-else
+          ref="classChatRef"
+          v-model="draft"
+          :messages="messages"
+          :thinking="thinking"
+          :teacher-name="teacherName"
+          :teacher-avatar="teacherAvatar"
+          @send="send()"
+          @quick-ask="quickAsk"
+          @copy="copyMessage"
+          @regenerate="regenerateMessage"
+          @edit-user="editUserMessage"
+          @withdraw-user="withdrawUserMessage"
+        />
       </section>
     </main>
   </div>
@@ -618,12 +148,16 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/BaseDialog.vue'
 import { ElMessage } from 'element-plus'
-import Live2DTeacher from '@/components/Live2DTeacher.vue'
-import QAvatar from '@/components/QAvatar.vue'
 import ayouAvatar from '@/assets/ayou-avatar.jpg'
 import { bindPrepContext, generateCourseware, getCourseware, getPrepConversation, getTeacher, getTeacherList, getTeacherPreference, prepTitle, recommendCoursewares, rollbackPrepConversation, searchCoursewares, setTeacherPreference } from '@/api'
 import { useUserStore } from '@/stores/user'
-import { useVoiceInput } from '@/composables/useVoiceInput'
+import ModeSwitch from '@/components/classroom/ModeSwitch.vue'
+import ChatMessage from '@/components/classroom/ChatMessage.vue'
+import ChatComposer from '@/components/classroom/ChatComposer.vue'
+import DeckPreview from '@/components/classroom/DeckPreview.vue'
+import ScriptPanel from '@/components/classroom/ScriptPanel.vue'
+import TeacherStage from '@/components/classroom/TeacherStage.vue'
+import ClassChatPanel from '@/components/classroom/ClassChatPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -709,10 +243,6 @@ const imgLoading = ref(false)
 const pending = new Set()
 
 const currentUrl = computed(() => slideUrls[pageNo.value] || '')
-const progress = computed(() => {
-  if (!total.value) return 0
-  return Math.round((pageNo.value / total.value) * 100)
-})
 
 async function fetchBlob(page) {
   const headers = {}
@@ -772,43 +302,9 @@ const messages = ref([])
 const draft = ref('')
 const thinking = ref(false)
 const listRef = ref(null)
-const classListRef = ref(null)
+const classChatRef = ref(null)
 let streamTimer = null
 const streamingCount = ref(0)
-
-// 引入附件（本地选择，暂不上传）
-const fileInput = ref(null)
-const attachments = ref([])
-const MAX_ATTACHMENTS = 5
-const MAX_FILE_SIZE = 20 * 1024 * 1024
-
-function onPickFiles(event) {
-  const files = Array.from(event.target.files || [])
-  for (const file of files) {
-    if (attachments.value.length >= MAX_ATTACHMENTS) {
-      ElMessage.warning(t('home.attachmentLimit', { count: MAX_ATTACHMENTS }))
-      break
-    }
-    if (file.size > MAX_FILE_SIZE) {
-      ElMessage.warning(t('home.attachmentTooLarge', { size: 20 }))
-      continue
-    }
-    if (attachments.value.some((item) => item.name === file.name && item.size === file.size)) {
-      continue
-    }
-    attachments.value.push({ name: file.name, size: file.size, raw: file })
-  }
-  event.target.value = ''
-}
-
-function removeAttachment(index) {
-  attachments.value.splice(index, 1)
-}
-
-// 语音输入：与首页共用同一套录音转写逻辑
-const { state: voiceState, title: voiceTitle, toggle: toggleVoice } = useVoiceInput((text) => {
-  draft.value = draft.value ? `${draft.value} ${text}` : text
-})
 
 const speaking = computed(() => thinking.value || streamingCount.value > 0)
 const headerHint = computed(() => {
@@ -910,9 +406,8 @@ function seedMessages() {
 
 async function scrollToBottom() {
   await nextTick()
-  ;[listRef.value, classListRef.value].forEach((el) => {
-    if (el) el.scrollTop = el.scrollHeight
-  })
+  if (listRef.value) listRef.value.scrollTop = listRef.value.scrollHeight
+  classChatRef.value?.scroll()
 }
 
 function buildReply(question) {
@@ -984,6 +479,13 @@ function metaLabel(m) {
   return seconds > 0
     ? t('classroom.callStatsWithTime', { tools, seconds })
     : t('classroom.callStats', { tools })
+}
+
+// 气泡顶部的状态说明：搜索场景 / 备课场景 / 本地课件
+function metaText(m) {
+  if (isSearchMode.value) return t('classroom.searchMeta')
+  if (streamsPrep.value) return metaLabel(m)
+  return t('classroom.thought', { page: m.page || pageNo.value })
 }
 
 // 当前会话关联的课件：已加载取详情 id，否则用路由里的课件 id
@@ -1330,27 +832,6 @@ function onDraftInput() {
 }
 
 /* ---------- 智能搜索：开场白 + 推荐卡片 ---------- */
-function stripExt(name) {
-  return String(name || '').replace(/\.[^.]+$/, '')
-}
-
-function teacherTagList(item) {
-  const tags = String(item?.tags || '')
-    .split(/[,，]/)
-    .map((tag) => tag.trim())
-    .filter(Boolean)
-    .slice(0, 2)
-  return tags.length ? tags : [t('classroom.onlineStatus')]
-}
-
-// 与教师管理页一致：全身校服模型裁半身，胸像模型完整展示
-function teacherCardFrame(item) {
-  const url = item?.live2dModel || ''
-  return ['/chitose/', '/hibiki/', '/tsumiki/', '/z16/', '/haru/'].some((key) => url.includes(key))
-    ? 'bust'
-    : 'contain'
-}
-
 // 把老师名单的姓名和性格标签整理成提示词上下文
 function buildTeacherOptions() {
   const pool = recommendedTeachers.value.length ? recommendedTeachers.value : allTeachers.value
@@ -1396,16 +877,6 @@ async function loadOutline(coursewareId) {
   } catch (e) {
     // 没有清单时保持通用讲稿
   }
-}
-
-// 讲稿卡片横向排列：鼠标在卡片区滚轮时转成横向滚动
-function onScriptWheel(e) {
-  const el = e.currentTarget
-  if (!el || el.scrollWidth <= el.clientWidth) return
-  const delta = e.deltaY || e.deltaX
-  if (!delta) return
-  e.preventDefault()
-  el.scrollLeft += delta
 }
 
 // 单页编辑 / 删除：重写整份 pptx 后等页图重新渲染再刷新
@@ -1873,28 +1344,6 @@ onBeforeUnmount(() => {
   font-family: var(--sto-font);
 }
 
-/* ===== 顶栏 ===== */
-.topbar {
-  position: relative;
-  z-index: 4;
-  height: 48px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 12px;
-  padding: 0 14px;
-  background: rgba(255, 255, 255, 0.82);
-  border-bottom: 1px solid rgba(22, 35, 59, 0.06);
-  backdrop-filter: blur(16px);
-}
-.tb-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
 .icon-btn {
   width: 34px;
   height: 34px;
@@ -1918,46 +1367,44 @@ onBeforeUnmount(() => {
   border-color: #5a3fd0;
   box-shadow: 0 6px 16px rgba(109, 74, 255, 0.28);
 }
-.tb-meta {
-  min-width: 0;
-}
-.tb-title {
-  margin: 0;
-  font-family: var(--sto-font-display);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tb-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.teacher-orb {
+  position: relative;
+  width: 44px;
+  height: 44px;
   flex: none;
-}
-.live-dot {
-  width: 6px;
-  height: 6px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5);
-  animation: pulse-dot 2s infinite;
+  background: radial-gradient(circle at 32% 26%, #c7b8ff, #7c5cff 55%, #4c2fd6 100%);
+  box-shadow: 0 8px 18px rgba(109, 74, 255, 0.32);
 }
-.tb-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: #f2f0ff;
-  color: var(--sto-primary);
-  font-size: 11px;
+.teacher-orb.small {
+  width: 36px;
+  height: 36px;
 }
-.tb-chip svg {
-  width: 13px;
-  height: 13px;
+.orb-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+}
+/* 阿优头像为半身构图，稍微下移取景，露出完整面部 */
+.ayou-orb {
+  object-position: center 32%;
+}
+.orb-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid rgba(109, 74, 255, 0.35);
+  animation: ring-breathe 3.2s ease-in-out infinite;
+}
+.teacher-orb.speaking .orb-ring {
+  border-color: rgba(109, 74, 255, 0.65);
+  animation-duration: 1.4s;
 }
 
 /* ===== 主体 ===== */
@@ -2011,11 +1458,6 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: var(--sto-text-secondary);
 }
-.ident-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
 /* 头部右侧：模式切换 + 返回 */
 .chat-actions {
   margin-left: auto;
@@ -2023,10 +1465,6 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.chat-actions .mode-switch button {
-  width: 100%;
-  padding: 5px 0;
 }
 .chat-list {
   flex: 1;
@@ -2056,466 +1494,6 @@ onBeforeUnmount(() => {
 }
 .msg {
   animation: msg-in 0.32s ease both;
-}
-.msg.user {
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.user-block {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  min-width: 0;
-  max-width: 82%;
-}
-.user-avatar {
-  flex: none;
-  margin-top: 1px;
-  filter: drop-shadow(0 4px 8px rgba(22, 35, 59, 0.12));
-}
-.user-bubble {
-  max-width: 100%;
-  padding: 10px 14px;
-  border-radius: 16px 4px 16px 16px;
-  background: linear-gradient(135deg, #7c5cff, #a78bfa);
-  color: #fff;
-  font-size: 14px;
-  line-height: 1.7;
-  box-shadow: 0 8px 20px rgba(109, 74, 255, 0.24);
-}
-/* 悬停或聚焦时在学生气泡左侧浮出编辑 / 撤回 */
-.user-actions {
-  position: absolute;
-  z-index: 3;
-  top: 50%;
-  right: 100%;
-  margin-right: 7px;
-  padding: 3px;
-  display: flex;
-  gap: 2px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(22, 35, 59, 0.08);
-  box-shadow: 0 6px 16px rgba(22, 35, 59, 0.12);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-50%);
-  transition: opacity 0.18s ease;
-}
-/* 透明桥接区：覆盖气泡与按钮之间的空隙，移动鼠标时不会丢失悬停态 */
-.user-actions::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: 8px;
-}
-.user-actions .msg-act {
-  width: 22px;
-  height: 22px;
-}
-.msg.user:hover .user-actions,
-.msg.user:focus-within .user-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-.ai-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 2px 7px;
-  font-size: 11.5px;
-  color: var(--sto-text-secondary);
-}
-.ai-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #22c55e;
-}
-.ai-card {
-  padding: 12px 14px;
-  border: 1px solid rgba(22, 35, 59, 0.07);
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 8px 22px rgba(22, 35, 59, 0.05);
-}
-.ai-text {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.8;
-  color: #24324a;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.caret {
-  display: inline-block;
-  width: 2px;
-  height: 13px;
-  margin-left: 2px;
-  vertical-align: -2px;
-  background: var(--sto-primary);
-  animation: blink 0.9s steps(1) infinite;
-}
-/* 生成中：跳动三点 + 流光进度条，替代静态占位 */
-.ai-generating {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 22px;
-}
-.gen-elapsed {
-  margin-left: auto;
-  flex: none;
-  font-size: 11.5px;
-  color: var(--sto-text-faint);
-  font-variant-numeric: tabular-nums;
-}
-.deck-timer {
-  margin-left: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.gen-dots {
-  display: inline-flex;
-  gap: 4px;
-}
-.gen-dots i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--sto-primary);
-  animation: dot-bounce 1.1s infinite;
-}
-.gen-dots i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.gen-dots i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-.gen-label {
-  font-size: 14px;
-  color: #24324a;
-}
-.gen-bar {
-  position: relative;
-  height: 4px;
-  margin-top: 10px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(109, 74, 255, 0.1);
-}
-.gen-bar span {
-  position: absolute;
-  top: 0;
-  left: -40%;
-  width: 40%;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    rgba(109, 74, 255, 0) 0%,
-    var(--sto-primary) 50%,
-    rgba(109, 74, 255, 0) 100%
-  );
-  animation: gen-slide 1.4s ease-in-out infinite;
-}
-@keyframes gen-slide {
-  0% {
-    left: -40%;
-  }
-  100% {
-    left: 100%;
-  }
-}
-.ai-options {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 11px;
-}
-.opt-chip {
-  width: fit-content;
-  max-width: 100%;
-  padding: 8px 12px;
-  text-align: left;
-  white-space: normal;
-  word-break: break-word;
-  line-height: 1.5;
-  border: 1px solid rgba(109, 74, 255, 0.16);
-  border-radius: 999px;
-  background: #f7f5ff;
-  color: var(--sto-primary);
-  font-family: var(--sto-font);
-  font-size: 12.5px;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-.opt-chip:hover {
-  background: var(--sto-primary);
-  border-color: var(--sto-primary);
-  color: #fff;
-  transform: translateY(-1px);
-}
-/* 单条回复底部：复制 / 编辑 / 撤回 */
-.msg-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 4px;
-  margin-top: 8px;
-  opacity: 0.55;
-  transition: opacity 0.18s ease;
-}
-.ai-card:hover .msg-actions {
-  opacity: 1;
-}
-
-/* 智能搜索：推荐课程 / 老师卡片 */
-.rec-block {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 10px;
-}
-.rec-title {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--sto-text-secondary);
-}
-.rec-sub {
-  margin-left: 6px;
-  font-weight: 400;
-  opacity: 0.8;
-}
-/* 推荐老师：两列小卡片，露出头像即可 */
-.rec-teacher-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.rec-teacher-card {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  padding: 6px 8px;
-  text-align: left;
-  border: 1px solid rgba(109, 74, 255, 0.14);
-  border-radius: 10px;
-  background: #f9f8ff;
-  font-family: var(--sto-font);
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-.rec-teacher-card:hover {
-  border-color: rgba(109, 74, 255, 0.4);
-  background: #f3f0ff;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(109, 74, 255, 0.1);
-}
-.rec-teacher-card.selected {
-  border-color: var(--sto-primary);
-  background: #f1edff;
-}
-.switch-class-row {
-  margin-top: 10px;
-}
-.switch-class-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #7c5cff, #5a3fd0);
-  color: #fff;
-  font-family: var(--sto-font);
-  font-size: 12.5px;
-  cursor: pointer;
-  box-shadow: 0 8px 18px rgba(109, 74, 255, 0.25);
-  transition: all 0.18s ease;
-}
-.switch-class-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 22px rgba(109, 74, 255, 0.32);
-}
-.switch-class-btn svg {
-  width: 15px;
-  height: 15px;
-}
-/* 推荐课程：两列封面卡片 */
-.rec-course-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.rec-course-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0;
-  text-align: left;
-  border: none;
-  background: transparent;
-  font-family: var(--sto-font);
-  cursor: pointer;
-}
-.rec-cover {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  border: 1px solid rgba(109, 74, 255, 0.14);
-  border-radius: 10px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #efeaff, #e6f0ff);
-}
-.rec-cover img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.25s ease;
-}
-.rec-course-card:hover .rec-cover img {
-  transform: scale(1.04);
-}
-.rec-cover-fallback {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--sto-primary);
-}
-.rec-cover-fallback svg {
-  width: 22px;
-  height: 22px;
-}
-.rec-cover-chip {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.6);
-  color: #fff;
-  font-size: 10px;
-  line-height: 1.5;
-}
-.rec-course-name {
-  font-size: 12.5px;
-  color: #24324a;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rec-teacher-card .rec-name {
-  font-size: 12px;
-}
-.rec-tag-row {
-  display: flex;
-  gap: 3px;
-  overflow: hidden;
-}
-.rec-tag {
-  flex: none;
-  max-width: 62px;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: #efeaff;
-  color: var(--sto-primary);
-  font-size: 10px;
-  line-height: 1.4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.rec-check {
-  flex: none;
-  margin-left: auto;
-  width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--sto-primary);
-  color: #fff;
-  font-size: 10px;
-  line-height: 1;
-}
-.rec-avatar {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: #efeaff;
-}
-/* Live2D 老师：卡片里展示与管理页一致的真实形象 */
-.rec-live2d {
-  flex: none;
-  width: 40px;
-  height: 46px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: linear-gradient(160deg, #efeaff, #e6f0ff);
-}
-.rec-live2d :deep(.live2d-fallback) {
-  gap: 0;
-}
-.rec-live2d :deep(.fallback-orb) {
-  width: 100%;
-  height: 100%;
-  border-radius: 10px;
-  font-size: 9px;
-  box-shadow: none;
-}
-.rec-live2d :deep(.live2d-fallback p) {
-  display: none;
-}
-.rec-main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.rec-name {
-  font-size: 13px;
-  color: #24324a;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.msg-act {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: #9aa6bb;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-.msg-act svg {
-  width: 14px;
-  height: 14px;
-}
-.msg-act:hover:not(:disabled) {
-  background: rgba(109, 74, 255, 0.1);
-  color: var(--sto-primary);
-}
-.msg-act:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
 }
 .think-row {
   display: inline-flex;
@@ -2551,220 +1529,6 @@ onBeforeUnmount(() => {
   animation-delay: 0.3s;
 }
 
-/* ===== 输入区 ===== */
-.composer {
-  flex: none;
-  margin: 0 12px 12px;
-  padding: 10px 12px 8px;
-  border: 1px solid rgba(109, 74, 255, 0.12);
-  border-radius: 16px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(238, 234, 255, 0.42));
-  backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 10px 26px rgba(22, 35, 59, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-}
-.composer:focus-within {
-  border-color: rgba(109, 74, 255, 0.32);
-  box-shadow: 0 12px 30px rgba(109, 74, 255, 0.1);
-}
-.composer textarea {
-  width: 100%;
-  min-height: 42px;
-  max-height: 96px;
-  border: none;
-  outline: none;
-  resize: none;
-  background: transparent;
-  color: var(--sto-text-dark);
-  font-family: var(--sto-font);
-  font-size: 13.5px;
-  line-height: 1.7;
-}
-.composer textarea::placeholder {
-  color: #9aa6bb;
-}
-.composer-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.composer-tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.tool-attach {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  margin-left: 4px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: #9aa6bb;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-.tool-attach svg {
-  width: 14px;
-  height: 14px;
-}
-.tool-attach:hover {
-  background: #f2f0ff;
-  color: var(--sto-primary);
-}
-.composer-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.voice-btn {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: #f3f5fb;
-  color: #8a97ab;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-.voice-btn svg {
-  width: 16px;
-  height: 16px;
-}
-.voice-btn:hover {
-  background: #f2f0ff;
-  color: var(--sto-primary);
-}
-/* 录音中：红色底色 + 声波条 */
-.voice-btn.recording {
-  background: linear-gradient(135deg, #ff7a8a, #ef4444);
-  color: #fff;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
-}
-.voice-btn.recording:hover {
-  background: linear-gradient(135deg, #ff7a8a, #ef4444);
-  color: #fff;
-}
-.voice-btn.busy {
-  cursor: progress;
-  opacity: 0.75;
-}
-.voice-waves {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 14px;
-}
-.voice-waves i {
-  width: 2px;
-  height: 5px;
-  border-radius: 2px;
-  background: currentColor;
-  animation: voice-wave 0.9s ease-in-out infinite;
-}
-.voice-waves i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.voice-waves i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-@keyframes voice-wave {
-  0%,
-  100% {
-    height: 4px;
-  }
-  50% {
-    height: 14px;
-  }
-}
-.file-input {
-  display: none;
-}
-.composer-files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.file-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 220px;
-  height: 26px;
-  padding: 0 6px 0 9px;
-  border-radius: 999px;
-  background: rgba(124, 92, 255, 0.1);
-  color: var(--sto-primary);
-  font-size: 11.5px;
-}
-.file-icon {
-  width: 13px;
-  height: 13px;
-  flex: none;
-}
-.file-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.file-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex: none;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: currentColor;
-  cursor: pointer;
-  opacity: 0.7;
-  transition: opacity 0.2s ease, background 0.2s ease;
-}
-.file-remove:hover {
-  opacity: 1;
-  background: rgba(124, 92, 255, 0.16);
-}
-.file-remove svg {
-  width: 11px;
-  height: 11px;
-}
-.send-btn {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #7c5cff, #a78bfa);
-  color: #fff;
-  cursor: pointer;
-  box-shadow: 0 8px 18px rgba(109, 74, 255, 0.28);
-  transition: all 0.2s ease;
-}
-.send-btn svg {
-  width: 16px;
-  height: 16px;
-}
-.send-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(109, 74, 255, 0.36);
-}
-.send-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-  box-shadow: none;
-}
-
 /* ===== 右侧 ===== */
 .board {
   display: flex;
@@ -2773,490 +1537,7 @@ onBeforeUnmount(() => {
   min-height: 0;
   min-width: 0;
 }
-.slide-panel {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 8px 10px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(22, 35, 59, 0.06);
-  box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
-  animation: panel-in 0.66s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.slide-stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  place-items: center;
-  /* 课件铺满可用区域，翻页按钮浮在两侧 */
-  padding: 0;
-  border-radius: 14px;
-  background: #fff;
-  overflow: hidden;
-}
-/* 尚无课件时的占位：浅紫光晕 + 点阵，不再是一整块纯白 */
-.slide-stage.empty {
-  padding: 0;
-  background:
-    radial-gradient(circle at 50% 42%, rgba(124, 92, 255, 0.09), transparent 58%),
-    radial-gradient(circle at 1px 1px, rgba(109, 74, 255, 0.07) 1px, transparent 0) 0 0 / 18px 18px,
-    #fcfbff;
-}
-/* 画框铺满课件区，图片竖向填满、横向按比例留白，永不裁切 */
-.slide-frame {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-.slide-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.slide-holder {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  color: var(--sto-text-secondary);
-  font-size: 12px;
-}
-.slide-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  text-align: center;
-}
-.empty-icon {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.16), rgba(56, 189, 248, 0.12));
-  box-shadow: inset 0 0 0 1px rgba(124, 92, 255, 0.14);
-  color: #7c5cff;
-}
-.empty-icon svg {
-  width: 28px;
-  height: 28px;
-}
-.empty-title {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--sto-text);
-}
-.empty-hint {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--sto-text-faint);
-}
-.slide-skeleton {
-  width: 78%;
-  aspect-ratio: 16 / 9;
-  border-radius: 10px;
-  background: linear-gradient(100deg, #eef1f8 20%, #f9fafd 40%, #eef1f8 60%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
-/* 生成课件时的过场动画：标题 + 双卡片骨架，配合流光与呼吸点 */
-.deck-skeleton {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  height: 100%;
-  padding: 30px 26px;
-  box-sizing: border-box;
-}
-.deck-line,
-.deck-card,
-.sk-line {
-  display: block;
-  background: linear-gradient(100deg, #eef1f8 20%, #f9fafd 40%, #eef1f8 60%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-  border-radius: 8px;
-}
-.deck-line.w1 {
-  width: 46%;
-  height: 20px;
-}
-.deck-line.w2 {
-  width: 30%;
-  height: 12px;
-}
-.deck-row {
-  display: flex;
-  gap: 12px;
-  flex: 1;
-  min-height: 0;
-}
-.deck-card {
-  flex: 1;
-  border-radius: 12px;
-}
-.deck-hint {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--sto-text-faint);
-}
-.deck-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #7c5cff;
-  animation: deck-pulse 1s ease-in-out infinite;
-}
-@keyframes deck-pulse {
-  0%, 100% { opacity: 0.35; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.15); }
-}
-.script-skeleton {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  pointer-events: none;
-}
-.script-skeleton .sk-idx {
-  width: 28px;
-  height: 13px;
-  border-radius: 6px;
-}
-.script-skeleton .sk-title {
-  width: 64%;
-  height: 13px;
-}
-.script-skeleton .sk-text {
-  width: 88%;
-  height: 11px;
-}
-.teacher-orb {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, #c7b8ff, #7c5cff 55%, #4c2fd6 100%);
-  box-shadow: 0 8px 18px rgba(109, 74, 255, 0.32);
-}
-.teacher-orb.small {
-  width: 36px;
-  height: 36px;
-}
-.orb-img {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: top center;
-}
-/* 阿优头像为半身构图，稍微下移取景，露出完整面部 */
-.ayou-orb {
-  object-position: center 32%;
-}
-.orb-ring {
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1px solid rgba(109, 74, 255, 0.35);
-  animation: ring-breathe 3.2s ease-in-out infinite;
-}
-.teacher-orb.speaking .orb-ring {
-  border-color: rgba(109, 74, 255, 0.65);
-  animation-duration: 1.4s;
-}
-.slide-arrow {
-  position: absolute;
-  z-index: 3;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(22, 35, 59, 0.08);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--sto-text-secondary);
-  cursor: pointer;
-  box-shadow: 0 8px 20px rgba(22, 35, 59, 0.1);
-  backdrop-filter: blur(8px);
-  transition: all 0.2s ease;
-}
-.slide-arrow.prev {
-  left: 9px;
-}
-.slide-arrow.next {
-  right: 9px;
-}
-.slide-arrow svg {
-  width: 18px;
-  height: 18px;
-}
-.slide-arrow:hover:not(:disabled) {
-  background: var(--sto-primary);
-  border-color: var(--sto-primary);
-  color: #fff;
-  box-shadow: 0 10px 24px rgba(109, 74, 255, 0.3);
-}
-.slide-arrow:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.progress-line {
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: rgba(109, 74, 255, 0.08);
-}
-.progress-line span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #7c5cff, #a78bfa);
-  transition: width 0.35s ease;
-}
 
-/* ===== 讲稿 ===== */
-.script-panel {
-  flex: none;
-  height: 208px;
-  display: flex;
-  flex-direction: column;
-  padding: 14px 16px 12px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(22, 35, 59, 0.06);
-  box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
-  animation: panel-in 0.7s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.script-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 10px;
-}
-.script-head strong {
-  font-family: var(--sto-font-display);
-  font-size: 13px;
-  font-weight: 600;
-}
-.script-head > span {
-  font-size: 10.5px;
-  color: var(--sto-text-secondary);
-}
-/* 编辑课件 / 课件讲稿 切换开关：贴在卡片右上角 */
-.script-switch {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 58px;
-  flex: none;
-  margin-left: auto;
-  padding: 2px;
-  border-radius: 999px;
-  background: rgba(240, 238, 250, 0.9);
-  border: 1px solid rgba(109, 74, 255, 0.12);
-  isolation: isolate;
-}
-.ss-thumb {
-  position: absolute;
-  z-index: 0;
-  top: 2px;
-  bottom: 2px;
-  left: 2px;
-  width: calc(50% - 2px);
-  border-radius: 999px;
-  background: linear-gradient(135deg, #7c5cff, #a78bfa);
-  box-shadow: 0 4px 10px rgba(109, 74, 255, 0.3);
-  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.ss-thumb.right {
-  transform: translateX(100%);
-}
-.script-switch button {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  padding: 4px 0;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--sto-text-secondary);
-  cursor: pointer;
-  transition: color 0.22s ease;
-}
-.script-switch button svg {
-  width: 13px;
-  height: 13px;
-}
-.script-switch button.on {
-  color: #fff;
-}
-.script-track {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding: 2px 2px 6px;
-}
-.script-track::-webkit-scrollbar {
-  height: 5px;
-}
-.script-track::-webkit-scrollbar-thumb {
-  background: rgba(22, 35, 59, 0.14);
-  border-radius: 999px;
-}
-/* 还没生成课件：讲稿栏展示空状态，不再显示通用讲稿卡片 */
-.script-empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 16px;
-  border: 1px dashed rgba(22, 35, 59, 0.14);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.55);
-  text-align: center;
-}
-.se-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 2px;
-  border-radius: 12px;
-  background: rgba(124, 107, 176, 0.1);
-  color: var(--sto-primary);
-}
-.se-icon svg {
-  width: 20px;
-  height: 20px;
-}
-.se-title {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--sto-text-secondary);
-}
-.se-sub {
-  margin: 0;
-  font-size: 11px;
-  color: var(--sto-text-faint);
-}
-.script-card {
-  flex: none;
-  width: 208px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 12px 14px;
-  border: 1px solid rgba(22, 35, 59, 0.08);
-  border-radius: 14px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.22s ease;
-}
-.script-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 26px rgba(22, 35, 59, 0.09);
-}
-.script-card.active {
-  border-color: rgba(109, 74, 255, 0.45);
-  box-shadow: 0 14px 30px rgba(109, 74, 255, 0.14);
-  background: linear-gradient(180deg, #faf8ff, #fff);
-}
-.script-idx {
-  font-size: 10px;
-  color: #9aa6bb;
-  letter-spacing: 0.08em;
-}
-.script-card.active .script-idx {
-  color: var(--sto-primary);
-}
-.script-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--sto-text-dark);
-}
-.script-text {
-  font-size: 10.5px;
-  line-height: 1.6;
-  color: var(--sto-text-secondary);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-/* 悬停卡片时浮出编辑 / 删除按钮 */
-.script-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 10px;
-  opacity: 0;
-  transform: translateY(3px);
-  transition: opacity 0.16s ease, transform 0.16s ease;
-}
-.script-card:hover .script-actions,
-.script-card:focus-visible .script-actions {
-  opacity: 1;
-  transform: translateY(0);
-}
-.sa-btn {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: rgba(124, 92, 255, 0.12);
-  color: #6b5bd2;
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
-}
-.sa-btn svg {
-  width: 17px;
-  height: 17px;
-}
-.sa-btn:hover {
-  background: rgba(124, 92, 255, 0.24);
-  transform: translateY(-1px);
-}
-.sa-btn.del:hover {
-  background: rgba(255, 92, 92, 0.18);
-  color: #d64545;
-}
 .slide-edit-input {
   width: 100%;
   min-height: 96px;
@@ -3276,460 +1557,8 @@ onBeforeUnmount(() => {
   border-color: rgba(124, 92, 255, 0.55);
   background: #fff;
 }
-/* 暗色主题下输入框跟随深色底，避免白色块突兀 */
-html[data-theme='dark'] .slide-edit-input {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(160, 140, 255, 0.26);
-  color: var(--sto-text);
-}
-html[data-theme='dark'] .slide-edit-input:focus {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(160, 140, 255, 0.55);
-}
-html[data-theme='dark'] .slide-edit-input::placeholder {
-  color: var(--sto-text-faint);
-}
-
-/* ===== 模式切换（纯图标分段控件） ===== */
-.mode-switch {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 78px;
-  flex: none;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(240, 238, 250, 0.9);
-  border: 1px solid rgba(109, 74, 255, 0.12);
-  isolation: isolate;
-}
-.mode-thumb {
-  position: absolute;
-  z-index: 0;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
-  border-radius: 999px;
-  background: linear-gradient(135deg, #7c5cff, #a78bfa);
-  box-shadow: 0 5px 14px rgba(109, 74, 255, 0.32);
-  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.mode-thumb.right {
-  transform: translateX(100%);
-}
-.mode-switch button {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  display: grid;
-  place-items: center;
-  padding: 6px 0;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--sto-text-secondary);
-  cursor: pointer;
-  transition: color 0.22s ease;
-}
-.mode-switch button svg {
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-.mode-switch button:hover:not(.on) {
-  color: var(--sto-primary);
-}
-.mode-switch button.on {
-  color: #fff;
-  font-weight: 600;
-}
-
-/* ===== 上课模式：数字教师舞台 ===== */
-.teacher-stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 16px 20px 18px;
-  border-radius: 20px;
-  background: linear-gradient(165deg, #fbfaff 0%, #f3f0ff 48%, #eef3ff 100%);
-  border: 1px solid rgba(22, 35, 59, 0.06);
-  box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
-  overflow: hidden;
-  animation: panel-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.ts-glow {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(46px);
-  opacity: 0.55;
-  pointer-events: none;
-}
-.glow-a {
-  width: 260px;
-  height: 260px;
-  top: -70px;
-  right: -80px;
-  background: #cbbcff;
-}
-.glow-b {
-  width: 240px;
-  height: 240px;
-  bottom: -80px;
-  left: -70px;
-  background: #bcd2ff;
-}
-.ts-head {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding-bottom: 13px;
-  border-bottom: 1px solid rgba(22, 35, 59, 0.06);
-}
-.ts-figure {
-  position: relative;
-  z-index: 1;
-  margin-top: 6px;
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-}
-.ts-portrait {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.ts-portrait img {
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-  object-position: bottom center;
-  border-radius: 18px;
-  box-shadow: 0 18px 42px rgba(22, 35, 59, 0.16);
-}
-.portrait-fallback {
-  width: 120px;
-  height: 120px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 40px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, #d6caff, #7c5cff 58%, #4b2cc9 100%);
-  box-shadow: 0 20px 44px rgba(109, 74, 255, 0.34);
-  color: #fff;
-  font-family: var(--sto-font-display);
-  font-size: 40px;
-}
-.ts-caption {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  margin-top: 12px;
-  padding: 12px 14px;
-  display: flex;
-  gap: 9px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(109, 74, 255, 0.14);
-  backdrop-filter: blur(8px);
-}
-.cap-bar {
-  flex: none;
-  width: 3px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #7c5cff, #a78bfa);
-}
-.ts-caption p {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.7;
-  color: #3c4a66;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.ts-tags {
-  position: relative;
-  z-index: 1;
-  margin-top: auto;
-  padding-top: 18px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  justify-content: center;
-}
-.ts-tags span {
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(22, 35, 59, 0.06);
-  font-size: 10px;
-  color: var(--sto-text-secondary);
-}
-.ts-credit {
-  position: relative;
-  z-index: 1;
-  margin: 8px 0 0;
-  font-size: 9px;
-  letter-spacing: 0.04em;
-  color: #a6b0c3;
-}
-
-/* ===== 上课模式：课堂互动 ===== */
-.class-chat {
-  flex: none;
-  /* 与编辑模式的讲稿面板同高，切换模式时课件区域不跳动 */
-  height: 208px;
-  display: flex;
-  flex-direction: column;
-  padding: 12px 16px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(22, 35, 59, 0.06);
-  box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
-  animation: panel-in 0.7s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.cc-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 8px;
-}
-.cc-head strong {
-  font-family: var(--sto-font-display);
-  font-size: 13px;
-  font-weight: 600;
-}
-.cc-head span {
-  font-size: 10.5px;
-  color: var(--sto-text-secondary);
-}
-.cc-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 4px 2px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  scroll-behavior: smooth;
-}
-.cc-list::-webkit-scrollbar {
-  width: 5px;
-}
-.cc-list::-webkit-scrollbar-thumb {
-  background: rgba(22, 35, 59, 0.14);
-  border-radius: 999px;
-}
-.cc-msg {
-  display: flex;
-  gap: 9px;
-  animation: msg-in 0.3s ease both;
-}
-.cc-msg.user {
-  justify-content: flex-end;
-}
-.cc-avatar {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, #cbbcff, #7c5cff 60%, #4b2cc9 100%);
-  box-shadow: 0 6px 14px rgba(109, 74, 255, 0.3);
-  color: #fff;
-  font-size: 9.5px;
-  font-weight: 700;
-  overflow: hidden;
-}
-.cc-avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-}
-.cc-body {
-  max-width: 76%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.cc-name {
-  font-size: 10px;
-  color: var(--sto-text-secondary);
-}
-.cc-bubble {
-  position: relative;
-  padding: 9px 12px;
-  border-radius: 12px 12px 12px 4px;
-  background: #f7f8fc;
-  border: 1px solid rgba(22, 35, 59, 0.06);
-}
-.cc-bubble p {
-  margin: 0;
-  padding-right: 20px;
-  font-size: 11.5px;
-  line-height: 1.7;
-  color: #24324a;
-  white-space: pre-wrap;
-}
-.cc-user {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  min-width: 0;
-  max-width: 76%;
-}
-.cc-user-actions {
-  position: absolute;
-  z-index: 3;
-  top: 50%;
-  right: 100%;
-  margin-right: 6px;
-  padding: 2px;
-  display: flex;
-  gap: 1px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(22, 35, 59, 0.08);
-  box-shadow: 0 6px 14px rgba(22, 35, 59, 0.12);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-50%);
-  transition: opacity 0.18s ease;
-}
-/* 透明桥接区：覆盖气泡与按钮之间的空隙，移动鼠标时不会丢失悬停态 */
-.cc-user-actions::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: 7px;
-}
-.cc-user-actions .msg-act {
-  width: 20px;
-  height: 20px;
-}
-.cc-msg.user:hover .cc-user-actions,
-.cc-msg.user:focus-within .cc-user-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-.cc-bubble.me {
-  max-width: 100%;
-  padding: 9px 13px;
-  border: none;
-  border-radius: 12px 4px 12px 12px;
-  background: linear-gradient(135deg, #7c5cff, #a78bfa);
-  color: #fff;
-  font-size: 11.5px;
-  line-height: 1.6;
-  box-shadow: 0 8px 18px rgba(109, 74, 255, 0.2);
-}
-.cc-play {
-  position: absolute;
-  right: 7px;
-  bottom: 5px;
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--sto-primary);
-  box-shadow: 0 3px 8px rgba(22, 35, 59, 0.14);
-  cursor: pointer;
-}
-.cc-play svg {
-  width: 10px;
-  height: 10px;
-}
-.cc-thinking {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 4px;
-  font-size: 10.5px;
-  color: var(--sto-text-secondary);
-}
-.cc-input {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 5px 5px 5px 14px;
-  border: 1px solid rgba(22, 35, 59, 0.08);
-  border-radius: 999px;
-  background: #fff;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.cc-input:focus-within {
-  border-color: rgba(109, 74, 255, 0.32);
-  box-shadow: 0 8px 20px rgba(109, 74, 255, 0.08);
-}
-.cc-input input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: var(--sto-font);
-  font-size: 11.5px;
-  color: var(--sto-text-dark);
-}
-.cc-input input::placeholder {
-  color: #9aa6bb;
-}
-.cc-input button {
-  flex: none;
-  padding: 6px 14px;
-  border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #7c5cff, #a78bfa);
-  color: #fff;
-  font-family: var(--sto-font);
-  font-size: 11px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.cc-input button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 14px rgba(109, 74, 255, 0.28);
-}
-.cc-input button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 
 /* ===== 动效 ===== */
-.slide-fade-enter-active {
-  transition: opacity 0.28s ease, transform 0.28s ease;
-}
-.slide-fade-leave-active {
-  transition: opacity 0.18s ease;
-}
-.slide-fade-enter-from {
-  opacity: 0;
-  transform: scale(0.985);
-}
-.slide-fade-leave-to {
-  opacity: 0;
-}
 @keyframes panel-in {
   from {
     opacity: 0;
@@ -3748,22 +1577,6 @@ html[data-theme='dark'] .slide-edit-input::placeholder {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-@keyframes pulse-dot {
-  0% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45);
-  }
-  70% {
-    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
   }
 }
 @keyframes dot-bounce {
@@ -3788,84 +1601,23 @@ html[data-theme='dark'] .slide-edit-input::placeholder {
     opacity: 0.9;
   }
 }
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.04);
-  }
-}
-@keyframes wave {
-  0%,
-  100% {
-    height: 4px;
-  }
-  50% {
-    height: 11px;
-  }
-}
-@keyframes shimmer {
-  from {
-    background-position: 120% 0;
-  }
-  to {
-    background-position: -80% 0;
-  }
-}
 
 @media (max-width: 1180px) {
   .stage {
     grid-template-columns: 360px minmax(0, 1fr);
   }
-  .tb-chip {
-    display: none;
-  }
-  .slide-stage {
-    padding: 0 42px;
-  }
-  .slide-arrow {
-    width: 32px;
-    height: 32px;
-  }
-  .slide-arrow.prev {
-    left: 5px;
-  }
-  .slide-arrow.next {
-    right: 5px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-panel,
-  .slide-panel,
-  .script-panel,
-  .teacher-stage,
-  .class-chat,
   .msg,
-  .live-dot,
-  .orb-ring,
-  .figure-ring,
-  .figure-orb,
-  .wave i,
-  .figure-wave i,
-  .slide-skeleton {
+  .orb-ring {
     animation: none;
-  }
-  .slide-fade-enter-active,
-  .slide-fade-leave-active {
-    transition: none;
   }
 }
 
 /* ===== 深色主题适配 ===== */
 html[data-theme='dark'] .classroom {
   background: var(--sto-bg);
-}
-
-html[data-theme='dark'] .topbar {
-  background: rgba(13, 20, 36, 0.86);
-  border-bottom-color: rgba(255, 255, 255, 0.07);
 }
 html[data-theme='dark'] .icon-btn {
   background: var(--sto-primary);
@@ -3877,22 +1629,14 @@ html[data-theme='dark'] .icon-btn:hover {
   border-color: #5a3fd0;
   color: #fff;
 }
-html[data-theme='dark'] .tb-chip {
-  background: rgba(124, 92, 255, 0.16);
-  color: var(--sto-primary-light);
-}
 
 /* 面板与卡片 */
-html[data-theme='dark'] .chat-panel,
-html[data-theme='dark'] .slide-panel,
-html[data-theme='dark'] .script-panel,
-html[data-theme='dark'] .class-chat {
+html[data-theme='dark'] .chat-panel {
   background: rgba(20, 29, 48, 0.92);
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
 }
-html[data-theme='dark'] .chat-head,
-html[data-theme='dark'] .ts-head {
+html[data-theme='dark'] .chat-head {
   border-bottom-color: rgba(255, 255, 255, 0.07);
 }
 html[data-theme='dark'] .chat-list {
@@ -3907,213 +1651,23 @@ html[data-theme='dark'] .chat-list {
   background-repeat: no-repeat, repeat, no-repeat, no-repeat;
   background-attachment: scroll, local, scroll, scroll;
 }
-html[data-theme='dark'] .ai-card,
-html[data-theme='dark'] .script-card,
-html[data-theme='dark'] .composer,
-html[data-theme='dark'] .cc-input {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.09);
-}
-html[data-theme='dark'] .ai-card {
-  box-shadow: none;
-}
-html[data-theme='dark'] .ai-text,
-html[data-theme='dark'] .cc-bubble p {
-  color: var(--sto-text);
-}
-html[data-theme='dark'] .opt-chip {
-  background: rgba(124, 92, 255, 0.14);
-}
-html[data-theme='dark'] .msg-act {
-  color: var(--sto-text-faint);
-}
-html[data-theme='dark'] .msg-act:hover:not(:disabled) {
-  background: rgba(124, 92, 255, 0.18);
-  color: var(--sto-primary-light);
-}
 html[data-theme='dark'] .think-row {
   background: rgba(255, 255, 255, 0.06);
 }
-html[data-theme='dark'] .composer:focus-within,
-html[data-theme='dark'] .cc-input:focus-within {
-  border-color: rgba(124, 92, 255, 0.5);
-}
-html[data-theme='dark'] .composer textarea::placeholder,
-html[data-theme='dark'] .cc-input input::placeholder {
-  color: var(--sto-text-faint);
-}
-html[data-theme='dark'] .tool-attach {
-  color: var(--sto-text-faint);
-}
-html[data-theme='dark'] .tool-attach:hover {
-  background: rgba(124, 92, 255, 0.16);
-  color: var(--sto-primary-light);
-}
-html[data-theme='dark'] .file-chip {
-  background: rgba(124, 92, 255, 0.18);
-}
-html[data-theme='dark'] .voice-btn {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--sto-text-muted);
-}
-html[data-theme='dark'] .voice-btn:hover {
-  background: rgba(124, 92, 255, 0.16);
-  color: var(--sto-primary-light);
-}
-/* 深色主题下录音态保持红色 */
-html[data-theme='dark'] .voice-btn.recording,
-html[data-theme='dark'] .voice-btn.recording:hover {
-  background: linear-gradient(135deg, #ff7a8a, #ef4444);
-  color: #fff;
-}
-
-/* 课件区与讲稿 */
-html[data-theme='dark'] .slide-stage {
-  background: #0b1322;
-}
-html[data-theme='dark'] .slide-stage.empty {
-  background:
-    radial-gradient(circle at 50% 42%, rgba(124, 92, 255, 0.16), transparent 58%),
-    radial-gradient(circle at 1px 1px, rgba(124, 92, 255, 0.12) 1px, transparent 0) 0 0 / 18px 18px,
-    #0b1322;
-}
-html[data-theme='dark'] .user-actions,
-html[data-theme='dark'] .cc-user-actions {
-  background: rgba(28, 36, 56, 0.96);
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-}
-html[data-theme='dark'] .progress-line {
-  background: rgba(124, 92, 255, 0.18);
-}
-html[data-theme='dark'] .slide-arrow {
-  background: rgba(22, 31, 52, 0.92);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: var(--sto-text-secondary);
-}
-html[data-theme='dark'] .slide-skeleton {
-  background: linear-gradient(100deg, #16213a 20%, #1e2b47 40%, #16213a 60%);
-  background-size: 200% 100%;
-}
-html[data-theme='dark'] .deck-line,
-html[data-theme='dark'] .deck-card,
-html[data-theme='dark'] .sk-line {
-  background: linear-gradient(100deg, #16213a 20%, #1e2b47 40%, #16213a 60%);
-  background-size: 200% 100%;
-}
-html[data-theme='dark'] .script-card {
-  background: rgba(255, 255, 255, 0.04);
-}
-html[data-theme='dark'] .script-empty {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
-}
-html[data-theme='dark'] .script-switch {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-html[data-theme='dark'] .script-card.active {
-  background: linear-gradient(180deg, rgba(124, 92, 255, 0.2), rgba(255, 255, 255, 0.04));
-}
-html[data-theme='dark'] .script-idx {
-  color: var(--sto-text-faint);
-}
-html[data-theme='dark'] .script-track::-webkit-scrollbar-thumb,
-html[data-theme='dark'] .chat-list::-webkit-scrollbar-thumb,
-html[data-theme='dark'] .cc-list::-webkit-scrollbar-thumb {
+html[data-theme='dark'] .chat-list::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.18);
 }
-
-/* 模式切换 */
-html[data-theme='dark'] .mode-switch {
+/* 暗色主题下输入框跟随深色底，避免白色块突兀 */
+html[data-theme='dark'] .slide-edit-input {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-html[data-theme='dark'] .mode-switch button.on {
-  color: #fff;
-}
-
-/* 数字教师舞台 */
-html[data-theme='dark'] .teacher-stage {
-  background: linear-gradient(165deg, #141d32 0%, #171e35 48%, #121a2c 100%);
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
-}
-html[data-theme='dark'] .glow-a {
-  background: #6d4aff;
-  opacity: 0.3;
-}
-html[data-theme='dark'] .glow-b {
-  background: #3b6bd6;
-  opacity: 0.24;
-}
-html[data-theme='dark'] .ts-caption {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(124, 92, 255, 0.24);
-}
-html[data-theme='dark'] .ts-caption p {
+  border-color: rgba(160, 140, 255, 0.26);
   color: var(--sto-text);
 }
-html[data-theme='dark'] .ts-tags span {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.08);
+html[data-theme='dark'] .slide-edit-input:focus {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(160, 140, 255, 0.55);
 }
-html[data-theme='dark'] .ts-credit {
+html[data-theme='dark'] .slide-edit-input::placeholder {
   color: var(--sto-text-faint);
-}
-
-/* 课堂互动 */
-html[data-theme='dark'] .cc-bubble {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-html[data-theme='dark'] .cc-bubble.me {
-  background: linear-gradient(135deg, #7c5cff, #a78bfa);
-  border-color: transparent;
-  color: #fff;
-}
-html[data-theme='dark'] .cc-play {
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--sto-primary-light);
-}
-
-/* 智能搜索：暗色下的推荐卡片 */
-html[data-theme='dark'] .rec-title,
-html[data-theme='dark'] .rec-sub {
-  color: var(--sto-text-secondary);
-}
-html[data-theme='dark'] .rec-teacher-card {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-html[data-theme='dark'] .rec-teacher-card:hover {
-  background: rgba(124, 92, 255, 0.16);
-  border-color: rgba(124, 92, 255, 0.42);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
-}
-html[data-theme='dark'] .rec-teacher-card.selected {
-  background: rgba(124, 92, 255, 0.22);
-  border-color: var(--sto-primary-light);
-}
-html[data-theme='dark'] .rec-name,
-html[data-theme='dark'] .rec-course-name {
-  color: var(--sto-text);
-}
-html[data-theme='dark'] .rec-tag {
-  background: rgba(124, 92, 255, 0.2);
-  color: var(--sto-primary-light);
-}
-html[data-theme='dark'] .rec-cover {
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.24), rgba(56, 189, 248, 0.14));
-  border-color: rgba(255, 255, 255, 0.1);
-}
-html[data-theme='dark'] .rec-live2d {
-  background: linear-gradient(160deg, rgba(124, 92, 255, 0.26), rgba(56, 189, 248, 0.12));
-}
-html[data-theme='dark'] .rec-cover-fallback {
-  color: var(--sto-primary-light);
-}
-html[data-theme='dark'] .switch-class-btn {
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
 }
 </style>
