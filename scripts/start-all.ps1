@@ -36,6 +36,119 @@ function Die($msg) {
     exit 1
 }
 
+# ---------- 控制台图案（3D 阴影版） ----------
+function Enable-VtConsole {
+    try {
+        if (-not ('StoBannerNative' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class StoBannerNative {
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern IntPtr GetStdHandle(int nStdHandle);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+}
+'@
+        }
+        $handle = [StoBannerNative]::GetStdHandle(-11)
+        [uint32]$mode = 0
+        if ([StoBannerNative]::GetConsoleMode($handle, [ref]$mode)) {
+            [void][StoBannerNative]::SetConsoleMode($handle, $mode -bor 0x0004)
+        }
+    }
+    catch { }
+}
+
+function Show-StoBanner {
+    $esc   = [char]27
+    $reset = $esc + '[0m'
+    $bold  = $esc + '[1m'
+    $gray  = $esc + '[90m'
+    $light = $esc + '[97m'
+    $cyan  = $esc + '[38;5;117m'
+
+    # 大字纵向渐变：浅蓝 → 深蓝，6 行 6 色逐行过渡
+    $palette = @(
+        ($esc + '[38;5;117m'),
+        ($esc + '[38;5;75m'),
+        ($esc + '[38;5;39m'),
+        ($esc + '[38;5;33m'),
+        ($esc + '[38;5;27m'),
+        ($esc + '[38;5;25m')
+    )
+    $art = @(
+        '███████╗████████╗ ██████╗ ',
+        '██╔════╝╚══██╔══╝██╔═══██╗',
+        '███████╗   ██║   ██║   ██║',
+        '╚════██║   ██║   ██║   ██║',
+        '███████║   ██║   ╚██████╔╝',
+        '╚══════╝   ╚═╝    ╚═════╝ '
+    )
+    $desc = @(
+        @('', ''),
+        @('AI 虚拟教师在线网课平台', $light + $bold),
+        @('SMART TEACHER ONLINE', $cyan),
+        @('Frontend  →  http://localhost/', $gray),
+        @('Backend   →  http://localhost/api/', $gray),
+        @('', '')
+    )
+
+    $width = 70
+    $artWidth = 29
+    $line = $gray + ('=' * $width) + $reset
+
+    Write-Host ''
+    Write-Host $line
+    Write-Host ''
+    for ($i = 0; $i -lt $art.Count; $i++) {
+        $color = $palette[$i % $palette.Count]
+        $artPart = $color + $bold + $art[$i].PadRight($artWidth) + $reset
+        $descPart = $desc[$i][1] + $desc[$i][0] + $reset
+        Write-Host ('  ' + $artPart + $descPart)
+    }
+    Write-Host ''
+    Write-Host $line
+    Write-Host ''
+}
+
+function Write-StoLog([string]$Tag, [string]$TagColor, [string]$Msg) {
+    $esc = [char]27
+    $now = Get-Date -Format 'HH:mm:ss'
+    Write-Host ('  ' + $esc + '[90m[' + $now + ']' + $esc + '[0m ' + $TagColor + $Tag.PadRight(5) + $esc + '[0m ' + $Msg)
+}
+
+# 倒计时自动退出；期间按任意键取消自动退出，改为按回车退出
+function Wait-ExitCountdown {
+    param([int]$Seconds = 15, [string]$Hint = '')
+    $esc = [char]27
+    $hintPart = if ($Hint) { '（' + $Hint + '）' } else { '' }
+    # 非交互环境（输入被重定向）读不到按键，直接等待回车
+    try {
+        $null = [Console]::KeyAvailable
+    }
+    catch {
+        try { Read-Host '按回车键退出' } catch { }
+        return
+    }
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ($true) {
+        $remain = [int][Math]::Ceiling(($deadline - (Get-Date)).TotalSeconds)
+        if ($remain -le 0) { break }
+        [Console]::Write("`r    " + $esc + '[93m' + $remain + $esc + '[0m' + ' 秒后自动关闭窗口' + $hintPart + '，按任意键取消   ')
+        if ([Console]::KeyAvailable) {
+            $null = [Console]::ReadKey($true)
+            [Console]::Write("`r" + (' ' * 100) + "`r")
+            try { Read-Host '已取消自动退出，按回车键退出' } catch { }
+            return
+        }
+        Start-Sleep -Milliseconds 100
+    }
+    [Console]::Write("`r" + (' ' * 100) + "`r")
+}
+
 $script:SpinFrames = @('|', '/', '-', '\')
 
 # 行内加载动画：每 150ms 换帧，Test 每 2 秒实际探测一次；就绪返回 $true，超时返回 $false
@@ -443,14 +556,14 @@ try {
     }
 
     # ---------- 完成 ----------
+    Enable-VtConsole
+    Show-StoBanner
+
+    $esc = [char]27
+    Write-StoLog 'INFO' ($esc + '[94m') '全部服务已启动'
+    Write-StoLog 'TIP'  ($esc + '[93m') '15 秒后自动关闭本窗口，按任意键取消'
     Write-Host ''
-    Write-Host '  ──────────────────────────────────────────────' -ForegroundColor DarkGreen
-    Write-Host '   全部服务已启动' -ForegroundColor Green
-    Write-Host '  ──────────────────────────────────────────────' -ForegroundColor DarkGreen
-    Write-Host "   前端主页   http://localhost/" -ForegroundColor Gray
-    Write-Host "   后端接口   http://localhost/api/" -ForegroundColor Gray
     Write-Host '   中间件     Docker：MySQL(3307) / Redis / RabbitMQ / Mongo / ES / XXL-JOB(8088)' -ForegroundColor Gray
-    Write-Host ''
     Write-Host '   关闭服务：双击「关闭 STO」（同时停止 Docker 中间件与 Docker Desktop）' -ForegroundColor DarkGray
     Write-Host '   仅停前后端：stop.bat 80 8081（中间件保持运行）' -ForegroundColor DarkGray
     Write-Host ''
@@ -459,7 +572,7 @@ try {
         Start-Process 'http://localhost/'
     }
 
-    Read-Host '按回车键关闭本窗口（服务继续在后台运行）'
+    Wait-ExitCountdown -Seconds 15 -Hint '服务继续在后台运行'
 }
 catch {
     Die "启动过程出现异常：$($_.Exception.Message)"
