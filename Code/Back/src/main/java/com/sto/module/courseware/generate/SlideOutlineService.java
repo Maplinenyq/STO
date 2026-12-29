@@ -2,6 +2,8 @@ package com.sto.module.courseware.generate;
 
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sto.common.api.ErrorCode;
+import com.sto.common.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
 /**
  * 课件大纲生成：强模型一次性产出语义大纲（标题 + 每页要点 + 讲者提示），
@@ -240,6 +243,65 @@ public class SlideOutlineService {
                 sanitizeBlocks(revised.blocks()),
                 sanitizeImagePrompt(revised),
                 revised.note());
+    }
+
+    /**
+     * 新增与当前页语义相关的一页：以课程主题、全部页标题和前后页为上下文，
+     * 让模型生成「当前页的延伸或补充」，而不是把当前页再复述一遍。
+     *
+     * @param currentIndex 当前页的 0-based 下标
+     * @param hint         学生的补充方向，可为空
+     */
+    public SlidePage createRelatedPage(SlideDeck deck, int currentIndex, String hint) {
+        SlidePage current = deck.pages().get(currentIndex);
+        SlidePage prev = currentIndex > 0 ? deck.pages().get(currentIndex - 1) : null;
+        SlidePage next = currentIndex + 1 < deck.pages().size() ? deck.pages().get(currentIndex + 1) : null;
+        String titles = deck.pages().stream()
+                .map(page -> "- " + (page.title() == null ? "" : page.title()))
+                .collect(Collectors.joining("\n"));
+        String prompt = """
+                你是 STO 在线学习平台的课程设计专家，现在要为课件补上一页新幻灯片。
+                课程主题：%s
+                已有全部页面标题（新页不得与它们重复或换汤不换药）：
+                %s
+                前一页 JSON：%s
+                当前页 JSON：%s
+                后一页 JSON：%s
+                补充方向（可能为空，为空时自行判断最值得补充的角度）：%s
+
+                只输出新增的单个页面 JSON 对象，字段与现有页完全一致，不要输出数组、markdown 代码块或解释文字。
+                要求：新页是当前页的延伸、举例、练习或深入补充，内容必须与当前页语义相关且不与已有页重复；
+                kind 只能从 concept / example / practice 中选，不要用 cover / section / summary；
+                blocks 2-4 块，每块 detail 80-120 字、bullets 2-3 条（每条 12-20 字）；
+                imagePrompt 留空字符串；全部使用中文，专业术语保留英文，不要编造不存在的知识点。
+                """.formatted(deck.title(), titles, toJson(prev), toJson(current), toJson(next),
+                hint == null ? "" : hint.trim());
+        SlidePage created = parsePage(call(prompt, 1, 0.8));
+        String title = clamp(created.title(), 30);
+        if (title.isBlank()) {
+            // SlideDeck 构造器会静默丢掉空标题页，必须在这里拦住
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "新页生成失败，请再试一次");
+        }
+        String kind = SlidePage.normalizeKind(created.kind());
+        if (SlidePage.KIND_COVER.equals(kind) || SlidePage.KIND_SECTION.equals(kind)
+                || SlidePage.KIND_SUMMARY.equals(kind)) {
+            kind = SlidePage.KIND_CONCEPT;
+        }
+        List<String> points = created.points() == null ? List.of()
+                : created.points().stream().limit(MAX_POINTS).toList();
+        // 新增页不触发万相配图，避免为一张图同步阻塞几十秒
+        return new SlidePage(kind, title, points, sanitizeBlocks(created.blocks()), "", created.note());
+    }
+
+    private String toJson(SlidePage page) {
+        if (page == null) {
+            return "（无）";
+        }
+        try {
+            return objectMapper.writeValueAsString(page);
+        } catch (Exception e) {
+            return "（无）";
+        }
     }
 
     private SlidePage parsePage(String raw) {

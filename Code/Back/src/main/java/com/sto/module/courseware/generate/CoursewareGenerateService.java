@@ -248,20 +248,22 @@ public class CoursewareGenerateService {
         return images;
     }
 
-    /** 按新的页集合重写整份 pptx，覆盖原文件并重新触发页图渲染。 */
+    /** 按新的页集合重写整份 pptx，覆盖原文件并按增量计划重渲染页图。 */
     private void rewriteDeck(Courseware courseware, SlideDeck deck, Map<Integer, byte[]> images,
-                             PptxSlideWriter.LayoutPlan plan) throws IOException {
+                             PptxSlideWriter.LayoutPlan plan,
+                             SlideRenderService.IncrementalPlan incremental) throws IOException {
         Path tempFile = Paths.get(storageRoot, "generate-tmp",
                 UUID.randomUUID().toString().replace("-", "") + ".pptx");
         PptxSlideWriter.LayoutPlan next = slideWriter.write(deck, images, tempFile, plan);
         long size = Files.size(tempFile);
-        // 单页改动只需重渲染页图，文本解析与检索索引留到生成课程讲解时再处理
-        rewriteAndRender(courseware, tempFile, size);
+        // 页图按增量计划重渲染；解析与索引在 rewriteAndRender 末尾异步补回
+        rewriteAndRender(courseware, tempFile, size, incremental);
         saveDeck(courseware.getId(), deck, images, next);
     }
 
-    /** 覆盖课件文件并只重渲染页图：跳过 MQ 解析、分块与 ES/Mongo 索引。 */
-    private void rewriteAndRender(Courseware courseware, Path tempFile, long size) throws IOException {
+    /** 覆盖课件文件并按增量计划重渲染页图，随后异步投递 MQ 消息补回解析与索引。 */
+    private void rewriteAndRender(Courseware courseware, Path tempFile, long size,
+                                  SlideRenderService.IncrementalPlan incremental) throws IOException {
         String oldPath = courseware.getFilePath();
         String newPath = storageService.saveFile(courseId, tempFile);
         Courseware pending = new Courseware();
@@ -273,13 +275,30 @@ public class CoursewareGenerateService {
         if (oldPath != null && !oldPath.equals(newPath)) {
             storageService.delete(oldPath);
         }
-        int pages = slideRenderService.render(courseware, tempFile);
+        int pages;
+        if (incremental != null) {
+            try {
+                pages = slideRenderService.renderIncremental(courseware, tempFile, incremental);
+            } catch (Exception e) {
+                // 位移到一半失败时，全量渲染会先清空页图再按新 PDF 重建，自动恢复一致
+                log.warn("课件 {} 增量渲染失败，退回全量渲染：{}", courseware.getId(), e.getMessage());
+                pages = slideRenderService.render(courseware, tempFile);
+            }
+        } else {
+            pages = slideRenderService.render(courseware, tempFile);
+        }
         Courseware ready = new Courseware();
         ready.setId(courseware.getId());
         ready.setStatus(pages > 0 ? CoursewareStatus.READY : CoursewareStatus.FAILED);
         ready.setSlideCount(pages);
         coursewareService.updateById(ready);
-        log.info("课件 {} 单页改动：重渲染 {} 页，跳过解析与索引", courseware.getId(), pages);
+        if (pages > 0) {
+            // 页图与状态已就绪，异步补回文本解析、分块、向量化与 Mongo/ES 索引；
+            // 消费端不改状态、不重渲染页图，因此不影响 HTTP 响应与前端就绪判断
+            producer.sendReindex(courseware.getId(), newPath, "pptx");
+        }
+        log.info("课件 {} 单页改动：{}完成后共 {} 页，已投递索引重建消息",
+                courseware.getId(), incremental != null ? "增量渲染" : "全量渲染", pages);
     }
 
     /** 读取生成时保存的排版方案（配色主题 + 每页变体）；老课件可能没有。 */
@@ -305,6 +324,16 @@ public class CoursewareGenerateService {
         if (index >= 0 && index < variants.size()) {
             variants.set(index, -1);
         }
+        return new PptxSlideWriter.LayoutPlan(plan.theme(), plan.bg(), variants);
+    }
+
+    /** 插入一页时补一个 -1 让新页重新抽版式，后续页沿用各自原版式。 */
+    private PptxSlideWriter.LayoutPlan insertVariant(PptxSlideWriter.LayoutPlan plan, int index, int oldPageCount) {
+        if (plan == null || plan.variants() == null || plan.variants().size() != oldPageCount) {
+            return plan;
+        }
+        List<Integer> variants = new ArrayList<>(plan.variants());
+        variants.add(Math.min(Math.max(index, 0), variants.size()), -1);
         return new PptxSlideWriter.LayoutPlan(plan.theme(), plan.bg(), variants);
     }
 
@@ -334,7 +363,10 @@ public class CoursewareGenerateService {
         // 主题与其它页排版保持不变，只让这一页重新决定版式
         PptxSlideWriter.LayoutPlan plan = resetVariant(loadPlan(coursewareId), pageNo - 1, deck.pages().size());
         try {
-            rewriteDeck(courseware, updated, images, plan);
+            int count = deck.pages().size();
+            // 编辑：只有这一页内容变了，页数不变、页图不位移
+            rewriteDeck(courseware, updated, images, plan,
+                    new SlideRenderService.IncrementalPlan(count, count, 0, pageNo));
             log.info("课件 {} 第 {} 页已按学生要求改写", coursewareId, pageNo);
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "页面修改失败", e);
@@ -375,10 +407,44 @@ public class CoursewareGenerateService {
         }
         Courseware courseware = coursewareService.getRequired(coursewareId);
         try {
-            rewriteDeck(courseware, updated, images, plan);
+            // 删除：零渲染，后续页图从 pageNo 起整体左移复用
+            rewriteDeck(courseware, updated, images, plan,
+                    new SlideRenderService.IncrementalPlan(deck.pages().size(), pages.size(), pageNo, 0));
             log.info("课件 {} 已删除第 {} 页，剩余 {} 页", coursewareId, pageNo, pages.size());
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "页面删除失败", e);
+        }
+    }
+
+    /** 在当前页之后插入一页与当前页语义相关的新页（仅 AI 生成课件支持）。 */
+    public void insertSlide(Long coursewareId, int pageNo, String hint) {
+        SlideDeck deck = loadDeck(coursewareId);
+        if (pageNo < 1 || pageNo > deck.pages().size()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "页码超出范围");
+        }
+        SlidePage newPage = outlineService.createRelatedPage(deck, pageNo - 1, hint);
+        List<SlidePage> pages = new ArrayList<>(deck.pages());
+        // 0-based 下标 pageNo 即「当前页之后」
+        pages.add(pageNo, newPage);
+        SlideDeck updated = new SlideDeck(deck.title(), deck.subtitle(), pages);
+
+        // 后续页配图整体右移，避免新页之后的配图错位
+        Map<Integer, byte[]> old = loadImages(coursewareId, deck.pages().size());
+        Map<Integer, byte[]> images = new HashMap<>();
+        for (Map.Entry<Integer, byte[]> entry : old.entrySet()) {
+            int index = entry.getKey();
+            images.put(index >= pageNo ? index + 1 : index, entry.getValue());
+        }
+        PptxSlideWriter.LayoutPlan plan = insertVariant(loadPlan(coursewareId), pageNo, deck.pages().size());
+        Courseware courseware = coursewareService.getRequired(coursewareId);
+        try {
+            // 新增：后续页图从 pageNo+1 起右移腾位，再只渲染新页这一张
+            rewriteDeck(courseware, updated, images, plan,
+                    new SlideRenderService.IncrementalPlan(deck.pages().size(), pages.size(),
+                            pageNo + 1, pageNo + 1));
+            log.info("课件 {} 第 {} 页后已新增相关页，共 {} 页", coursewareId, pageNo, pages.size());
+        } catch (IOException e) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "页面新增失败", e);
         }
     }
 

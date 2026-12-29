@@ -13,7 +13,7 @@ import java.io.StringReader;
 
 /**
  * 启动时确保两个索引存在：
- * - 切片索引：问答正文检索（BM25）
+ * - 切片索引：正文 BM25 检索 + dense_vector 向量近邻（HNSW）
  * - 课件索引：课件名称/元数据的模糊搜索
  */
 @Slf4j
@@ -34,7 +34,29 @@ public class ElasticsearchIndexInitializer implements ApplicationRunner {
                   "coursewareId": { "type": "long" },
                   "pageNo":       { "type": "integer" },
                   "chapter":      { "type": "text", "analyzer": "cjk" },
-                  "content":      { "type": "text", "analyzer": "cjk" }
+                  "content":      { "type": "text", "analyzer": "cjk" },
+                  "embedding":    {
+                    "type": "dense_vector",
+                    "dims": %d,
+                    "index": true,
+                    "similarity": "cosine",
+                    "index_options": { "type": "hnsw", "m": 16, "ef_construction": 100 }
+                  }
+                }
+              }
+            }
+            """;
+
+    /** 已存在的旧索引补上向量字段：PUT mapping 可新增字段，重复执行幂等。 */
+    private static final String CHUNK_VECTOR_MAPPING = """
+            {
+              "properties": {
+                "embedding": {
+                  "type": "dense_vector",
+                  "dims": %d,
+                  "index": true,
+                  "similarity": "cosine",
+                  "index_options": { "type": "hnsw", "m": 16, "ef_construction": 100 }
                 }
               }
             }
@@ -88,6 +110,9 @@ public class ElasticsearchIndexInitializer implements ApplicationRunner {
 
     private final ElasticsearchClient elasticsearchClient;
 
+    @Value("${sto.vector.embedding-dims:1024}")
+    private int dimensions;
+
     @Value("${sto.retrieval.index:courseware_chunk}")
     private String chunkIndexName;
 
@@ -101,8 +126,20 @@ public class ElasticsearchIndexInitializer implements ApplicationRunner {
 
     /** 幂等创建索引，供启动初始化与搜索索引回填前调用。 */
     public void ensureIndices() {
-        createIfAbsent(chunkIndexName, CHUNK_MAPPING);
+        createIfAbsent(chunkIndexName, CHUNK_MAPPING.formatted(dimensions));
+        ensureChunkVectorMapping();
         createIfAbsent(coursewareIndexName, COURSEWARE_MAPPING);
+    }
+
+    /** 旧索引没有 dense_vector 字段时补齐，避免必须手动删索引重建。 */
+    private void ensureChunkVectorMapping() {
+        try {
+            elasticsearchClient.indices().putMapping(mapping -> mapping
+                    .index(chunkIndexName)
+                    .withJson(new StringReader(CHUNK_VECTOR_MAPPING.formatted(dimensions))));
+        } catch (Exception e) {
+            log.warn("切片索引向量字段补齐失败: {}", e.getMessage());
+        }
     }
 
     private void createIfAbsent(String indexName, String mapping) {

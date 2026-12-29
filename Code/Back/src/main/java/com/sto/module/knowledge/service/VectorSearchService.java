@@ -5,6 +5,7 @@ import com.sto.module.knowledge.dto.RetrievedChunk;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -17,13 +18,15 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 向量召回：按课程加载切片向量并缓存，查询时在应用层计算余弦相似度。
- * 课程切片量在数千级时耗时可接受；后续可平滑替换为 Atlas $vectorSearch。
+ * 旧版向量召回：按课程加载切片向量并缓存，查询时在应用层计算余弦相似度。
+ * 默认不启用，仅在 sto.vector.engine=mongo 时作为回滚方案生效。
+ * 注意 $vectorSearch 是 MongoDB Atlas 专属能力，社区版 mongo:7.0 无法使用。
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class VectorSearchService {
+@ConditionalOnProperty(prefix = "sto.vector", name = "engine", havingValue = "mongo")
+public class VectorSearchService implements VectorSearch {
 
     private final MongoTemplate mongoTemplate;
     private final EmbeddingService embeddingService;
@@ -36,6 +39,7 @@ public class VectorSearchService {
     @Value("${sto.vector.similarity-threshold:0.5}")
     private double similarityThreshold;
 
+    @Override
     public List<RetrievedChunk> search(Long courseId, String question) {
         List<VectorEntry> entries = load(courseId);
         if (entries.isEmpty()) {
@@ -59,6 +63,7 @@ public class VectorSearchService {
                 .toList();
     }
 
+    @Override
     public void invalidate(Long courseId) {
         cache.remove(courseId);
     }

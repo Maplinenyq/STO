@@ -90,7 +90,15 @@ sto:
     collection: courseware_chunk
     embedding-dims: ${EMBEDDING_DIMS:1024}
     top-k: ${VECTOR_TOP_K:10}
+    # 原始余弦阈值；ES cosine 打分为 (1+cosine)/2，查询时自动换算成 _score 阈值
     similarity-threshold: ${VECTOR_THRESHOLD:0.5}
+    # es=ES dense_vector knn（默认）；mongo=旧版应用层余弦扫描，用于回滚对照
+    engine: ${VECTOR_ENGINE:es}
+    # HNSW 每分片候选数，越大召回越全、耗时越高
+    num-candidates: ${VECTOR_NUM_CANDIDATES:100}
+  chunk-index:
+    # ES 切片索引没有任何带向量的文档时，从 MongoDB 归档回填
+    backfill: ${CHUNK_INDEX_BACKFILL:true}
   retrieval:
     index: ${ES_INDEX:courseware_chunk}
     top-k: ${RETRIEVAL_TOP_K:10}

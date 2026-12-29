@@ -184,10 +184,12 @@ function teacherCardFrame(item) {
 </script>
 
 <style scoped>
+/* 与模式切换滑块一致的水平移动感：AI 从左侧、用户从右侧滑入各自位置 */
 .msg {
-  animation: msg-in 0.32s ease both;
+  animation: msg-in-left 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 .msg.user {
+  animation-name: msg-in-right;
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
@@ -644,10 +646,20 @@ function teacherCardFrame(item) {
   cursor: not-allowed;
 }
 
-@keyframes msg-in {
+@keyframes msg-in-left {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes msg-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
   }
   to {
     opacity: 1;

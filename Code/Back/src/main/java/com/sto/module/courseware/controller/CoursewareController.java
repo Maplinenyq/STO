@@ -234,6 +234,14 @@ public class CoursewareController {
         return Result.ok(null);
     }
 
+    /** 在当前页之后新增一页相关内容（仅 AI 生成课件支持）。 */
+    @PostMapping("/{id}/slides/{pageNo}/insert")
+    public Result<Void> insertSlide(@PathVariable Long id, @PathVariable int pageNo,
+                                    @RequestBody Map<String, String> body) {
+        generateService.insertSlide(id, pageNo, body == null ? null : body.get("hint"));
+        return Result.ok(null);
+    }
+
     /** 删除单页并重排页码（仅 AI 生成课件支持）。 */
     @DeleteMapping("/{id}/slides/{pageNo}")
     public Result<Void> deleteSlide(@PathVariable Long id, @PathVariable int pageNo) {

@@ -129,7 +129,6 @@ defineExpose({ scroll })
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(22, 35, 59, 0.06);
   box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
-  animation: panel-in 0.7s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .cc-head {
   flex: none;
@@ -167,10 +166,12 @@ defineExpose({ scroll })
 .cc-msg {
   display: flex;
   gap: 9px;
-  animation: msg-in 0.3s ease both;
+  /* 与模式切换滑块一致的水平移动感：AI 从左侧、用户从右侧滑入 */
+  animation: msg-in-left 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 .cc-msg.user {
   justify-content: flex-end;
+  animation-name: msg-in-right;
 }
 .cc-avatar {
   width: 28px;
@@ -448,17 +449,27 @@ defineExpose({ scroll })
 @keyframes panel-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateX(18px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-@keyframes msg-in {
+@keyframes msg-in-left {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes msg-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
   }
   to {
     opacity: 1;

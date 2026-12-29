@@ -4,8 +4,11 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
- * Elasticsearch 中的切片文档：只保留正文与元数据，向量在 MongoDB。
+ * Elasticsearch 中的切片文档：正文 + 元数据 + 向量。
+ * 关键词（BM25）与向量（HNSW knn）召回都在同一个索引内完成。
  */
 @Data
 @NoArgsConstructor
@@ -23,4 +26,7 @@ public class EsChunkDoc {
     private String chapter;
 
     private String content;
+
+    /** 与 sto.vector.embedding-dims 一致，对应 mapping 中的 dense_vector 字段。 */
+    private List<Float> embedding;
 }

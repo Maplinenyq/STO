@@ -2,14 +2,14 @@
   <div class="slide-panel">
     <div class="slide-stage" :class="{ loading, empty: !url }">
       <Transition name="slide-fade" mode="out-in">
-        <div v-if="preparing || editingPage === pageNo || deletingPage === pageNo" key="deck-skeleton" class="deck-skeleton">
+        <div v-if="preparing || editingPage === pageNo || deletingPage === pageNo || insertingPage === pageNo" key="deck-skeleton" class="deck-skeleton">
           <span class="deck-line w1"></span>
           <span class="deck-line w2"></span>
           <div class="deck-row">
             <span class="deck-card"></span>
             <span class="deck-card"></span>
           </div>
-          <p class="deck-hint"><i class="deck-dot"></i>{{ editingPage === pageNo ? $t('classroom.pageUpdating') : (deletingPage === pageNo ? $t('classroom.pageDeleting') : $t('classroom.deckGenerating')) }}<span class="deck-timer">{{ $t('classroom.elapsedSeconds', { s: elapsed }) }}</span></p>
+          <p class="deck-hint"><i class="deck-dot"></i>{{ editingPage === pageNo ? $t('classroom.pageUpdating') : (deletingPage === pageNo ? $t('classroom.pageDeleting') : (insertingPage === pageNo ? $t('classroom.pageInserting') : $t('classroom.deckGenerating'))) }}<span class="deck-timer">{{ $t('classroom.elapsedSeconds', { s: elapsed }) }}</span></p>
         </div>
         <div v-else-if="url" :key="pageNo" class="slide-frame">
           <img class="slide-img" :src="url" :alt="$t('classroom.slideAlt', { n: pageNo })" />
@@ -62,6 +62,8 @@ const props = defineProps({
   preparing: { type: Boolean, default: false },
   editingPage: { type: Number, default: 0 },
   deletingPage: { type: Number, default: 0 },
+  // 正在新增的那一页（当前页之后），单独显示生成过场
+  insertingPage: { type: Number, default: 0 },
   elapsed: { type: Number, default: 0 },
   loading: { type: Boolean, default: false },
   isSearchMode: { type: Boolean, default: false }
@@ -85,7 +87,7 @@ const progress = computed(() => {
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(22, 35, 59, 0.06);
   box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
-  animation: panel-in 0.66s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: panel-in 0.45s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 .slide-stage {
   position: relative;
@@ -287,23 +289,25 @@ const progress = computed(() => {
 }
 
 /* ===== 动效 ===== */
+/* 与模式切换滑块一致：课件卡片左右滑动切换，不再用缩放淡入 */
 .slide-fade-enter-active {
-  transition: opacity 0.28s ease, transform 0.28s ease;
+  transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1), transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .slide-fade-leave-active {
-  transition: opacity 0.18s ease;
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .slide-fade-enter-from {
   opacity: 0;
-  transform: scale(0.985);
+  transform: translateX(18px);
 }
 .slide-fade-leave-to {
   opacity: 0;
+  transform: translateX(-18px);
 }
 @keyframes panel-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateX(18px);
   }
   to {
     opacity: 1;

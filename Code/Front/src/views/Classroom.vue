@@ -9,6 +9,15 @@
       </template>
     </BaseDialog>
 
+    <!-- 在当前页之后新增相关的一页：与单页编辑同款弹窗 -->
+    <BaseDialog v-model="slideInsertOpen" :title="$t('classroom.addPage')" :description="$t('classroom.addPageTip')" width="480px">
+      <textarea v-model="slideInsertText" class="slide-edit-input" rows="4" :placeholder="$t('classroom.addPagePlaceholder')"></textarea>
+      <template #footer>
+        <button class="dialog-btn" type="button" @click="slideInsertOpen = false">{{ $t('classroom.editCancel') }}</button>
+        <button class="dialog-btn dialog-btn--primary" type="button" @click="confirmSlideInsert">{{ $t('classroom.addConfirm') }}</button>
+      </template>
+    </BaseDialog>
+
     <!-- 删除某一页 -->
     <BaseDialog v-model="slideDeleteOpen" :title="$t('classroom.deletePage')" :description="$t('classroom.deletePageConfirm', { n: slideDeleteTarget })" width="420px">
       <template #footer>
@@ -27,8 +36,9 @@
 
     <!-- ===== 主体 ===== -->
     <main class="stage">
-      <!-- 左：编辑模式为对话，上课模式为数字教师形象 -->
-      <section v-if="mode === 'edit'" class="chat-panel">
+      <!-- 左：编辑模式为对话，上课模式为数字教师形象；两个视图对向水平滑动切换 -->
+      <Transition :name="'view-' + viewDir">
+      <section v-if="mode === 'edit'" key="edit-left" class="chat-panel view-left">
         <header class="chat-head">
           <div class="teacher-orb small" :class="{ speaking: speaking }">
             <img :src="chatAvatar" alt="" class="orb-img ayou-orb" />
@@ -67,7 +77,7 @@
             @switch-class="goLearningPage"
           />
 
-          <div v-if="thinking" class="msg assistant">
+          <div v-if="thinking" class="msg assistant thinking-msg">
             <div class="think-row">
               <span class="think-dot"></span>
               <span class="think-text">{{ $t('classroom.thinking') }}</span>
@@ -82,6 +92,8 @@
       <!-- 上课模式：左侧虚拟教师形象 -->
       <TeacherStage
         v-else
+        key="class-left"
+        class="view-left"
         :mode="mode"
         :teacher-avatar="teacherAvatar"
         :teacher-name="teacherName"
@@ -93,6 +105,7 @@
         @update:mode="mode = $event"
         @exit="leave"
       />
+      </Transition>
 
       <!-- 右：课件 + 讲稿/课堂互动 -->
       <section class="board">
@@ -103,6 +116,7 @@
           :preparing="deckPreparing"
           :editing-page="editingPage"
           :deleting-page="deletingPage"
+          :inserting-page="insertingPage"
           :elapsed="elapsed"
           :loading="imgLoading"
           :is-search-mode="isSearchMode"
@@ -110,33 +124,35 @@
           @next="nextPage"
         />
 
-        <ScriptPanel
-          v-if="mode === 'edit'"
-          v-model="scriptMode"
+        <div class="board-bottom">
+          <Transition :name="'view-' + viewDir">
+            <ScriptPanel
+              v-if="mode === 'edit'"
+              key="edit-right"
+              v-model="scriptMode"
           :cards="scriptCards"
           :page-no="pageNo"
           :preparing="deckPreparing"
           @go-page="goPage"
           @edit-page="editSlidePage"
+          @add-page="insertSlidePage"
           @delete-page="deleteSlidePage"
         />
 
         <!-- 上课模式：教师与学生互动聊天 -->
-        <ClassChatPanel
-          v-else
-          ref="classChatRef"
-          v-model="draft"
-          :messages="messages"
-          :thinking="thinking"
-          :teacher-name="teacherName"
-          :teacher-avatar="teacherAvatar"
-          @send="send()"
-          @quick-ask="quickAsk"
-          @copy="copyMessage"
-          @regenerate="regenerateMessage"
-          @edit-user="editUserMessage"
-          @withdraw-user="withdrawUserMessage"
-        />
+            <!-- 上课模式：PPT 下方先占位，后续替换为「和教师互动」 -->
+            <div v-else key="class-right" class="interaction-placeholder">
+              <span class="ip-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 5.5h16v10H9l-5 4V5.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                  <path d="M8.5 9.5h7M8.5 12.5h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </span>
+              <p class="ip-title">{{ $t('classroom.interactionPendingTitle') }}</p>
+              <p class="ip-sub">{{ $t('classroom.interactionPendingSub') }}</p>
+            </div>
+          </Transition>
+        </div>
       </section>
     </main>
   </div>
@@ -157,7 +173,6 @@ import ChatComposer from '@/components/classroom/ChatComposer.vue'
 import DeckPreview from '@/components/classroom/DeckPreview.vue'
 import ScriptPanel from '@/components/classroom/ScriptPanel.vue'
 import TeacherStage from '@/components/classroom/TeacherStage.vue'
-import ClassChatPanel from '@/components/classroom/ClassChatPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -215,6 +230,10 @@ const kbCalls = ref(0)
 const aiTitle = ref('')
 // edit：编辑模式；class：上课模式
 const mode = ref('edit')
+// 模式切换方向：next=去上课（滑块往右），prev=回编辑（滑块往左）
+// 两个视图据此一左一右对向滑动
+const viewDir = ref('next')
+watch(mode, (v) => { viewDir.value = v === 'class' ? 'next' : 'prev' })
 const title = computed(() => {
   if (aiTitle.value) return aiTitle.value
   // 智能搜索时标题保持用户搜索的内容，选中课件后也不被课件名覆盖
@@ -266,6 +285,8 @@ async function ensureSlide(page) {
 
 async function showPage(page) {
   if (!cw.value?.id) return
+  // 生成骨架期间不向后端取图：新页页图尚未生成，避免 404 与「加载失败」提示
+  if (editingPage.value === page || deletingPage.value === page || insertingPage.value === page) return
   imgLoading.value = !slideUrls[page]
   try {
     await ensureSlide(page)
@@ -302,7 +323,6 @@ const messages = ref([])
 const draft = ref('')
 const thinking = ref(false)
 const listRef = ref(null)
-const classChatRef = ref(null)
 let streamTimer = null
 const streamingCount = ref(0)
 
@@ -342,8 +362,10 @@ const scriptMode = ref('edit')
 const deckPreparing = ref(false)
 // 正在被 AI 改写的那一页；生成期间该页显示骨架动画，其余页保持原样
 const editingPage = ref(0)
-// 正在被删除的那一页；删除完成前只有这一页显示过场动画
+// 删除已改为乐观更新，不再需要过场动画；保留状态供异常回退时复用
 const deletingPage = ref(0)
+// 正在新增的那一页（当前页之后插入，因此是 page + 1）
+const insertingPage = ref(0)
 // 撤回提问确认
 const withdrawOpen = ref(false)
 const withdrawTarget = ref(null)
@@ -355,12 +377,16 @@ const slideEditTarget = ref(0)
 const slideEditText = ref('')
 const slideDeleteOpen = ref(false)
 const slideDeleteTarget = ref(0)
+// 在当前页之后新增一页：与编辑弹窗同款，补充方向可留空
+const slideInsertOpen = ref(false)
+const slideInsertTarget = ref(0)
+const slideInsertText = ref('')
 
 // 生成中计时：等待时给出「已用时 N 秒」，比一直转圈更有反馈
 const elapsed = ref(0)
 let elapsedTimer = null
-watch([thinking, deckPreparing, editingPage, deletingPage], (states) => {
-  const busy = Boolean(states[0] || states[1] || states[2] || states[3])
+watch([thinking, deckPreparing, editingPage, deletingPage, insertingPage], (states) => {
+  const busy = Boolean(states[0] || states[1] || states[2] || states[3] || states[4])
   if (busy && !elapsedTimer) {
     elapsed.value = 0
     elapsedTimer = setInterval(() => {
@@ -407,7 +433,6 @@ function seedMessages() {
 async function scrollToBottom() {
   await nextTick()
   if (listRef.value) listRef.value.scrollTop = listRef.value.scrollHeight
-  classChatRef.value?.scroll()
 }
 
 function buildReply(question) {
@@ -925,7 +950,8 @@ async function reportStats(skills, seconds) {
 
 async function waitCoursewareReady(id, fromPage = 1) {
   for (let i = 0; i < 40; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    // slideApi 返回时后端通常已写完并置 READY，先立即查一次，白等 1 秒没有必要
+    if (i > 0) await new Promise((resolve) => setTimeout(resolve, 1000))
     try {
       const detail = (await getCourseware(id))?.data
       if (detail?.status === 'READY' && detail.slideCount) {
@@ -943,13 +969,14 @@ async function waitCoursewareReady(id, fromPage = 1) {
         cw.value = detail
         showPage(pageNo.value)
         loadOutline(id)
-        return
+        return true
       }
-      if (detail?.status === 'FAILED') return
+      if (detail?.status === 'FAILED') return false
     } catch (e) {
       // 忽略单次轮询失败
     }
   }
+  return false
 }
 
 function editSlidePage(page) {
@@ -997,16 +1024,114 @@ async function confirmSlideDelete() {
   const id = cw.value?.id
   slideDeleteOpen.value = false
   if (!id) return
-  // 只有这一页显示过场动画；删除完成后停在原位置（即自动跳到下一页）
-  deletingPage.value = page
+
+  // 删除是唯一能乐观更新的操作：结果完全可预测（总数 -1、后续页左移），
+  // 且不产生 AI 新内容。先本地把画面改好，不等后端返回。
+  const snapshot = {
+    total: total.value,
+    titles: slideTitles.value.slice(),
+    cw: cw.value,
+    pageNo: pageNo.value
+  }
+  // 讲稿卡片移除该页并重新编号，否则原第 4 页会显示成 04
+  slideTitles.value = slideTitles.value
+    .filter((_, i) => i !== page - 1)
+    .map((item, i) => ({ ...item, page: i + 1 }))
+  total.value = Math.max(1, total.value - 1)
+  // 页图缓存整体左移复用：此时后端磁盘上的 page-N.png 还没重命名，
+  // 一旦重新发请求会拿到被删页的旧图，所以只挪 URL、不重新拉
+  const shifted = {}
+  Object.keys(slideUrls).forEach((key) => {
+    const n = Number(key)
+    if (n < page) shifted[n] = slideUrls[key]
+    else if (n > page) shifted[n - 1] = slideUrls[key]
+    else URL.revokeObjectURL(slideUrls[key])
+  })
+  Object.keys(slideUrls).forEach((key) => delete slideUrls[key])
+  Object.assign(slideUrls, shifted)
+  pending.clear()
+  imgLoading.value = false
+  if (pageNo.value > total.value) pageNo.value = total.value
+
   try {
     await slideApi(`/api/coursewares/${id}/slides/${page}`, { method: 'DELETE' })
-    await waitCoursewareReady(id, page)
+    // 后端做完后再按真实页码清缓存重拉，修正乐观期间的任何偏差
+    if (!(await waitCoursewareReady(id, page))) throw new Error('render failed')
     ElMessage.success(t('classroom.pageDeleted'))
   } catch (e) {
+    // 失败回滚：恢复状态并按后端磁盘现状重新拉图
+    slideTitles.value = snapshot.titles
+    total.value = snapshot.total
+    cw.value = snapshot.cw
+    Object.keys(slideUrls).forEach((key) => {
+      URL.revokeObjectURL(slideUrls[key])
+      delete slideUrls[key]
+    })
+    pending.clear()
+    pageNo.value = snapshot.pageNo
+    showPage(snapshot.pageNo)
     ElMessage.error(t('classroom.pageDeleteFailed'))
+  }
+}
+
+function insertSlidePage(page) {
+  if (!cw.value?.id) return
+  slideInsertTarget.value = page
+  slideInsertText.value = ''
+  slideInsertOpen.value = true
+}
+
+async function confirmSlideInsert() {
+  const hint = slideInsertText.value.trim()
+  const page = slideInsertTarget.value
+  const id = cw.value?.id
+  slideInsertOpen.value = false
+  if (!id) return
+  const target = page + 1
+  // 先把新页「摆出来」并跳过去，让生成动画落在新增页上：
+  // 否则用户停在原页，只看到弹窗关掉却不知道发生了什么
+  const snapshot = {
+    total: total.value,
+    titles: slideTitles.value.slice(),
+    pageNo: pageNo.value
+  }
+  slideTitles.value = [
+    ...slideTitles.value.slice(0, page),
+    { page: target, title: t('classroom.pageInsertingCard') },
+    ...slideTitles.value.slice(page).map((item, i) => ({ ...item, page: page + i + 2 }))
+  ]
+  total.value += 1
+  insertingPage.value = target
+  goPage(target)
+  try {
+    await slideApi(`/api/coursewares/${id}/slides/${page}/insert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hint })
+    })
+    if (await waitCoursewareReady(id, target)) {
+      // 撤掉骨架后再按真实页码取图，waitCoursewareReady 内的 showPage 在骨架期会被跳过
+      insertingPage.value = 0
+      showPage(pageNo.value)
+      ElMessage.success(t('classroom.pageInserted'))
+    } else {
+      throw new Error('render failed')
+    }
+  } catch (e) {
+    // 失败回滚：恢复页数、卡片与原页码，并按后端磁盘现状重新拉图
+    slideTitles.value = snapshot.titles
+    total.value = snapshot.total
+    Object.keys(slideUrls).forEach((key) => {
+      URL.revokeObjectURL(slideUrls[key])
+      delete slideUrls[key]
+    })
+    pending.clear()
+    insertingPage.value = 0
+    pageNo.value = snapshot.pageNo
+    showPage(snapshot.pageNo)
+    ElMessage.error(t('classroom.pageInsertFailed'))
   } finally {
-    deletingPage.value = 0
+    insertingPage.value = 0
   }
 }
 
@@ -1415,8 +1540,99 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: grid;
   grid-template-columns: 460px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 16px;
   padding: 6px 16px 14px;
+}
+
+/* 模式切换时左栏两个视图叠在同一格，才能同时一左一右滑动 */
+.view-left {
+  grid-column: 1;
+  grid-row: 1;
+}
+.board {
+  grid-column: 2;
+  grid-row: 1;
+}
+.board-bottom {
+  position: relative;
+  flex: none;
+  height: 208px;
+  min-height: 208px;
+}
+.board-bottom > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 上课模式 PPT 下方占位：后续替换为「和教师互动」 */
+.interaction-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(22, 35, 59, 0.06);
+  box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
+}
+.ip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 2px;
+  border-radius: 12px;
+  background: rgba(124, 92, 255, 0.1);
+  color: var(--sto-primary);
+}
+.ip-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.ip-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sto-text-secondary);
+}
+.ip-sub {
+  margin: 0;
+  font-size: 11px;
+  color: var(--sto-text-faint);
+}
+
+/* ===== 模式切换：两个视图一左一右对向滑动，节奏跟随滑块方向 ===== */
+.view-next-enter-active,
+.view-next-leave-active,
+.view-prev-enter-active,
+.view-prev-leave-active {
+  transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* 去上课：新视图从右侧进来（往左移），旧视图往左退出 */
+.view-next-enter-from {
+  opacity: 0;
+  transform: translateX(56px);
+}
+.view-next-leave-to {
+  opacity: 0;
+  transform: translateX(-56px);
+}
+/* 回编辑：新视图从左侧进来（往右移），旧视图往右退出 */
+.view-prev-enter-from {
+  opacity: 0;
+  transform: translateX(-56px);
+}
+.view-prev-leave-to {
+  opacity: 0;
+  transform: translateX(56px);
 }
 
 /* ===== 聊天 ===== */
@@ -1429,7 +1645,6 @@ onBeforeUnmount(() => {
   border-radius: 20px;
   box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
   overflow: hidden;
-  animation: panel-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .chat-head {
   flex: none;
@@ -1492,8 +1707,9 @@ onBeforeUnmount(() => {
   background: rgba(22, 35, 59, 0.14);
   border-radius: 999px;
 }
-.msg {
-  animation: msg-in 0.32s ease both;
+.thinking-msg {
+  /* 只作用于 thinking 行，避免 .msg 覆盖 ChatMessage 的左右滑入动画 */
+  animation: panel-in 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 .think-row {
   display: inline-flex;
@@ -1562,17 +1778,7 @@ onBeforeUnmount(() => {
 @keyframes panel-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes msg-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: translateX(-18px);
   }
   to {
     opacity: 1;
@@ -1609,9 +1815,15 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-panel,
-  .msg,
+  .thinking-msg,
   .orb-ring {
     animation: none;
+  }
+  .view-next-enter-active,
+  .view-next-leave-active,
+  .view-prev-enter-active,
+  .view-prev-leave-active {
+    transition: none;
   }
 }
 
@@ -1669,5 +1881,10 @@ html[data-theme='dark'] .slide-edit-input:focus {
 }
 html[data-theme='dark'] .slide-edit-input::placeholder {
   color: var(--sto-text-faint);
+}
+html[data-theme='dark'] .interaction-placeholder {
+  background: rgba(20, 29, 48, 0.92);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
 }
 </style>

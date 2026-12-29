@@ -17,7 +17,7 @@ import com.sto.module.knowledge.document.ChunkDocument;
 import com.sto.module.knowledge.document.CoursewareTextDoc;
 import com.sto.module.knowledge.service.ChunkIndexService;
 import com.sto.module.knowledge.service.EmbeddingService;
-import com.sto.module.knowledge.service.VectorSearchService;
+import com.sto.module.knowledge.service.VectorSearch;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -44,7 +44,7 @@ public class CoursewareParseConsumer {
     private final ChunkingService chunkingService;
     private final EmbeddingService embeddingService;
     private final ChunkIndexService chunkIndexService;
-    private final VectorSearchService vectorSearchService;
+    private final VectorSearch vectorSearchService;
     private final SlideRenderService slideRenderService;
     private final MongoTemplate mongoTemplate;
 
@@ -53,6 +53,10 @@ public class CoursewareParseConsumer {
 
     @RabbitListener(queues = RabbitMQConfig.PARSE_QUEUE)
     public void onMessage(CoursewareParseMessage message) {
+        if (message.reindexOnly()) {
+            reindex(message);
+            return;
+        }
         Courseware courseware = coursewareMapper.selectById(message.coursewareId());
         if (courseware == null) {
             log.warn("课件 {} 已不存在，忽略解析消息", message.coursewareId());
@@ -97,6 +101,49 @@ public class CoursewareParseConsumer {
         }
     }
 
+    /**
+     * 单页改动后的索引重建：异步补回文本解析、分块、向量化与 Mongo/ES 索引。
+     * 与完整解析的区别：不改课件状态（前端无需再等 PARSING→READY）、不重渲染页图
+     * （页图已由增量渲染完成，重渲染会把刚省下的时间又花回去）。
+     */
+    private void reindex(CoursewareParseMessage message) {
+        Courseware courseware = coursewareMapper.selectById(message.coursewareId());
+        if (courseware == null) {
+            log.warn("课件 {} 已不存在，忽略索引重建消息", message.coursewareId());
+            return;
+        }
+        try {
+            Path file = storageService.resolve(message.relativePath());
+            List<ParsedPage> pages = parserRouter.parse(file);
+            List<TextChunk> chunks = chunkingService.split(courseware, pages);
+            if (chunks.isEmpty()) {
+                log.warn("课件 {} 重解析未得到切片，跳过索引重建", courseware.getId());
+                return;
+            }
+            if (!embeddingEnabled()) {
+                log.warn("课件 {} 跳过索引重建（DASHSCOPE_API_KEY 未配置）", courseware.getId());
+                return;
+            }
+            List<float[]> vectors = embeddingService.embedAll(
+                    chunks.stream().map(TextChunk::content).toList());
+            List<ChunkDocument> documents = buildDocuments(courseware, chunks, vectors);
+
+            // 幂等：页数变化后先清掉旧切片与旧原文，避免已删页的内容仍被召回
+            vectorSearchService.invalidate(courseware.getCourseId());
+            mongoTemplate.remove(Query.query(Criteria.where("coursewareId").is(courseware.getId())),
+                    ChunkDocument.class);
+            chunkIndexService.deleteByCoursewareId(courseware.getId());
+            mongoTemplate.insert(documents, ChunkDocument.class);
+            chunkIndexService.bulkIndex(documents);
+            saveRawText(courseware, pages);
+            coursewareService.markChunkCount(courseware.getId(), documents.size());
+            log.info("课件 {} 单页改动后索引重建完成，共 {} 个切片", courseware.getId(), documents.size());
+        } catch (Exception e) {
+            // 课件本身已是 READY，索引稍旧不影响课堂；不让异常进入 DLQ 反复重试
+            log.error("课件 {} 单页改动后索引重建失败（不影响页图与课堂问答）", courseware.getId(), e);
+        }
+    }
+
     private List<ChunkDocument> buildDocuments(Courseware courseware, List<TextChunk> chunks,
                                                List<float[]> vectors) {
         List<ChunkDocument> documents = new ArrayList<>(chunks.size());
@@ -121,6 +168,9 @@ public class CoursewareParseConsumer {
         }
         CoursewareTextDoc document = new CoursewareTextDoc(null, courseware.getId(),
                 courseware.getCourseId(), text.toString(), Instant.now());
+        // 幂等：重解析时覆盖旧原文，否则每次单页改动都会堆一条新文档
+        mongoTemplate.remove(Query.query(Criteria.where("coursewareId").is(courseware.getId())),
+                CoursewareTextDoc.class);
         mongoTemplate.save(document);
     }
 

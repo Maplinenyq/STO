@@ -83,7 +83,6 @@ const emit = defineEmits(['update:mode', 'exit'])
   border: 1px solid rgba(22, 35, 59, 0.06);
   box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
   overflow: hidden;
-  animation: panel-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .ts-glow {
   position: absolute;
@@ -311,7 +310,7 @@ const emit = defineEmits(['update:mode', 'exit'])
 @keyframes panel-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateX(-18px);
   }
   to {
     opacity: 1;

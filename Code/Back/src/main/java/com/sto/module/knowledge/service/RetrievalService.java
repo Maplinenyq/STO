@@ -26,7 +26,7 @@ public class RetrievalService {
 
     private static final int RRF_K = 60;
 
-    private final VectorSearchService vectorSearchService;
+    private final VectorSearch vectorSearchService;
     private final ElasticsearchClient elasticsearchClient;
 
     @Value("${sto.retrieval.index:courseware_chunk}")

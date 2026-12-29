@@ -199,6 +199,16 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
         evictDetail(id);
     }
 
+    /** 单页改动后的异步索引重建：只回写切片数，不改状态与页数，避免打断课堂预览。 */
+    public void markChunkCount(Long id, int chunkCount) {
+        Courseware update = new Courseware();
+        update.setId(id);
+        update.setChunkCount(chunkCount);
+        updateById(update);
+        searchService.index(getById(id));
+        evictDetail(id);
+    }
+
     public void markReady(Long id, int chunkCount, int slideCount) {
         Courseware update = new Courseware();
         update.setId(id);

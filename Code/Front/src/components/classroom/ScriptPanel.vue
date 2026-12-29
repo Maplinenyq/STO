@@ -34,75 +34,92 @@
         </button>
       </div>
     </header>
-    <div class="script-track" @wheel="onScriptWheel">
-      <template v-if="preparing">
-        <div v-for="n in 3" :key="'sk' + n" class="script-card script-skeleton">
-          <span class="sk-line sk-idx"></span>
-          <span class="sk-line sk-title"></span>
-          <span class="sk-line sk-text"></span>
+    <div class="script-track">
+      <Transition :name="'script-' + scriptDir">
+        <div v-if="modelValue === 'edit'" key="edit-view" class="script-view" @wheel="onScriptWheel">
+          <template v-if="preparing">
+            <div v-for="n in 3" :key="'sk' + n" class="script-card script-skeleton">
+              <span class="sk-line sk-idx"></span>
+              <span class="sk-line sk-title"></span>
+              <span class="sk-line sk-text"></span>
+            </div>
+          </template>
+          <div v-else-if="!cards.length" class="script-empty">
+            <span class="se-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <path d="M7 9h6M7 12.5h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                <path d="M9 20h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </span>
+            <p class="se-title">{{ $t('classroom.scriptEmptyTitle') }}</p>
+            <p class="se-sub">{{ $t('classroom.scriptEmptySub') }}</p>
+          </div>
+          <template v-else>
+            <button
+              v-for="card in cards"
+              :key="card.page"
+              class="script-card"
+              :class="{ active: card.page === pageNo }"
+              type="button"
+              @click="emit('go-page', card.page)"
+            >
+              <span class="script-idx">{{ String(card.page).padStart(2, '0') }}</span>
+              <span class="script-title">{{ card.title }}</span>
+              <span v-if="card.text" class="script-text">{{ card.text }}</span>
+              <span class="script-actions">
+                <span class="sa-btn" role="button" :title="$t('classroom.editPage')" :aria-label="$t('classroom.editPage')" @click.stop="emit('edit-page', card.page)">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M11.2 2.4l2.4 2.4L6 12.4 3.4 13l.6-2.6 7.2-7.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span class="sa-btn add" role="button" :title="$t('classroom.addPage')" :aria-label="$t('classroom.addPage')" @click.stop="emit('add-page', card.page)">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3.4 2.8h6l3.2 3.2v7.2H3.4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                    <path d="M8 7.2v4M6 9.2h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="sa-btn del" role="button" :title="$t('classroom.deletePage')" :aria-label="$t('classroom.deletePage')" @click.stop="emit('delete-page', card.page)">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3.4 4.8h9.2M6.4 4.8V3.2h3.2v1.6M4.9 4.8l.6 8h5l.6-8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </span>
+            </button>
+          </template>
         </div>
-      </template>
-      <div v-else-if="modelValue === 'edit' && !cards.length" class="script-empty">
-        <span class="se-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <rect x="3" y="4" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <path d="M7 9h6M7 12.5h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-            <path d="M9 20h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-          </svg>
-        </span>
-        <p class="se-title">{{ $t('classroom.scriptEmptyTitle') }}</p>
-        <p class="se-sub">{{ $t('classroom.scriptEmptySub') }}</p>
-      </div>
-      <!-- 讲稿模式：生成课堂讲解的能力还没做，先用统一占位 -->
-      <div v-else-if="modelValue === 'script'" class="script-empty">
-        <span class="se-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <path d="M10.2 8.6v6.8l5.6-3.4-5.6-3.4Z" fill="currentColor" />
-          </svg>
-        </span>
-        <p class="se-title">{{ $t('classroom.scriptPendingTitle') }}</p>
-        <p class="se-sub">{{ $t('classroom.scriptPendingSub') }}</p>
-      </div>
-      <template v-else>
-        <button
-          v-for="card in cards"
-          :key="card.page"
-          class="script-card"
-          :class="{ active: card.page === pageNo }"
-          type="button"
-          @click="emit('go-page', card.page)"
-        >
-          <span class="script-idx">{{ String(card.page).padStart(2, '0') }}</span>
-          <span class="script-title">{{ card.title }}</span>
-          <span v-if="card.text" class="script-text">{{ card.text }}</span>
-          <span class="script-actions">
-            <span class="sa-btn" role="button" :title="$t('classroom.editPage')" @click.stop="emit('edit-page', card.page)">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M11.2 2.4l2.4 2.4L6 12.4 3.4 13l.6-2.6 7.2-7.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+        <!-- 讲稿模式：生成课堂讲解的能力还没做，先用统一占位 -->
+        <div v-else key="script-view" class="script-view" @wheel="onScriptWheel">
+          <div class="script-empty">
+            <span class="se-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <path d="M10.2 8.6v6.8l5.6-3.4-5.6-3.4Z" fill="currentColor" />
               </svg>
             </span>
-            <span class="sa-btn del" role="button" :title="$t('classroom.deletePage')" @click.stop="emit('delete-page', card.page)">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3.4 4.8h9.2M6.4 4.8V3.2h3.2v1.6M4.9 4.8l.6 8h5l.6-8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </span>
-          </span>
-        </button>
-      </template>
+            <p class="se-title">{{ $t('classroom.scriptPendingTitle') }}</p>
+            <p class="se-sub">{{ $t('classroom.scriptPendingSub') }}</p>
+          </div>
+        </div>
+      </Transition>
     </div>
   </div>
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+const props = defineProps({
   // edit：编辑课件；script：课件讲稿
   modelValue: { type: String, default: 'edit' },
   cards: { type: Array, default: () => [] },
   pageNo: { type: Number, default: 1 },
   preparing: { type: Boolean, default: false }
 })
-const emit = defineEmits(['update:modelValue', 'go-page', 'edit-page', 'delete-page'])
+const emit = defineEmits(['update:modelValue', 'go-page', 'edit-page', 'add-page', 'delete-page'])
+
+// 滑块往右切到讲稿 = next，往左回编辑课件 = prev；两个视图据此对向滑动
+const scriptDir = computed(() => (props.modelValue === 'script' ? 'next' : 'prev'))
 
 // 讲稿卡片横向排列：鼠标在卡片区滚轮时转成横向滚动
 function onScriptWheel(e) {
@@ -126,7 +143,6 @@ function onScriptWheel(e) {
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(22, 35, 59, 0.06);
   box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
-  animation: panel-in 0.7s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .script-head {
   flex: none;
@@ -196,17 +212,52 @@ function onScriptWheel(e) {
 .script-track {
   flex: 1;
   min-height: 0;
+  position: relative;
+  /* 切换时裁掉滑出的视图；横向滚动交给内部 .script-view */
+  overflow: hidden;
+}
+.script-view {
+  position: absolute;
+  inset: 0;
   display: flex;
   gap: 12px;
   overflow-x: auto;
-  padding: 2px 2px 6px;
+  /* 上下留出余量：卡片 hover 上浮 + 外圈光晕时顶部边线不会被滚动容器裁掉 */
+  padding: 8px 2px 10px;
 }
-.script-track::-webkit-scrollbar {
+.script-view::-webkit-scrollbar {
   height: 5px;
 }
-.script-track::-webkit-scrollbar-thumb {
+.script-view::-webkit-scrollbar-thumb {
   background: rgba(22, 35, 59, 0.14);
   border-radius: 999px;
+}
+
+/* ===== 编辑课件 ↔ 课件讲稿：两个视图一左一右对向滑动，跟随滑块方向 ===== */
+.script-next-enter-active,
+.script-next-leave-active,
+.script-prev-enter-active,
+.script-prev-leave-active {
+  transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* 切到讲稿：新视图从右侧进来（往左移），旧视图往左退出 */
+.script-next-enter-from {
+  opacity: 0;
+  transform: translateX(56px);
+}
+.script-next-leave-to {
+  opacity: 0;
+  transform: translateX(-56px);
+}
+/* 回到编辑课件：新视图从左侧进来（往右移），旧视图往右退出 */
+.script-prev-enter-from {
+  opacity: 0;
+  transform: translateX(-56px);
+}
+.script-prev-leave-to {
+  opacity: 0;
+  transform: translateX(56px);
 }
 /* 还没生成课件：讲稿栏展示空状态，不再显示通用讲稿卡片 */
 .script-empty {
@@ -256,20 +307,27 @@ function onScriptWheel(e) {
   align-items: flex-start;
   gap: 6px;
   padding: 12px 14px;
-  border: 1px solid rgba(22, 35, 59, 0.08);
+  border: 1.5px solid rgba(22, 35, 59, 0.16);
   border-radius: 14px;
   background: #fff;
   text-align: left;
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
 }
 .script-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 26px rgba(22, 35, 59, 0.09);
+  transform: translateY(-3px);
+  border-color: rgba(109, 74, 255, 0.55);
+  box-shadow: 0 14px 28px rgba(22, 35, 59, 0.1), 0 0 0 3px rgba(124, 92, 255, 0.09);
+}
+.script-card:focus-visible {
+  outline: none;
+  border-color: rgba(109, 74, 255, 0.7);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
 }
 .script-card.active {
-  border-color: rgba(109, 74, 255, 0.45);
-  box-shadow: 0 14px 30px rgba(109, 74, 255, 0.14);
+  border-color: rgba(109, 74, 255, 0.72);
+  box-shadow: 0 14px 30px rgba(109, 74, 255, 0.16), inset 0 0 0 1px rgba(124, 92, 255, 0.18);
   background: linear-gradient(180deg, #faf8ff, #fff);
 }
 .script-idx {
@@ -294,12 +352,15 @@ function onScriptWheel(e) {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* 悬停卡片时浮出编辑 / 删除按钮 */
+/* 三等分操作区：编辑 / 新增 / 删除，正好撑满卡片内容宽度；聚焦时才浮出，无外框 */
 .script-actions {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 6px;
   opacity: 0;
   transform: translateY(3px);
   transition: opacity 0.16s ease, transform 0.16s ease;
@@ -310,27 +371,67 @@ function onScriptWheel(e) {
   transform: translateY(0);
 }
 .sa-btn {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 100%;
+  height: 32px;
+  border: none;
   border-radius: 10px;
   background: rgba(124, 92, 255, 0.12);
   color: #6b5bd2;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+/* 悬停时的一道扫光，让「点哪个按钮」更明确 */
+.sa-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 32%, rgba(255, 255, 255, 0.6) 50%, transparent 68%);
+  transform: translateX(-120%);
+  transition: transform 0.55s ease;
+}
+.sa-btn:hover::after {
+  transform: translateX(120%);
 }
 .sa-btn svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sa-btn:hover {
+  transform: translateY(-2px);
   background: rgba(124, 92, 255, 0.24);
-  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(124, 92, 255, 0.2);
+}
+.sa-btn:hover svg {
+  transform: scale(1.14) rotate(-6deg);
+}
+.sa-btn:active {
+  transform: translateY(0) scale(0.94);
+}
+.sa-btn.add {
+  background: rgba(16, 168, 132, 0.12);
+  color: #0e9b78;
+}
+.sa-btn.add:hover {
+  background: rgba(16, 168, 132, 0.24);
+  box-shadow: 0 6px 14px rgba(16, 168, 132, 0.2);
+}
+.sa-btn.add:hover svg {
+  transform: scale(1.14) rotate(90deg);
+}
+.sa-btn.del {
+  background: rgba(226, 87, 87, 0.1);
+  color: #c05a5a;
 }
 .sa-btn.del:hover {
-  background: rgba(255, 92, 92, 0.18);
+  background: rgba(255, 92, 92, 0.2);
   color: #d64545;
+  box-shadow: 0 6px 14px rgba(226, 87, 87, 0.18);
 }
 .script-skeleton {
   display: flex;
@@ -362,7 +463,7 @@ function onScriptWheel(e) {
 @keyframes panel-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateX(18px);
   }
   to {
     opacity: 1;
@@ -382,6 +483,24 @@ function onScriptWheel(e) {
   .script-panel {
     animation: none;
   }
+  .script-next-enter-active,
+  .script-next-leave-active,
+  .script-prev-enter-active,
+  .script-prev-leave-active {
+    transition: none;
+  }
+  .script-card,
+  .script-actions,
+  .sa-btn,
+  .sa-btn svg,
+  .sa-btn::after {
+    transition: none;
+  }
+  .script-card:hover,
+  .sa-btn:hover,
+  .sa-btn:active {
+    transform: none;
+  }
 }
 
 /* ===== 深色主题适配 ===== */
@@ -392,7 +511,13 @@ html[data-theme='dark'] .script-panel {
 }
 html[data-theme='dark'] .script-card {
   background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.17);
+}
+html[data-theme='dark'] .script-card:hover {
+  border-color: rgba(160, 140, 255, 0.6);
+}
+html[data-theme='dark'] .script-card.active {
+  border-color: rgba(160, 140, 255, 0.75);
 }
 html[data-theme='dark'] .script-empty {
   border-color: rgba(255, 255, 255, 0.1);
@@ -414,5 +539,17 @@ html[data-theme='dark'] .script-track::-webkit-scrollbar-thumb {
 html[data-theme='dark'] .sk-line {
   background: linear-gradient(100deg, #16213a 20%, #1e2b47 40%, #16213a 60%);
   background-size: 200% 100%;
+}
+html[data-theme='dark'] .sa-btn {
+  background: rgba(160, 140, 255, 0.14);
+  color: #b9a5ff;
+}
+html[data-theme='dark'] .sa-btn.add {
+  background: rgba(52, 211, 173, 0.13);
+  color: #5fd4b2;
+}
+html[data-theme='dark'] .sa-btn.del {
+  background: rgba(248, 113, 113, 0.12);
+  color: #f09696;
 }
 </style>
