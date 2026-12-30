@@ -73,6 +73,8 @@ Graduation Project/
 
 ## 快速开始
 
+> 完整分步教程（含一键部署、跨平台手动部署、配置速查与故障排查）见 [DEPLOY.md](DEPLOY.md)；这里是最简概览。
+
 ### 环境要求
 
 - Windows 10/11 + PowerShell（启动脚本为 `.ps1` / `.bat`）
