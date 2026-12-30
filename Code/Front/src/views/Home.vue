@@ -89,7 +89,7 @@
                   </div>
                   <div class="pref-row">
                     <span class="pref-label">{{ $t('settings.ayou') }}</span>
-                    <div class="pref-seg lang-seg">
+                    <div class="pref-seg ayou-seg">
                       <button type="button" :class="{ active: ayouEnabled }" @click="ayouEnabled = true">
                         {{ $t('settings.on') }}
                       </button>
@@ -1238,7 +1238,7 @@ onBeforeUnmount(() => {
 }
 
 .settings-panel {
-  min-width: 206px;
+  min-width: 196px;
   padding: 8px;
   max-width: calc(100vw - 32px);
 }
@@ -1259,21 +1259,24 @@ onBeforeUnmount(() => {
   padding: 2px 6px 5px;
 }
 
+/* 标签固定列宽 + 固定间距：三行开关左边缘对齐，标签不会被两端对齐拉远 */
 .pref-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .pref-label {
+  flex: none;
+  width: 56px;
   font-size: 12px;
+  white-space: nowrap;
   color: var(--sto-text-muted);
 }
 
 .pref-seg {
   display: grid;
-  width: 118px;
+  width: 96px;
   flex: none;
   padding: 2px;
   border-radius: var(--sto-radius-pill);
@@ -1284,14 +1287,17 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(3, 1fr);
 }
 
-/* 三语按钮仍挤在 .pref-seg 固定的 118px 内：容器宽度不变，只压缩字号与字距 */
+/* 三语按钮用 CN/EN/JA 短标签，挤在 .pref-seg 固定的 96px 内；字号沿用默认 12px */
 .lang-seg {
   grid-template-columns: repeat(3, 1fr);
 }
 .lang-seg button {
   min-width: 0;
-  font-size: 11px;
-  letter-spacing: -0.3px;
+}
+
+/* 阿优开关只有两个选项：条宽与上面两行一致，但均分两列 */
+.ayou-seg {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .pref-seg button {
@@ -2209,6 +2215,7 @@ html[lang^='en'] .hero-title {
 }
 .search-trigger {
   width: 100%;
+  white-space: nowrap;
 }
 .course-search-form {
   display: flex;
