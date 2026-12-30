@@ -1,9 +1,10 @@
 import { createI18n } from 'vue-i18n'
 import zhCN from './locales/zh-CN'
 import enUS from './locales/en-US'
+import jaJP from './locales/ja-JP'
 
 const STORAGE_KEY = 'sto-locale'
-const SUPPORTED = ['zh-CN', 'en-US']
+const SUPPORTED = ['zh-CN', 'en-US', 'ja-JP']
 const DEFAULT_LOCALE = 'zh-CN'
 
 function readSavedLocale() {
@@ -22,7 +23,8 @@ const i18n = createI18n({
   fallbackLocale: DEFAULT_LOCALE,
   messages: {
     'zh-CN': zhCN,
-    'en-US': enUS
+    'en-US': enUS,
+    'ja-JP': jaJP
   }
 })
 
@@ -44,7 +46,8 @@ export function setLocale(locale) {
 }
 
 export function toggleLocale() {
-  setLocale(i18n.global.locale.value === 'zh-CN' ? 'en-US' : 'zh-CN')
+  const next = { 'zh-CN': 'en-US', 'en-US': 'ja-JP', 'ja-JP': 'zh-CN' }
+  setLocale(next[i18n.global.locale.value] || DEFAULT_LOCALE)
 }
 
 applyDocumentLang(i18n.global.locale.value)

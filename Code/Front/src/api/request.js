@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import i18n from '@/i18n'
 
 // 统一 axios 实例：REST 接口（开题报告约定统一返回结构与全局异常处理）
 const request = axios.create({
@@ -13,6 +14,8 @@ request.interceptors.request.use((config) => {
   if (userStore.token) {
     config.headers.Authorization = `Bearer ${userStore.token}`
   }
+  // 把应用内选中的语言告诉后端，供提示词模板决定 AI 输出语言
+  config.headers['Accept-Language'] = i18n.global.locale.value
   return config
 })
 

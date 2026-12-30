@@ -4,6 +4,7 @@ import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sto.common.api.ErrorCode;
 import com.sto.common.exception.BusinessException;
+import com.sto.common.i18n.AppLocale;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
@@ -95,7 +96,8 @@ public class SlideOutlineService {
                 .replace("{{topic}}", safe(topic))
                 .replace("{{title}}", safe(title))
                 .replace("{{profile}}", safe(profile))
-                .replace("{{difficulty}}", difficultyOf(profile));
+                .replace("{{difficulty}}", difficultyOf(profile))
+                .replace("{{language}}", AppLocale.languageName());
         int pages = 10 + ThreadLocalRandom.current().nextInt(5);
         String style = STYLES.get(ThreadLocalRandom.current().nextInt(STYLES.size()));
         String rhythm = RHYTHMS.get(ThreadLocalRandom.current().nextInt(RHYTHMS.size()));

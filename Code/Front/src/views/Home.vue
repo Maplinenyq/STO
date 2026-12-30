@@ -82,6 +82,9 @@
                       <button type="button" :class="{ active: locale === 'en-US' }" @click="setLocale('en-US')">
                         {{ $t('settings.english') }}
                       </button>
+                      <button type="button" :class="{ active: locale === 'ja-JP' }" @click="setLocale('ja-JP')">
+                        {{ $t('settings.japanese') }}
+                      </button>
                     </div>
                   </div>
                   <div class="pref-row">
@@ -1281,8 +1284,14 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(3, 1fr);
 }
 
+/* 三语按钮仍挤在 .pref-seg 固定的 118px 内：容器宽度不变，只压缩字号与字距 */
 .lang-seg {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
+}
+.lang-seg button {
+  min-width: 0;
+  font-size: 11px;
+  letter-spacing: -0.3px;
 }
 
 .pref-seg button {

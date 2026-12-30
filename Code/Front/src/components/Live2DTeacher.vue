@@ -6,7 +6,7 @@
         AI
         <span class="fallback-ring" aria-hidden="true"></span>
       </span>
-      <p>{{ failed ? '数字人加载失败，已使用占位形象' : '数字人加载中…' }}</p>
+      <p>{{ failed ? $t('classroom.live2dFailed') : $t('classroom.live2dLoading') }}</p>
     </div>
   </div>
 </template>

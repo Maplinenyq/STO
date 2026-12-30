@@ -12,7 +12,7 @@
 - **智能授课**：编辑模式 ↔ 上课模式切换，Live2D 数字教师形象、课件翻页、语音输入（Paraformer ASR）。
 - **答疑与检索**：Elasticsearch `dense_vector` + HNSW kNN 向量检索 + BM25 关键词检索，返回带页码的课件片段；SSE 流式输出。
 - **课堂工具调用**：模型自主决定翻页（`viewNextPage` / `viewPreviousPage`）或检索课件（`searchCourseware`），翻页实时同步到前端页面。
-- **多语言 / 深色主题**：中英文切换，完整 `prefers-reduced-motion` 适配。
+- **多语言 / 深色主题**：中文 / English / 日本語三语切换，Element Plus 组件文案同步；前端通过 `Accept-Language` 把选中语言传给后端，AI 回答、课件大纲与错误提示随之切换语言；完整 `prefers-reduced-motion` 适配。
 
 ## 技术栈
 

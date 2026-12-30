@@ -2,6 +2,7 @@ package com.sto.module.chat.service;
 
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sto.common.i18n.AppLocale;
 import com.sto.module.chat.document.ChatMessageDoc;
 import com.sto.module.chat.dto.ChatRequest;
 import com.sto.module.chat.dto.HelpChatResponse;
@@ -104,7 +105,9 @@ public class ChatService {
 
     /** 课堂设计技能作为前置约束，拼在具体场景提示词之前。 */
     private String skillPrefix() {
-        return classroomDesignSkill.isEmpty() ? "" : classroomDesignSkill + "\n\n";
+        return classroomDesignSkill.isEmpty()
+                ? ""
+                : classroomDesignSkill.replace("{{language}}", AppLocale.languageName()) + "\n\n";
     }
 
     public void stream(ChatRequest request, Long userId, SseEmitter emitter) {
@@ -329,13 +332,19 @@ public class ChatService {
             text = matcher.replaceAll("").trim();
         }
         if (text.isBlank()) {
-            text = "我是阿优，STO 平台的 AI 使用助手，可以帮你了解智能备课、课件管理、收藏和上课流程。";
+            text = switch (AppLocale.languageName()) {
+                case "English" -> "I'm Ayou, the STO platform assistant. I can help with smart lesson prep, "
+                        + "courseware management, favorites and the class flow.";
+                case "日本語" -> "こんにちは、STO プラットフォームの使い方ガイド・アユです。"
+                        + "スマート授業準備、教材管理、お気に入り、授業の流れについてご案内します。";
+                default -> "我是阿优，STO 平台的 AI 使用助手，可以帮你了解智能备课、课件管理、收藏和上课流程。";
+            };
         }
         return new HelpChatResponse(text, actions);
     }
 
     private String buildHelpPrompt() {
-        return helpSkill;
+        return helpSkill.replace("{{language}}", AppLocale.languageName());
     }
 
     /**
@@ -431,13 +440,15 @@ public class ChatService {
 
     private String buildPrepPrompt(String topic, String coursewareName, String scene,
                                    String teacherOptions) {
+        String prompt;
         if ("search".equalsIgnoreCase(scene)) {
-            return buildSearchPrompt(topic, teacherOptions);
+            prompt = buildSearchPrompt(topic, teacherOptions);
+        } else if (coursewareName != null && !coursewareName.isBlank()) {
+            prompt = buildCoursewarePrompt(topic, coursewareName.trim());
+        } else {
+            prompt = buildPrepPrompt(topic);
         }
-        if (coursewareName != null && !coursewareName.isBlank()) {
-            return buildCoursewarePrompt(topic, coursewareName.trim());
-        }
-        return buildPrepPrompt(topic);
+        return prompt.replace("{{language}}", AppLocale.languageName());
     }
 
     /**
@@ -510,6 +521,7 @@ public class ChatService {
         }
         return qaSystemSkill
                 .replace("{{courseName}}", courseName)
+                .replace("{{language}}", AppLocale.languageName())
                 .replace("{{chunks}}", chunkText.toString().trim());
     }
 

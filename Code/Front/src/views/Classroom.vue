@@ -176,7 +176,7 @@ import TeacherStage from '@/components/classroom/TeacherStage.vue'
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const userStore = useUserStore()
 
 // 当前学生选择的教师；未选择时回退到默认数字教师
@@ -521,7 +521,7 @@ function activeCoursewareId() {
 }
 
 async function streamPrep(question, msg) {
-  const headers = { 'Content-Type': 'application/json' }
+  const headers = { 'Content-Type': 'application/json', 'Accept-Language': locale.value }
   if (userStore.token) headers.Authorization = `Bearer ${userStore.token}`
   const resp = await fetch(`${API_BASE}/chat/prep/stream`, {
     method: 'POST',
@@ -906,7 +906,7 @@ async function loadOutline(coursewareId) {
 
 // 单页编辑 / 删除：重写整份 pptx 后等页图重新渲染再刷新
 async function slideApi(url, options = {}) {
-  const headers = { ...(options.headers || {}) }
+  const headers = { 'Accept-Language': locale.value, ...(options.headers || {}) }
   if (userStore.token) headers.Authorization = `Bearer ${userStore.token}`
   const resp = await fetch(url, { ...options, headers })
   if (!resp.ok) {

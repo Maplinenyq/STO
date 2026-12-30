@@ -16,13 +16,15 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import en from 'element-plus/es/locale/lang/en'
+import ja from 'element-plus/es/locale/lang/ja'
 import AyouAssistant from '@/components/AyouAssistant.vue'
 import { useAyou } from '@/composables/useAyou'
 
 // 跟随应用语言切换 Element Plus 组件内部文案
 const { locale, t } = useI18n()
 const route = useRoute()
-const elLocale = computed(() => (locale.value === 'en-US' ? en : zhCn))
+const elLocales = { 'zh-CN': zhCn, 'en-US': en, 'ja-JP': ja }
+const elLocale = computed(() => elLocales[locale.value] || zhCn)
 const { enabled: ayouEnabled } = useAyou()
 const showAyou = computed(() => ayouEnabled.value
   && !route.path.startsWith('/classroom')
