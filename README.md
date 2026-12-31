@@ -163,7 +163,7 @@ AI 生成课件时，前端把当前用户选择的明暗主题（`useTheme().is
 
 ### 课堂流程编排（第一版）
 
-课堂页下方的讲稿占位已替换为可视化讲课流程：每一页对应一个讲解段，包含「聚光」和「讲稿」两个节点，讲稿直接取 `deck.json` 中该页的 `note`（为空时用 blocks / points 兜底）。流程 JSON 存在课件目录的 `lecture.json`，可通过 `GET /api/coursewares/{id}/lecture` 获取；页级编辑、新增或删除后会失效并按最新 `deck.json` 重建。第一版不接真实 TTS，语音节点统一标记 `voiceStatus=none` 并显示「未配音」，点击节点只跳转到对应页，当前页对应的流程组会自动高亮并滚动到可视区；编辑模式的「讲课流程」和上课模式 PPT 下方都使用同一个 `LectureFlow` 组件。开场白由当前教师的本地化开场白动态插在最前，不写入课件流程数据。
+课堂页下方的讲稿占位已替换为可视化讲课流程：每一页对应一个讲解段，包含「聚光」和「讲稿」两个节点，讲稿直接取 `deck.json` 中该页的 `note`（为空时用 blocks / points 兜底）。流程 JSON 存在课件目录的 `lecture.json`，`GET /api/coursewares/{id}/lecture` 只读取已解析结果；学生在对话里回复阿优「开始解析课件」后，后端通过 SSE `parse` 事件通知前端调用 `POST /api/coursewares/{id}/lecture/prepare` 才开始构建流程，解析前流程面板显示等待提示，不提前生成。页级编辑、新增或删除后旧流程失效，待下一次解析按最新 `deck.json` 重建。第一版不接真实 TTS，语音节点统一标记 `voiceStatus=none` 并显示「未配音」，点击节点只跳转到对应页，当前页对应的流程组会自动高亮并滚动到可视区；编辑模式的「讲课流程」和上课模式 PPT 下方都使用同一个 `LectureFlow` 组件。开场白由当前教师的本地化开场白动态插在最前，不写入课件流程数据。下方流程面板高度由 208px 调整为 220px，给卡片底部与横向滚动条留出间距，避免滚动条压住卡片。
 
 ### 课堂会话与课件绑定
 
@@ -203,7 +203,7 @@ cd Code/Back && ./mvnw -Dtest=RetrievalEvalTest -Drag.eval=true test
 | 课程 / 教师 | `/api/courses`、`/api/teachers` |
 | 课件 | `/api/coursewares`（上传 / 生成 / 列表 / 收藏 / 文件夹 / 搜索） |
 | 单页 | `/api/coursewares/{id}/slides/{pageNo}` 的 `edit` / `insert` / `DELETE` |
-| 课堂流程 | `/api/coursewares/{id}/lecture`（逐页聚光 / 讲稿节点） |
+| 课堂流程 | `GET /api/coursewares/{id}/lecture`（读取）、`POST /api/coursewares/{id}/lecture/prepare`（确认解析后构建） |
 | 预览状态 | `/api/coursewares/{id}/prep-status`（是否已解析 + 所属课堂会话） |
 | 语音 | `/api/speech/transcribe` |
 

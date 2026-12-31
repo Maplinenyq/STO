@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sto.module.chat.dto.PrepConversationDetail;
 import com.sto.module.chat.dto.PrepConversationDto;
 import com.sto.module.chat.dto.PrepMessageDto;
+import com.sto.module.chat.dto.ThinkingStep;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -46,7 +47,7 @@ public class PrepConversationService {
 
     private record StoredMessage(String role, String content, Instant createdAt,
                                  List<String> suggestions, Integer skills, Integer knowledge,
-                                 Integer durationSeconds) {
+                                 Integer durationSeconds, List<ThinkingStep> steps) {
     }
 
     public void append(String conversationId, Long userId, String title, String topic,
@@ -66,6 +67,12 @@ public class PrepConversationService {
     public void append(String conversationId, Long userId, String title, String topic,
                        String role, String content, List<String> suggestions,
                        int skills, int knowledge) {
+        append(conversationId, userId, title, topic, role, content, suggestions, skills, knowledge, null);
+    }
+
+    public void append(String conversationId, Long userId, String title, String topic,
+                       String role, String content, List<String> suggestions,
+                       int skills, int knowledge, List<ThinkingStep> steps) {
         try {
             Instant now = Instant.now();
             Meta meta = readMeta(conversationId);
@@ -80,7 +87,7 @@ public class PrepConversationService {
             writeJson(CONV_KEY + conversationId, meta);
             redisTemplate.opsForList().rightPush(MSG_KEY + conversationId,
                     objectMapper.writeValueAsString(new StoredMessage(role, content, now, suggestions,
-                            skills, knowledge, 0)));
+                            skills, knowledge, 0, steps)));
             redisTemplate.expire(MSG_KEY + conversationId, TTL);
             redisTemplate.opsForZSet().add(USER_KEY + userId, conversationId, now.toEpochMilli());
             redisTemplate.expire(USER_KEY + userId, TTL);
@@ -203,7 +210,8 @@ public class PrepConversationService {
                         stored.createdAt().toEpochMilli(), stored.suggestions(),
                         stored.skills() == null ? 0 : stored.skills(),
                         stored.knowledge() == null ? 0 : stored.knowledge(),
-                        stored.durationSeconds() == null ? 0 : stored.durationSeconds()));
+                        stored.durationSeconds() == null ? 0 : stored.durationSeconds(),
+                        stored.steps() == null ? List.of() : stored.steps()));
             }
             return messages;
         } catch (Exception e) {
@@ -288,7 +296,8 @@ public class PrepConversationService {
                 message.durationSeconds() == null ? 0 : message.durationSeconds());
         return new StoredMessage(message.role(), message.content(),
                 message.createdAt(), message.suggestions(), totalSkills,
-                message.knowledge() == null ? 0 : message.knowledge(), totalSeconds);
+                message.knowledge() == null ? 0 : message.knowledge(), totalSeconds,
+                message.steps());
     }
 
     /**

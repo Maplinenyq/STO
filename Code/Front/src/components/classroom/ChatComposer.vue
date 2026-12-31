@@ -1,5 +1,5 @@
 <template>
-  <div class="composer">
+  <div class="composer" @mousedown="focusComposer">
     <div v-if="attachments.length" class="composer-files">
       <span v-for="(file, i) in attachments" :key="file.name + i" class="file-chip">
         <svg class="file-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -13,6 +13,7 @@
       </span>
     </div>
     <textarea
+      ref="inputRef"
       :value="modelValue"
       rows="1"
       :placeholder="$t('classroom.composerPlaceholder')"
@@ -74,12 +75,24 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'send', 'draft-input'])
 
 const { t } = useI18n()
+const inputRef = ref(null)
 
 // 引入附件（本地选择，暂不上传）
 const fileInput = ref(null)
 const attachments = ref([])
 const MAX_ATTACHMENTS = 5
 const MAX_FILE_SIZE = 20 * 1024 * 1024
+
+// 点击输入框周围的空白区域也能直接聚焦到输入框
+function focusComposer(event) {
+  if (event.button !== 0) return
+  const target = event.target
+  if (target instanceof Element && target.closest('button, a, input, textarea, select, label, [role="button"], [contenteditable="true"]')) {
+    return
+  }
+  event.preventDefault()
+  inputRef.value?.focus()
+}
 
 function onPickFiles(event) {
   const files = Array.from(event.target.files || [])

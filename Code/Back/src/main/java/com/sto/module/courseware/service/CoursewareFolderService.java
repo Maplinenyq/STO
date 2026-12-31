@@ -61,11 +61,11 @@ public class CoursewareFolderService extends ServiceImpl<CoursewareFolderMapper,
         if (parentId != null) {
             checkOwner(getRequired(parentId), userId, admin);
         }
-        Long exists = count(ownerQuery(courseId, userId, admin)
+        long exists = count(ownerQuery(courseId, userId, admin)
                 .isNull(parentId == null, CoursewareFolder::getParentId)
                 .eq(parentId != null, CoursewareFolder::getParentId, parentId)
                 .eq(CoursewareFolder::getName, folderName));
-        if (exists != null && exists > 0) {
+        if (exists > 0) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "同级目录下已存在同名文件夹");
         }
         CoursewareFolder folder = new CoursewareFolder();
@@ -88,12 +88,12 @@ public class CoursewareFolderService extends ServiceImpl<CoursewareFolderMapper,
             if (newName.length() > 128) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "文件夹名称过长");
             }
-            Long exists = count(ownerQuery(folder.getCourseId(), userId, admin)
+            long exists = count(ownerQuery(folder.getCourseId(), userId, admin)
                     .isNull(folder.getParentId() == null, CoursewareFolder::getParentId)
                     .eq(folder.getParentId() != null, CoursewareFolder::getParentId, folder.getParentId())
                     .eq(CoursewareFolder::getName, newName)
                     .ne(CoursewareFolder::getId, id));
-            if (exists != null && exists > 0) {
+            if (exists > 0) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "同级目录下已存在同名文件夹");
             }
             folder.setName(newName);
@@ -110,10 +110,10 @@ public class CoursewareFolderService extends ServiceImpl<CoursewareFolderMapper,
     public void delete(Long id, Long userId, boolean admin) {
         CoursewareFolder folder = getRequired(id);
         checkOwner(folder, userId, admin);
-        Long children = count(Wrappers.<CoursewareFolder>lambdaQuery()
+        long children = count(Wrappers.<CoursewareFolder>lambdaQuery()
                 .eq(CoursewareFolder::getParentId, id));
         long items = admin ? countItems(id) : countFavorites(id, userId);
-        if ((children != null && children > 0) || items > 0) {
+        if (children > 0 || items > 0) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "文件夹不为空，请先移走或删除其中的内容");
         }
         removeById(id);

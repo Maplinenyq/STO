@@ -41,6 +41,7 @@ public class ClassroomTeachingTools {
         session.recordKnowledge();
         try {
             List<RetrievedChunk> chunks = retrievalService.retrieve(session.courseId(), query);
+            session.addSearchStep(query, chunks.stream().map(RetrievedChunk::pageNo).toList(), false);
             if (chunks.isEmpty()) {
                 return "当前课件中没有检索到与「" + query + "」相关的内容。";
             }
@@ -53,6 +54,7 @@ public class ClassroomTeachingTools {
             return builder.toString().trim();
         } catch (Exception e) {
             log.warn("课件检索工具执行失败: {}", e.getMessage());
+            session.addSearchStep(query, List.of(), true);
             return "课件检索暂时不可用，请基于已有信息回答。";
         }
     }

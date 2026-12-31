@@ -102,7 +102,7 @@ public class SlideRenderService {
                 if (pdf == null) {
                     throw new IOException("LibreOffice 转 PDF 失败");
                 }
-                log.info("课件 {} LibreOffice 转 PDF 耗时 {} ms", courseware.getId(),
+                log.info("课件 {} LibreOffice 转 PDF 耗时 {} ms！", courseware.getId(),
                         System.currentTimeMillis() - started);
             }
             long renderStart = System.currentTimeMillis();

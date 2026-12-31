@@ -126,11 +126,11 @@ public class CoursewareImportService {
                     skipped++;
                     continue;
                 }
-                Long exists = coursewareService.count(Wrappers.<Courseware>lambdaQuery()
+                long exists = coursewareService.count(Wrappers.<Courseware>lambdaQuery()
                         .eq(Courseware::getCourseId, targetCourseId)
                         .eq(Courseware::getFileName, name)
                         .eq(Courseware::getFileSize, size));
-                if (exists != null && exists > 0) {
+                if (exists > 0) {
                     messages.add("跳过（已存在）：" + name);
                     skipped++;
                     continue;

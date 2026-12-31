@@ -15,7 +15,6 @@ import com.sto.module.courseware.dto.CoursewareRenameRequest;
 import com.sto.module.courseware.dto.CoursewareSearchResult;
 import com.sto.module.courseware.entity.Courseware;
 import com.sto.module.courseware.entity.CoursewareFolder;
-import com.sto.module.courseware.entity.CoursewareStatus;
 import com.sto.module.courseware.generate.CoursewareGenerateService;
 import com.sto.module.courseware.lecture.LectureFlow;
 import com.sto.module.courseware.lecture.LectureFlowService;
@@ -276,13 +275,20 @@ public class CoursewareController {
         return Result.ok(lectureFlowService.getFlow(id));
     }
 
+    /** 学生确认「开始解析课件」后执行解析：按 deck 的逐页 note 构建课堂流程。 */
+    @PostMapping("/{id}/lecture/prepare")
+    public Result<LectureFlow> prepareLecture(@PathVariable Long id) {
+        coursewareService.getRequired(id);
+        return Result.ok(lectureFlowService.prepare(id));
+    }
+
     /** 课件预览弹窗：是否已解析完成，以及当前用户可回到的所属课堂会话。 */
     @GetMapping("/{id}/prep-status")
     public Result<CoursewarePrepStatus> prepStatus(@PathVariable Long id,
                                                    @AuthenticationPrincipal LoginUser loginUser) {
         Courseware courseware = coursewareService.getRequired(id);
-        boolean parsed = CoursewareStatus.READY.equals(courseware.getStatus())
-                && courseware.getSlideCount() != null && courseware.getSlideCount() > 0;
+        // 只有学生确认开始解析并真正生成了聚光 / 讲稿流程，才标记为已解析
+        boolean parsed = lectureFlowService.isPrepared(id);
         String conversationId = prepConversationService.ownedConversationId(loginUser.getUserId(), id);
         return Result.ok(new CoursewarePrepStatus(id, parsed, conversationId));
     }

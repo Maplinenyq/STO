@@ -24,8 +24,35 @@
       <div class="ai-block">
         <div class="ai-meta">
           <span class="ai-dot"></span>
-          {{ meta }}
+          <span class="ai-meta-text">{{ meta }}</span>
+          <button
+            v-if="m.steps && m.steps.length"
+            class="trace-toggle"
+            type="button"
+            :aria-expanded="traceOpen"
+            :title="$t('classroom.thinkingTrace')"
+            :aria-label="$t('classroom.thinkingTrace')"
+            @click="traceOpen = !traceOpen"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
         </div>
+        <Transition name="trace">
+          <div v-if="traceOpen && m.steps && m.steps.length" class="trace-panel">
+            <p class="trace-caption">{{ $t('classroom.thinkingProcess') }}</p>
+            <div v-for="(step, index) in m.steps" :key="step.id || index" class="trace-step">
+              <span class="trace-marker" :class="step.status" aria-hidden="true">
+                {{ step.status === 'failed' ? '!' : '✓' }}
+              </span>
+              <div class="trace-copy">
+                <p class="trace-title">{{ step.title }}</p>
+                <p v-if="step.detail" class="trace-detail">{{ step.detail }}</p>
+              </div>
+            </div>
+          </div>
+        </Transition>
         <div class="ai-card">
           <div v-if="m.generating" class="ai-generating">
             <span class="gen-dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -137,6 +164,7 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
 import QAvatar from '@/components/QAvatar.vue'
@@ -162,6 +190,7 @@ const emit = defineEmits([
   'switch-class'
 ])
 const { t, locale } = useI18n()
+const traceOpen = ref(false)
 
 function teacherTagList(item) {
   const tags = localizeTeacherTags(item?.tags, locale.value).slice(0, 2)
@@ -261,6 +290,107 @@ function teacherCardFrame(item) {
   font-size: 11.5px;
   color: var(--sto-text-secondary);
 }
+.ai-meta-text {
+  line-height: 1.4;
+}
+.trace-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sto-text-muted);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.trace-toggle svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.18s ease;
+}
+.trace-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.trace-toggle:hover {
+  background: rgba(109, 74, 255, 0.08);
+  color: var(--sto-primary);
+}
+.trace-panel {
+  margin: -2px 0 9px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.38));
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow:
+    0 6px 18px rgba(35, 50, 90, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.7) inset;
+}
+.trace-caption {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--sto-text-faint);
+}
+.trace-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.trace-step + .trace-step {
+  margin-top: 8px;
+}
+.trace-marker {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: rgba(16, 168, 132, 0.12);
+  color: #0e9b78;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.trace-marker.failed {
+  background: rgba(226, 87, 87, 0.12);
+  color: #c05a5a;
+}
+.trace-copy {
+  min-width: 0;
+}
+.trace-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--sto-text-dark);
+}
+.trace-detail {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--sto-text-muted);
+  word-break: break-word;
+}
+.trace-enter-active,
+.trace-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.trace-enter-from,
+.trace-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
 .ai-dot {
   width: 6px;
   height: 6px;
@@ -269,10 +399,16 @@ function teacherCardFrame(item) {
 }
 .ai-card {
   padding: 12px 14px;
-  border: 1px solid rgba(22, 35, 59, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.72);
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 8px 22px rgba(22, 35, 59, 0.05);
+  /* 浅色主题也使用半透明磨砂玻璃，和深色主题的透明卡片保持同一种质感 */
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.46));
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow:
+    0 10px 28px rgba(35, 50, 90, 0.07),
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 0 0 1px rgba(22, 35, 59, 0.025);
 }
 .ai-text {
   margin: 0;
@@ -372,10 +508,15 @@ function teacherCardFrame(item) {
   white-space: normal;
   word-break: break-word;
   line-height: 1.5;
-  border: 1px solid rgba(109, 74, 255, 0.16);
+  border: 1px solid rgba(109, 74, 255, 0.18);
   border-radius: 999px;
-  background: #f7f5ff;
+  background: linear-gradient(145deg, rgba(247, 245, 255, 0.72), rgba(255, 255, 255, 0.5));
   color: var(--sto-primary);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 2px 8px rgba(35, 50, 90, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.75) inset;
   font-family: var(--sto-font);
   font-size: 12.5px;
   cursor: pointer;
@@ -689,15 +830,52 @@ function teacherCardFrame(item) {
 
 /* ===== 深色主题适配 ===== */
 html[data-theme='dark'] .ai-card {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: none;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.035));
+  border-color: rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.28),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
 }
 html[data-theme='dark'] .ai-text {
   color: var(--sto-text);
 }
+html[data-theme='dark'] .trace-toggle {
+  color: var(--sto-text-faint);
+}
+html[data-theme='dark'] .trace-toggle:hover {
+  background: rgba(124, 92, 255, 0.18);
+  color: var(--sto-primary-light);
+}
+html[data-theme='dark'] .trace-panel {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03));
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.25),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+html[data-theme='dark'] .trace-title {
+  color: var(--sto-text);
+}
+html[data-theme='dark'] .trace-marker {
+  background: rgba(52, 211, 173, 0.16);
+  color: #6fe0c0;
+}
+html[data-theme='dark'] .trace-marker.failed {
+  background: rgba(248, 113, 113, 0.16);
+  color: #f09696;
+}
 html[data-theme='dark'] .opt-chip {
-  background: rgba(124, 92, 255, 0.14);
+  background: linear-gradient(145deg, rgba(124, 92, 255, 0.2), rgba(124, 92, 255, 0.1));
+  border-color: rgba(160, 140, 255, 0.24);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+html[data-theme='dark'] .opt-chip:hover {
+  background: var(--sto-primary);
+  border-color: var(--sto-primary);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(109, 74, 255, 0.28);
 }
 html[data-theme='dark'] .msg-act {
   color: var(--sto-text-faint);

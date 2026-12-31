@@ -140,10 +140,10 @@ const subtitle = computed(() => {
 const parseState = computed(() => {
   const cw = props.courseware
   if (!cw) return ''
-  if (cw.status === 'READY' && (cw.slideCount || 0) > 0) return 'parsed'
+  // 页图渲染完成不等于已解析：只有生成了课堂聚光 / 讲稿流程才显示「已解析」
+  if (prepStatus.value?.parsed) return 'parsed'
   if (cw.status === 'PENDING' || cw.status === 'PARSING') return 'parsing'
   if (cw.status === 'FAILED') return 'failed'
-  if (prepStatus.value?.parsed) return 'parsed'
   return ''
 })
 

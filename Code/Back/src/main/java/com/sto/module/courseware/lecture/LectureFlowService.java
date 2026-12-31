@@ -17,8 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 课堂流程数据：优先读取 lecture.json，没有就从当前 deck.json 的逐页 note 生成并落盘。
- * 单页编辑/删除/新增后由生成服务调用 {@link #invalidate(Long)} 让流程重新生成。
+ * 课堂流程数据：读取已解析的 lecture.json；解析动作由 {@link #prepare(Long)} 显式触发，
+ * 对应学生在课堂对话里回复阿优「开始解析课件」。单页编辑/删除/新增后由生成服务调用
+ * {@link #invalidate(Long)} 让流程失效，待下一次解析时按最新 deck 重建。
  */
 @Slf4j
 @Service
@@ -28,6 +29,7 @@ public class LectureFlowService {
     private final SlideRenderService slideRenderService;
     private final ObjectMapper objectMapper;
 
+    /** 只读取已解析的流程；还没开始解析时返回空流程，不提前生成。 */
     public LectureFlow getFlow(Long coursewareId) {
         Path file = slideRenderService.lecturePath(coursewareId);
         if (Files.exists(file)) {
@@ -37,15 +39,39 @@ public class LectureFlowService {
                     return saved;
                 }
             } catch (Exception e) {
-                log.warn("课件 {} 课堂流程读取失败，将按当前大纲重建：{}", coursewareId, e.getMessage());
+                log.warn("课件 {} 课堂流程读取失败：{}", coursewareId, e.getMessage());
             }
         }
+        return new LectureFlow(coursewareId, List.of());
+    }
+
+    /**
+     * 是否已经完成课堂向解析：必须真的生成了带聚光或讲稿节点的 lecture.json，
+     * 仅仅页图渲染完成（READY）不算已解析。
+     */
+    public boolean isPrepared(Long coursewareId) {
+        if (coursewareId == null) {
+            return false;
+        }
+        LectureFlow flow = getFlow(coursewareId);
+        return flow.beats().stream()
+                .flatMap(beat -> beat.nodes().stream())
+                .anyMatch(node -> LectureNode.TYPE_SPOTLIGHT.equals(node.type())
+                        || LectureNode.TYPE_SPEECH.equals(node.type()));
+    }
+
+    /**
+     * 开始解析课件：按当前 deck 的逐页 note 生成课堂流程并落盘。
+     * 第一版是同步的确定性构建，后续接入讲稿改写 / 配音后可在这里扩展为异步任务。
+     */
+    public synchronized LectureFlow prepare(Long coursewareId) {
+        Path file = slideRenderService.lecturePath(coursewareId);
         LectureFlow flow = build(coursewareId);
         save(file, flow);
         return flow;
     }
 
-    /** 课件页集合或讲稿发生变化后，删除旧流程，下一次进入课堂按最新 deck 重新生成。 */
+    /** 课件页集合或讲稿发生变化后，删除旧流程，下一次开始解析时按最新 deck 重新生成。 */
     public void invalidate(Long coursewareId) {
         try {
             Files.deleteIfExists(slideRenderService.lecturePath(coursewareId));

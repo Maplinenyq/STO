@@ -34,6 +34,8 @@ export const getCourseware = (id) => request.get(`/coursewares/${id}`)
 export const getCoursewarePrepStatus = (id) => request.get(`/coursewares/${id}/prep-status`)
 // 课堂流程编排（聚光 / 讲稿节点）
 export const getLectureFlow = (id) => request.get(`/coursewares/${id}/lecture`)
+// 学生确认「开始解析课件」后构建课堂流程
+export const prepareLectureFlow = (id) => request.post(`/coursewares/${id}/lecture/prepare`)
 // AI 生成课件：后端同步生成 pptx，页图由解析管线异步渲染，需要较长超时
 export const generateCourseware = (data) =>
   request.post('/coursewares/generate', data, { timeout: 180000 })

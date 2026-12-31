@@ -168,7 +168,7 @@ import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/BaseDialog.vue'
 import { ElMessage } from 'element-plus'
 import ayouAvatar from '@/assets/ayou-avatar.jpg'
-import { bindPrepContext, generateCourseware, getCourseware, getLectureFlow, getPrepConversation, getTeacher, getTeacherList, getTeacherPreference, prepTitle, recommendCoursewares, rollbackPrepConversation, searchCoursewares, setTeacherPreference } from '@/api'
+import { bindPrepContext, generateCourseware, getCourseware, getLectureFlow, prepareLectureFlow, getPrepConversation, getTeacher, getTeacherList, getTeacherPreference, prepTitle, recommendCoursewares, rollbackPrepConversation, searchCoursewares, setTeacherPreference } from '@/api'
 import { useUserStore } from '@/stores/user'
 import { useTheme } from '@/composables/useTheme'
 import ModeSwitch from '@/components/classroom/ModeSwitch.vue'
@@ -370,6 +370,8 @@ const slideTitles = ref([])
 // 课堂流程：按页 note 生成的讲解段，页面切换时自动高亮对应组
 const lecture = ref({ beats: [] })
 const lectureLoading = ref(false)
+// 是否已经回复阿优确认开始解析（或从已解析的历史会话恢复），未解析前不展示流程
+const lectureStarted = ref(false)
 let lectureRequestSeq = 0
 const lectureBeats = computed(() => Array.isArray(lecture.value?.beats) ? lecture.value.beats : [])
 const activeBeatId = computed(() => {
@@ -391,11 +393,39 @@ async function loadLecture(coursewareId) {
   try {
     const res = await getLectureFlow(coursewareId)
     if (seq !== lectureRequestSeq) return
-    lecture.value = res?.data || { beats: [] }
+    const data = res?.data || { beats: [] }
+    lecture.value = data
+    lectureStarted.value = Array.isArray(data?.beats) && data.beats.length > 0
   } catch (e) {
     if (seq === lectureRequestSeq) {
       lecture.value = { beats: [] }
+      lectureStarted.value = false
     }
+  } finally {
+    if (seq === lectureRequestSeq) lectureLoading.value = false
+  }
+}
+
+/**
+ * 开始解析课件：调用后端按当前 deck 构建课堂流程。
+ * 用户确认解析时提示失败；历史恢复、课件编辑后的后台刷新则静默处理。
+ */
+async function prepareLecture(coursewareId, { silent = false } = {}) {
+  if (!coursewareId) return null
+  const seq = ++lectureRequestSeq
+  lectureLoading.value = true
+  try {
+    const res = await prepareLectureFlow(coursewareId)
+    if (seq !== lectureRequestSeq) return null
+    const data = res?.data || { beats: [] }
+    lecture.value = data
+    lectureStarted.value = true
+    return data
+  } catch (e) {
+    if (seq === lectureRequestSeq) {
+      if (!silent) ElMessage.error(t('classroom.lecturePrepareFailed'))
+    }
+    return null
   } finally {
     if (seq === lectureRequestSeq) lectureLoading.value = false
   }
@@ -527,7 +557,8 @@ function createAssistantMessage() {
     streaming: true,
     // 这一轮自己的技能 / 知识库调用次数，历史回放时由后端返回
     skills: 0,
-    kbCalls: 0
+    kbCalls: 0,
+    steps: []
   }
   messages.value.push(msg)
   scrollToBottom()
@@ -637,10 +668,24 @@ async function streamPrep(question, msg) {
         kbCalls.value += k
         msg.skills = (msg.skills || 0) + s
         msg.kbCalls = (msg.kbCalls || 0) + k
+      } else if (event === 'step') {
+        if (!Array.isArray(msg.steps)) msg.steps = []
+        const index = msg.steps.findIndex((item) => item && item.id === payload.id)
+        if (index >= 0) {
+          msg.steps.splice(index, 1, { ...msg.steps[index], ...payload })
+        } else {
+          msg.steps.push(payload)
+        }
+      } else if (event === 'steps') {
+        if (Array.isArray(payload.items)) msg.steps = payload.items
       } else if (event === 'generate') {
         // 学生已确认生成：等这句话说完后再触发，避免文字和进度气泡抢屏
         msg.needsGenerate = true
         msg.generateTopic = payload.topic || rawTopic.value
+      } else if (event === 'parse') {
+        // 课件入口：学生回复阿优「开始解析课件」后，由后端通知开始解析课堂流程
+        msg.needsParse = true
+        msg.parseCoursewareId = Number(payload.coursewareId) || null
       } else if (event === 'error' && !msg.text) {
         msg.text = t('prepGuide.fallbackQuestion')
       }
@@ -737,6 +782,8 @@ async function answerQuestion(content) {
     scrollToBottom()
     if (msg.needsGenerate) {
       await startGenerate(msg)
+    } else if (msg.needsParse) {
+      await startParseCourseware(msg)
     }
     return
   }
@@ -813,6 +860,8 @@ async function pollGeneratedCourseware(id, msg) {
           title: aiTitle.value || title.value,
           topic: rawTopic.value
         })
+        // 本次确认生成后，课件解析产物（讲课流程）随之就绪
+        await prepareLecture(id, { silent: true })
         if (msg.text === t('classroom.generated')) {
           msg.text = t('classroom.generatedReady', { n: detail.slideCount })
           scrollToBottom()
@@ -829,6 +878,25 @@ async function pollGeneratedCourseware(id, msg) {
     }
   }
   deckPreparing.value = false
+}
+
+// 课件入口：学生在对话里回复「开始解析课件」后，开始解析并生成课堂流程
+async function startParseCourseware(trigger) {
+  const msg = trigger || createAssistantMessage()
+  const id = Number(msg.parseCoursewareId) || activeCoursewareId() || cw.value?.id
+  if (!id) {
+    msg.text = t('classroom.lecturePrepareFailed')
+    return
+  }
+  const flow = await prepareLecture(id, { silent: true })
+  if (flow) {
+    msg.text = t('classroom.lecturePrepared')
+    msg.options = []
+  } else {
+    msg.text = t('classroom.lecturePrepareFailed')
+    ElMessage.error(t('classroom.lecturePrepareFailed'))
+  }
+  scrollToBottom()
 }
 
 function quickAsk(option) {
@@ -986,6 +1054,7 @@ async function clearGeneratedCourseware() {
   lectureRequestSeq += 1
   lecture.value = { beats: [] }
   lectureLoading.value = false
+  lectureStarted.value = false
 }
 
 // 把这一轮的工具调用次数与耗时回写到会话，历史回放时仍能看到
@@ -1023,7 +1092,9 @@ async function waitCoursewareReady(id, fromPage = 1) {
         cw.value = detail
         showPage(pageNo.value)
         loadOutline(id)
-        loadLecture(id)
+        if (lectureStarted.value) {
+          await prepareLecture(id, { silent: true })
+        }
         return true
       }
       if (detail?.status === 'FAILED') return false
@@ -1375,9 +1446,11 @@ async function loadPrepConversation() {
     // 「正在为您生成课件…」是模型在出片前的过渡话术，课件已经生成完的话，
     // 回放时直接显示完成态，避免历史对话内容与当时看到的不一致
     const generatingMark = /正在为您生成/
+    const parsingMark = /正在解析课件/
     messages.value = list.map((item) => {
       const content = String(item.content || '')
       const generated = item.role !== 'user' && Boolean(data.coursewareId) && generatingMark.test(content)
+      const parsePending = item.role !== 'user' && Boolean(data.coursewareId) && parsingMark.test(content)
       return {
         id: ++uid,
         role: item.role === 'user' ? 'user' : 'assistant',
@@ -1385,7 +1458,9 @@ async function loadPrepConversation() {
         text: generated ? t('classroom.generated') : content,
         options: generated
           ? [t('classroom.optContinueEdit'), t('classroom.optParseCourseware')]
-          : (Array.isArray(item.suggestions) ? item.suggestions : []),
+          : (parsePending ? [] : (Array.isArray(item.suggestions) ? item.suggestions : [])),
+        needsParseRestore: parsePending,
+        steps: Array.isArray(item.steps) ? item.steps : [],
         streaming: false,
         skills: Number(item.skills || 0),
         kbCalls: Number(item.knowledge || 0),
@@ -1447,6 +1522,17 @@ async function loadPrepConversation() {
       try {
         const cwRes = await getCourseware(data.coursewareId)
         applyCourseware(cwRes.data)
+        // 历史会话此前已确认过解析，进入时恢复其课堂流程
+        const flow = await prepareLecture(cwRes.data.id, { silent: true })
+        if (flow) {
+          messages.value.forEach((message) => {
+            if (message.needsParseRestore) {
+              message.text = t('classroom.lecturePrepared')
+              message.options = []
+              delete message.needsParseRestore
+            }
+          })
+        }
       } catch (e) {
         // 课件已删除时明确提示，避免历史会话点进来后右侧无声空白
         ElMessage.warning(t('classroom.coursewareMissing'))
@@ -1498,7 +1584,6 @@ onMounted(async () => {
       cw.value = res.data
       total.value = res.data?.slideCount || 0
       loadOutline(route.params.id)
-      loadLecture(route.params.id)
       if (!total.value) ElMessage.warning(t('classroom.parsing'))
     } catch (e) {
       // 详情失败时仍保留聊天界面
@@ -1615,8 +1700,8 @@ onBeforeUnmount(() => {
 .board-bottom {
   position: relative;
   flex: none;
-  height: 208px;
-  min-height: 208px;
+  height: 220px;
+  min-height: 220px;
 }
 .board-bottom > * {
   position: absolute;

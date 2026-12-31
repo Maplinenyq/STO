@@ -9,5 +9,6 @@ public record PrepMessageDto(
         List<String> suggestions,
         int skills,
         int knowledge,
-        int durationSeconds) {
+        int durationSeconds,
+        List<ThinkingStep> steps) {
 }

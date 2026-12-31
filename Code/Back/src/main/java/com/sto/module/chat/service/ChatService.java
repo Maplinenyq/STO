@@ -8,6 +8,7 @@ import com.sto.module.chat.dto.ChatRequest;
 import com.sto.module.chat.dto.HelpChatResponse;
 import com.sto.module.chat.dto.PrepChatRequest;
 import com.sto.module.chat.dto.PrepChatResponse;
+import com.sto.module.chat.dto.ThinkingStep;
 import com.sto.module.chat.tool.ClassroomTeachingTools;
 import com.sto.module.chat.tool.ClassroomToolSession;
 import com.sto.module.course.entity.Course;
@@ -176,7 +177,7 @@ public class ChatService {
         prepConversationService.bindContext(request.conversationId(), userId,
                 request.coursewareId(), null, request.scene(), request.title(), request.topic());
 
-        PrepTooling tooling = prepTooling(request, null);
+        PrepTooling tooling = prepTooling(request, null, AppLocale.languageName());
         ChatClient.ChatClientRequestSpec spec = lightPrompt()
                 .system(buildPrepPrompt(request.topic(), request.coursewareName(), request.scene(),
                         request.teacherOptions()))
@@ -212,8 +213,17 @@ public class ChatService {
 
             StringBuilder answer = new StringBuilder();
             AtomicBoolean closed = new AtomicBoolean(false);
+            String language = AppLocale.languageName();
             PrepTooling tooling = prepTooling(request,
-                    (event, payload) -> sendQuietly(emitter, event, payload, closed));
+                    (event, payload) -> sendQuietly(emitter, event, payload, closed), language);
+            ThinkingStep understand = new ThinkingStep("understand",
+                    localized(language, "理解问题", "Understand the question", "質問を理解"),
+                    localized(language,
+                            "分析问题意图，并结合当前课堂上下文准备回答",
+                            "Analyze the question and prepare the answer with the current classroom context",
+                            "質問の意図を分析し、現在の授業コンテキストをもとに回答を準備します"),
+                    "done");
+            sendQuietly(emitter, "step", understand, closed);
             ChatClient.ChatClientRequestSpec spec = lightPrompt()
                     .system(buildPrepPrompt(request.topic(), request.coursewareName(), request.scene(),
                         request.teacherOptions()))
@@ -240,21 +250,30 @@ public class ChatService {
                                 request.scene(), history, text);
                         int skills = tooling.session() == null ? 0 : tooling.session().skillCalls();
                         int knowledge = tooling.session() == null ? 0 : tooling.session().knowledgeCalls();
+                        boolean willGenerate = shouldGenerate(request, text);
+                        boolean willParse = !willGenerate && shouldParseCourseware(request, text);
+                        List<ThinkingStep> steps = buildThinkingSteps(language, tooling.session(), understand,
+                                willGenerate, willParse, knowledge);
                         if (!text.isEmpty()) {
                             // 次数随消息落库，历史对话回放时才能还原每条气泡的调用统计
                             prepConversationService.append(request.conversationId(), userId, request.title(),
-                                    request.topic(), "assistant", text, suggestions, skills, knowledge);
+                                    request.topic(), "assistant", text, suggestions, skills, knowledge, steps);
                         }
                         if (tooling.session() != null) {
                             sendQuietly(emitter, "stats", Map.of(
                                     "skills", skills,
                                     "knowledge", knowledge), closed);
                         }
+                        sendQuietly(emitter, "steps", Map.of("items", steps), closed);
                         sendQuietly(emitter, "suggestions", Map.of("items", suggestions), closed);
-                        if (shouldGenerate(request, text)) {
+                        if (willGenerate) {
                             sendQuietly(emitter, "generate",
                                     Map.of("topic", request.topic() == null ? "" : request.topic(),
                                             "title", request.title() == null ? "" : request.title()), closed);
+                        } else if (willParse) {
+                            // 课件入口不重新生成课件，确认后改为开始解析课堂流程
+                            sendQuietly(emitter, "parse",
+                                    Map.of("coursewareId", request.coursewareId()), closed);
                         }
                         sendQuietly(emitter, "done", Map.of(), closed);
                         emitter.complete();
@@ -290,15 +309,82 @@ public class ChatService {
     }
 
     /**
+     * 课件入口：学生在对话里确认开始解析课件后，通知前端开始构建课堂流程，
+     * 不重新生成或覆盖原课件。搜索场景不受此触发影响。
+     */
+    private boolean shouldParseCourseware(PrepChatRequest request, String text) {
+        if (text == null || !text.contains("正在解析课件")) {
+            return false;
+        }
+        if ("search".equalsIgnoreCase(request.scene())) {
+            return false;
+        }
+        return request.coursewareId() != null
+                && request.coursewareName() != null && !request.coursewareName().isBlank();
+    }
+
+    private List<ThinkingStep> buildThinkingSteps(String language, ClassroomToolSession session,
+                                                  ThinkingStep understand, boolean willGenerate,
+                                                  boolean willParse, int knowledge) {
+        List<ThinkingStep> steps = new ArrayList<>();
+        steps.add(understand);
+        if (session != null) {
+            steps.addAll(session.steps());
+        }
+        steps.add(new ThinkingStep("organize",
+                localized(language, "组织回答", "Compose the answer", "回答を組み立てる"),
+                knowledge > 0
+                        ? localized(language,
+                        "结合检索到的课件片段与当前页内容组织回答",
+                        "Compose the answer with the retrieved courseware snippets and current page",
+                        "検索した教材の抜粋と現在のページ内容をもとに回答を組み立てます")
+                        : localized(language,
+                        "结合当前课堂上下文组织回答",
+                        "Compose the answer with the current classroom context",
+                        "現在の授業コンテキストをもとに回答を組み立てます"),
+                "done"));
+        if (willGenerate) {
+            steps.add(new ThinkingStep("generate",
+                    localized(language, "生成课件", "Generate courseware", "教材を生成"),
+                    localized(language,
+                            "根据课程主题与学习背景生成教学大纲、幻灯片与配图",
+                            "Create the outline, slides and illustrations from the topic and learner background",
+                            "テーマと学習背景からシラバス・スライド・挿絵を生成します"),
+                    "done"));
+        }
+        if (willParse) {
+            steps.add(new ThinkingStep("parse",
+                    localized(language, "解析课件", "Parse courseware", "教材を解析"),
+                    localized(language,
+                            "读取课件内容并生成课堂中的聚光与讲稿流程",
+                            "Read the courseware and build the classroom spotlight and narration flow",
+                            "教材の内容を読み取り、授業用のスポットと講義の流れを生成します"),
+                    "done"));
+        }
+        return steps;
+    }
+
+    private String localized(String language, String zh, String en, String ja) {
+        if ("English".equals(language)) {
+            return en;
+        }
+        if ("日本語".equals(language)) {
+            return ja;
+        }
+        return zh;
+    }
+
+    /**
      * 课件备课场景下注册 Spring AI 技能工具；没有课件时不注册。
      */
     private PrepTooling prepTooling(PrepChatRequest request,
-                                    BiConsumer<String, Map<String, Object>> events) {
+                                    BiConsumer<String, Map<String, Object>> events,
+                                    String language) {
         if (request.courseId() == null) {
             return new PrepTooling(false, Map.of(), null);
         }
         ClassroomToolSession session = new ClassroomToolSession(
-                request.courseId(), request.pageNo(), request.totalPages(), events);
+                request.courseId(), request.pageNo(), request.totalPages(), events, language);
         return new PrepTooling(true, session.toToolContext(), session);
     }
 
