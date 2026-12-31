@@ -740,7 +740,7 @@ async function submitDelete() {
 function onFileCommand(command, item) {
   if (command === 'rename') {
     fileRenameTarget.value = item
-    fileRenameValue.value = coursewareTitle(item, { bracket: false })
+    fileRenameValue.value = coursewareTitle(item, { bracket: false, withSubtitle: false })
     fileRenameDialog.value = true
   } else if (command === 'pin') {
     toggleFilePin(item)

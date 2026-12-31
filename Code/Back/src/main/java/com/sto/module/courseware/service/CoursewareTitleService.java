@@ -23,11 +23,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CoursewareTitleService {
 
+    /** deck.json 里用于展示的标题信息：标题优先取封面页标题，副标题取 subtitle。 */
+    public record DeckMeta(String title, String subtitle) {
+    }
+
     private final SlideRenderService slideRenderService;
     private final ObjectMapper objectMapper;
 
-    /** 读取 deck.json 的 title；不存在或读取失败返回 null。 */
-    public String aiTitle(Long coursewareId) {
+    /** 读取 deck.json 的展示标题与副标题；没有或读取失败返回 null。 */
+    public DeckMeta read(Long coursewareId) {
         if (coursewareId == null) {
             return null;
         }
@@ -37,29 +41,50 @@ public class CoursewareTitleService {
         }
         try {
             JsonNode node = objectMapper.readTree(file.toFile());
+            String title = "";
             JsonNode pages = node.path("pages");
             if (pages.isArray()) {
                 for (JsonNode page : pages) {
                     if ("cover".equals(page.path("kind").asText())) {
                         String coverTitle = page.path("title").asText("").trim();
                         if (!coverTitle.isEmpty()) {
-                            return coverTitle;
+                            title = coverTitle;
                         }
                         break;
                     }
                 }
             }
-            String title = node.path("title").asText("").trim();
-            return title.isEmpty() ? null : title;
+            if (title.isEmpty()) {
+                title = node.path("title").asText("").trim();
+            }
+            String subtitle = node.path("subtitle").asText("").trim();
+            return new DeckMeta(title.isEmpty() ? null : title,
+                    subtitle.isEmpty() ? null : subtitle);
         } catch (Exception e) {
             log.debug("读取课件 {} AI 标题失败: {}", coursewareId, e.getMessage());
             return null;
         }
     }
 
+    /** 读取 deck.json 的展示标题；不存在或读取失败返回 null。 */
+    public String aiTitle(Long coursewareId) {
+        DeckMeta meta = read(coursewareId);
+        return meta == null ? null : meta.title();
+    }
+
+    /** 读取 deck.json 的展示副标题；不存在或读取失败返回 null。 */
+    public String aiSubtitle(Long coursewareId) {
+        DeckMeta meta = read(coursewareId);
+        return meta == null ? null : meta.subtitle();
+    }
+
     public void enrich(Courseware courseware) {
         if (courseware != null && courseware.getId() != null) {
-            courseware.setAiTitle(aiTitle(courseware.getId()));
+            DeckMeta meta = read(courseware.getId());
+            if (meta != null) {
+                courseware.setAiTitle(meta.title());
+                courseware.setAiSubtitle(meta.subtitle());
+            }
         }
     }
 

@@ -103,7 +103,13 @@ public class CoursewareSearchService {
                     .map(Hit::source)
                     .filter(Objects::nonNull)
                     .toList();
-            records.forEach(record -> record.setAiTitle(titleService.aiTitle(record.getId())));
+            records.forEach(record -> {
+                CoursewareTitleService.DeckMeta meta = titleService.read(record.getId());
+                if (meta != null) {
+                    record.setAiTitle(meta.title());
+                    record.setAiSubtitle(meta.subtitle());
+                }
+            });
             long total = response.hits().total() == null
                     ? records.size()
                     : response.hits().total().value();
@@ -125,6 +131,7 @@ public class CoursewareSearchService {
                 Boolean.TRUE.equals(courseware.getPinned()) ? 1 : 0,
                 courseware.getStatus(),
                 courseware.getCreatedAt() == null ? null : courseware.getCreatedAt().toString(),
+                null,
                 null);
     }
 }

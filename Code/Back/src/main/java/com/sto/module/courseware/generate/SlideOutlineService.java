@@ -1,6 +1,7 @@
 package com.sto.module.courseware.generate;
 
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sto.common.api.ErrorCode;
 import com.sto.common.exception.BusinessException;
@@ -15,6 +16,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
@@ -64,7 +66,7 @@ public class SlideOutlineService {
                 String raw = call(prompt, attempt, attempt == 1 ? temperature : 0.4);
                 SlideDeck deck = parse(raw);
                 if (deck != null && !deck.pages().isEmpty()) {
-                    return normalize(deck, topic, title);
+                    return repairSparsePages(normalize(deck, topic, title), topic, title);
                 }
             } catch (Exception e) {
                 log.warn("课件大纲第 {} 次生成失败: {}", attempt, e.getMessage());
@@ -163,7 +165,11 @@ public class SlideOutlineService {
             }
             List<SlideBlock> blocks = sanitizeBlocks(page.blocks());
             String layout = SlideTemplateRegistry.resolve(page.layout(), page.kind(), blocks);
-            pages.add(new SlidePage(page.kind(), page.title().trim(), points,
+            String pageTitle = page.title().trim();
+            if (SlidePage.KIND_COVER.equals(page.kind()) && pageTitle.length() > 20) {
+                pageTitle = pageTitle.substring(0, 20);
+            }
+            pages.add(new SlidePage(page.kind(), pageTitle, points,
                     blocks, sanitizeImagePrompt(page), page.note(), layout));
             if (pages.size() >= MAX_PAGES) {
                 break;
@@ -177,7 +183,148 @@ public class SlideOutlineService {
         }
         String deckTitle = isBlank(deck.title()) ? defaultTitle(title, topic) : deck.title().trim();
         String subtitle = isBlank(deck.subtitle()) ? "由 STO 小枫助教智能生成" : deck.subtitle().trim();
+        if (deckTitle.length() > 16) {
+            deckTitle = deckTitle.substring(0, 16);
+        }
+        if (subtitle.length() > 28) {
+            subtitle = subtitle.substring(0, 28);
+        }
         return new SlideDeck(deckTitle, subtitle, pages);
+    }
+
+    /**
+     * 生成后内容质检：模型偶尔只写几句或直接省略 detail / bullets（尤其是 code-focus 页），
+     * 这里把内容过少的页面收集起来交回模型补全一次；补全失败则保留原大纲，不阻塞生成。
+     */
+    private boolean needsEnrich(SlidePage page) {
+        if (SlidePage.KIND_COVER.equals(page.kind()) || SlidePage.KIND_SECTION.equals(page.kind())) {
+            return false;
+        }
+        List<SlideBlock> blocks = page.blocks();
+        if (blocks.isEmpty()) {
+            return false;
+        }
+        String layout = page.layout() == null ? "" : page.layout();
+        int minDetail = switch (layout) {
+            case SlideTemplateRegistry.COMPARE_TWO_COL -> 50;
+            case SlideTemplateRegistry.PROCESS_STEPS -> 35;
+            case SlideTemplateRegistry.STAT_CARDS -> 30;
+            case SlideTemplateRegistry.SUMMARY_TAKEAWAYS -> 25;
+            case SlideTemplateRegistry.CODE_FOCUS -> 30;
+            default -> blocks.size() >= 5 ? 25 : 30;
+        };
+        int minBullets = switch (layout) {
+            case SlideTemplateRegistry.COMPARE_TWO_COL -> 2;
+            case SlideTemplateRegistry.CODE_FOCUS, SlideTemplateRegistry.STAT_CARDS -> 1;
+            case SlideTemplateRegistry.PROCESS_STEPS, SlideTemplateRegistry.SUMMARY_TAKEAWAYS -> 0;
+            default -> blocks.size() <= 4 ? 1 : 0;
+        };
+        for (SlideBlock block : blocks) {
+            if (block.detail().length() < minDetail) {
+                return true;
+            }
+            if (block.bullets().size() < minBullets) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private SlideDeck repairSparsePages(SlideDeck deck, String topic, String title) {
+        List<Integer> indexes = new ArrayList<>();
+        List<SlidePage> targets = new ArrayList<>();
+        for (int i = 0; i < deck.pages().size(); i++) {
+            SlidePage page = deck.pages().get(i);
+            if (needsEnrich(page)) {
+                indexes.add(i);
+                targets.add(page);
+            }
+        }
+        if (targets.isEmpty()) {
+            return deck;
+        }
+        try {
+            String pagesJson = objectMapper.writeValueAsString(Map.of("pages", targets));
+            String raw = call(buildRepairPrompt(topic, title, pagesJson), 1, 0.55);
+            String json = cleanJson(raw);
+            if (json.isBlank()) {
+                return deck;
+            }
+            JsonNode root = objectMapper.readTree(json);
+            JsonNode batch = root.isArray() ? root : root.path("pages");
+            if (!batch.isArray() || batch.size() != targets.size()) {
+                log.warn("课件内容补全返回页数不匹配，保留原大纲");
+                return deck;
+            }
+            List<SlidePage> pages = new ArrayList<>(deck.pages());
+            int merged = 0;
+            for (int k = 0; k < indexes.size(); k++) {
+                SlidePage original = pages.get(indexes.get(k));
+                SlidePage repaired = objectMapper.treeToValue(batch.get(k), SlidePage.class);
+                SlidePage combined = mergeRepairedPage(original, repaired);
+                if (combined != null) {
+                    pages.set(indexes.get(k), combined);
+                    merged++;
+                }
+            }
+            log.info("课件大纲内容补全完成：{}/{} 页", merged, indexes.size());
+            return new SlideDeck(deck.title(), deck.subtitle(), pages);
+        } catch (Exception e) {
+            log.warn("课件内容补全失败，保留原大纲: {}", e.getMessage());
+            return deck;
+        }
+    }
+
+    private SlidePage mergeRepairedPage(SlidePage original, SlidePage repaired) {
+        if (repaired == null || repaired.blocks().size() != original.blocks().size()) {
+            return null;
+        }
+        List<SlideBlock> blocks = new ArrayList<>();
+        for (int i = 0; i < original.blocks().size(); i++) {
+            SlideBlock before = original.blocks().get(i);
+            SlideBlock after = repaired.blocks().get(i);
+            String detail = after.detail().length() >= before.detail().length()
+                    ? after.detail() : before.detail();
+            List<String> bullets = after.bullets().size() >= before.bullets().size()
+                    ? after.bullets() : before.bullets();
+            String blockTitle = before.title();
+            if (SlideTemplateRegistry.STAT_CARDS.equals(original.layout())
+                    && !after.title().isBlank()
+                    && after.title().length() < before.title().length()
+                    && after.title().length() <= 12) {
+                blockTitle = after.title();
+            }
+            blocks.add(new SlideBlock(blockTitle, clamp(detail, 240), before.code(),
+                    bullets.stream().limit(3).map(b -> clamp(b, 30)).toList()));
+        }
+        return new SlidePage(original.kind(), original.title(), original.points(), blocks,
+                original.imagePrompt(), original.note(), original.layout());
+    }
+
+    private String buildRepairPrompt(String topic, String title, String pagesJson) {
+        return """
+                你是 STO 在线学习平台的课程内容编辑。下面这些页面的课堂讲解内容太少（detail 过短或 bullets 缺失），请补全。
+                课程主题：%s
+                课程标题：%s
+                全部使用 %s；专业术语保留英文；不要编造不存在的知识点、数据、链接或代码。
+
+                待补全页面 JSON：
+                %s
+
+                要求：
+                1. 只补内容，保持每页的 kind、layout、title、blocks 数量以及每个 block 的 title、code 不变
+                   （stats-cards 版式的 block title 过长时可以缩短到 10 字以内，保留原意）。
+                2. 每个 block 的 detail 必须充实具体、不能为空或一句话：
+                   - 2 块：80-120 字；3 块：55-80 字；4 块：45-65 字；5 块：30-40 字；
+                   - concept-compare 每块 detail 70-110 字；process-steps 每块 45-80 字；
+                   - code-focus 每块 detail 50-80 字（解释代码在做什么、关键步骤和注意事项），code 保持原样；
+                   - stats-cards 每块 50-80 字；summary-takeaways 每块 35-50 字。
+                3. 每个 block 的 bullets 给 2-3 条（每条 12-20 字，彼此不重复；5 块页和 summary-takeaways 至少 2 条也可以），
+                   写具体做法、参数、边界或常见错误，与 detail 互补，禁止空数组。
+                4. 内容围绕课程主题和当前页标题展开，不要写空泛的套话。
+                5. 只输出一个 JSON 对象，格式为 {"pages":[...]}，数组顺序与输入完全一致、每页字段与原页面一致；
+                   不要 markdown 代码块、不要解释文字。
+                """.formatted(safe(topic), safe(title), AppLocale.languageName(), pagesJson);
     }
 
     private String stripBullet(String point) {

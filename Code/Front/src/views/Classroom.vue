@@ -502,13 +502,15 @@ function msgKnowledge(m) {
   return typeof m.kbCalls === 'number' ? m.kbCalls : kbCalls.value
 }
 
-// 有耗时的轮次显示「工具调用 N 次 · 耗时 M 秒」
+// 有耗时的轮次显示「技能调用 X 次 · 工具调用 Y 次 · 耗时 Z 秒」
+// 技能调用取后端 stats 事件回传的真实 skills 次数；工具调用保持原来的技能 + 知识库总数
 function metaLabel(m) {
-  const tools = msgSkills(m) + msgKnowledge(m)
+  const skills = msgSkills(m)
+  const tools = skills + msgKnowledge(m)
   const seconds = m.duration || 0
   return seconds > 0
-    ? t('classroom.callStatsWithTime', { tools, seconds })
-    : t('classroom.callStats', { tools })
+    ? t('classroom.callStatsWithTime', { skills, tools, seconds })
+    : t('classroom.callStats', { skills, tools })
 }
 
 // 气泡顶部的状态说明：搜索场景 / 备课场景 / 本地课件

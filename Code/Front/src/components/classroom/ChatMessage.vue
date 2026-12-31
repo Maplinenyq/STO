@@ -76,7 +76,7 @@
               @click="emit('pick-course', c)"
             >
               <span class="rec-cover">
-                <img v-if="covers[c.id]" :src="covers[c.id]" :alt="coursewareTitle(c, { bracket: false })" />
+                <img v-if="covers[c.id]" :src="covers[c.id]" :alt="coursewareTitle(c, { bracket: false, withSubtitle: false })" />
                 <span v-else class="rec-cover-fallback">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="4" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />

@@ -31,17 +31,18 @@ public final class SlideTemplateRegistry {
                     + "每块 title 不超过 14 字，detail 70-110 字，bullets 2-3 条"),
             new Template(PROCESS_STEPS, "步骤流程", List.of(SlidePage.KIND_CONCEPT, SlidePage.KIND_PRACTICE), 3, 5, false,
                     "按先后顺序讲清 3-5 个步骤或流程：block.title 为步骤名（不超过 14 字），"
-                    + "detail 40-80 字，bullets 可留空或 1-2 条"),
+                    + "detail 45-80 字，bullets 2-3 条（5 步页可减少到 0-2 条）"),
             new Template(CODE_FOCUS, "代码聚焦", List.of(SlidePage.KIND_EXAMPLE), 2, 3, true,
                     "代码示例页：blocks 2-3 个，blocks[0].code 写 8-16 行完整、连贯、可运行的示例代码，"
                     + "其余块可补充片段，所有块里的 code 都会合并展示在代码窗口；"
-                    + "用 \\n 换行，单行不超过 50 字，总长不超过 900 字"),
+                    + "用 \\n 换行，单行不超过 50 字，总长不超过 900 字；"
+                    + "所有块都必须有 50-80 字 detail 和 2-3 条 bullets，code 不能替代讲解文字"),
             new Template(STAT_CARDS, "数据卡片", List.of(SlidePage.KIND_CONCEPT, SlidePage.KIND_SUMMARY), 2, 4, false,
                     "用 2-4 个关键数字、指标或核心术语说明问题：block.title 为数字或短词（不超过 8 字），"
-                    + "detail 解释含义，bullets 可省略"),
+                    + "detail 50-80 字解释含义，bullets 2-3 条（4 块时 1-2 条）"),
             new Template(SUMMARY_TAKEAWAYS, "总结清单", List.of(SlidePage.KIND_SUMMARY), 3, 5, false,
                     "用 3-5 条本课核心结论收束全课：block.title 为结论（不超过 14 字），"
-                    + "detail 补充一句说明（不超过 50 字），bullets 可省略")
+                    + "detail 35-50 字补充说明，bullets 1-2 条")
     );
 
     private SlideTemplateRegistry() {

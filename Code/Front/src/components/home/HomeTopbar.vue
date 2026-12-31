@@ -509,7 +509,7 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(3, 1fr);
 }
 
-/* 三语按钮用 CN/EN/JA 短标签，挤在 .pref-seg 固定的 96px 内；字号沿用默认 12px */
+/* 三语按钮用 CN/US/JP 短标签，挤在 .pref-seg 固定的 96px 内；字号沿用默认 12px */
 .lang-seg {
   grid-template-columns: repeat(3, 1fr);
 }

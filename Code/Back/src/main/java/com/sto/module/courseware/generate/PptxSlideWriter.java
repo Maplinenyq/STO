@@ -986,11 +986,24 @@ public class PptxSlideWriter {
             if (detail.isBlank() && block.hasBullets()) {
                 detail = String.join("；", block.bullets());
             }
+            int bulletCount = rowH >= 130 ? Math.min(block.bullets().size(), 2) : 0;
+            double bulletLine = 17;
+            double bulletH = bulletCount * bulletLine;
             double detailTop = ry + 40;
-            double detailH = rowH - 52;
-            double detailSize = rowH >= 130 ? 11.5 : rowH >= 90 ? 10.5 : 9.5;
+            double detailH = rowH - 52 - (bulletCount > 0 ? bulletH + 4 : 0);
+            double detailSize = rowH >= 130 ? 11.2 : rowH >= 90 ? 10.5 : 9.5;
             text(slide, clamp(detail, rowH >= 130 ? 150 : rowH >= 90 ? 95 : 60), rx + 18, detailTop,
                     rw - 32, detailH, detailSize, false, theme.text(), TextAlign.LEFT, 125);
+            if (bulletCount > 0) {
+                double by = ry + rowH - 12 - bulletH;
+                for (int j = 0; j < bulletCount; j++) {
+                    XSLFAutoShape dot = autoShape(slide, ShapeType.ELLIPSE, rx + 20, by + 6.5, 4.5, 4.5);
+                    dot.setFillColor(theme.primarySoft());
+                    text(slide, clamp(block.bullets().get(j), 24), rx + 32, by, rw - 48, bulletLine, 9,
+                            false, theme.text(), TextAlign.LEFT);
+                    by += bulletLine;
+                }
+            }
         }
     }
 
@@ -1030,10 +1043,10 @@ public class PptxSlideWriter {
             double x = MARGIN + i * (w + gap);
             drawCard(slide, x, y, w, h);
             rect(slide, x + 22, y + 22, 34, 4, theme.primary());
-            String value = clamp(block.title(), 12);
+            String value = clamp(block.title(), 18);
             double valueSize = n == 2 ? 40 : n == 3 ? 34 : 29;
             if (value.length() > 6) {
-                valueSize *= 0.72;
+                valueSize *= 0.78;
             }
             if (value.length() > 9) {
                 valueSize *= 0.82;

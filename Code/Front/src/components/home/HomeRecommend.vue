@@ -8,7 +8,7 @@
     <!-- 轮播 -->
     <div class="featured" @mouseenter="stopAuto" @mouseleave="startAuto">
       <button class="featured-cover" type="button" @click="emit('open', featured)">
-        <img v-if="covers[featured.id]" :src="covers[featured.id]" :alt="coursewareTitle(featured, { bracket: false })" />
+        <img v-if="covers[featured.id]" :src="covers[featured.id]" :alt="coursewareTitle(featured, { bracket: false, withSubtitle: false })" />
         <span class="view-badge" :title="$t('common.views', { n: featured.viewCount || 0 })">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />

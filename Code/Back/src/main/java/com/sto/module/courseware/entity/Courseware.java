@@ -47,6 +47,10 @@ public class Courseware {
     @TableField(exist = false)
     private String aiTitle;
 
+    /** AI 生成的展示副标题（deck.json 的 subtitle，不落库）。 */
+    @TableField(exist = false)
+    private String aiSubtitle;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 

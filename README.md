@@ -145,6 +145,8 @@ scripts\stop.bat           :: 全量关闭：前后端 + 中间件 + Docker Desk
 
 课件生成时强模型除了内容，还会从模板目录里选择一个 `layout`；`SlideTemplateRegistry` 维护模板 id、适用页类型、块数与代码约束，生成提示词中的版式目录也由它导出，`PptxSlideWriter` 按 id 分派渲染，做到「模型选版式、代码控视觉」。目前提供左右对比（`concept-compare`）、步骤流程（`process-steps`）、代码聚焦（`code-focus`）、数据卡片（`stats-cards`）、总结清单（`summary-takeaways`）五套语义版式；不满足约束或旧数据没有 `layout` 时自动回退到通用卡片版式。`layout` 随 `deck.json` 持久化，单页编辑保留原版式，新增页重新选择。
 
+生成后还会做一次内容质检：如果发现页面 block 的 detail 过短或 bullets 缺失（尤其是 `code-focus` 页只写了代码没有讲解），会把这几页交回模型补全一次，保持 kind / layout / block 数量与代码不变；补全失败则保留原大纲。标题也做了长度约束：顶层课程标题、封面标题与副标题都要求简短点题。
+
 课件背景使用预置设计图：`SlideBackgroundProvider` 按「主题 × 封面/内容」从 `src/main/resources/backgrounds/` 读取 1920×1080 背景图（当前 6 套主题各 2 张，共 12 张）；缺图时回退到 `PptxSlideWriter.renderBackground()` 的 Java2D 底纹。背景图由 `scripts/backgrounds/generate_backgrounds.py`（Pillow + numpy）离线生成，含柔和渐变、角落光斑、同心弧线、底部缓波流线与低对比点阵/斜纹纹理，可按脚本调整参数，或直接用设计稿替换同名文件；运行时只读取图片，不依赖 Python。
 
 ### 主题明暗
@@ -153,7 +155,7 @@ AI 生成课件时，前端把当前用户选择的明暗主题（`useTheme().is
 
 封面/章节页如果模型漏写 `imagePrompt`，后端会自动补英文通用配图提示词，保证每个大章节都有插画；万相生成失败仍按原逻辑降级为纯排版。
 
-课件卡片展示标题：列表、收藏、推荐、搜索、详情的 `Courseware` 响应会带上非落库字段 `aiTitle`，取自 `deck.json` 封面页的 AI 总结标题（缺少封面标题时回退顶层 title）；前端统一显示为 `《...》`，导入课件没有 `deck.json` 时仍显示去掉扩展名的文件名。用户重命名课件时同步更新 `deck.json` 的封面标题与顶层标题。
+课件卡片展示标题：列表、收藏、推荐、搜索、详情的 `Courseware` 响应会带上非落库字段 `aiTitle`（取自 `deck.json` 封面页的 AI 总结标题，缺少时回退顶层 title）和 `aiSubtitle`（`deck.json` 的 subtitle）；前端统一显示为 `《AI 主标题》AI 副标题`，导入课件没有 `deck.json` 时仍显示去掉扩展名的文件名。用户重命名课件时同步更新 `deck.json` 的封面标题与顶层标题。
 
 ### 单页操作优化
 

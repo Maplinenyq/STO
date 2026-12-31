@@ -5,7 +5,7 @@
     @click="emit('open', course)"
   >
     <div class="mini-cover">
-      <img v-if="cover" :src="cover" :alt="coursewareTitle(course, { bracket: false })" />
+      <img v-if="cover" :src="cover" :alt="coursewareTitle(course, { bracket: false, withSubtitle: false })" />
       <span class="view-badge" :title="$t('common.views', { n: course.viewCount || 0 })">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" />
