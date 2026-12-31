@@ -87,6 +87,8 @@ public class CoursewareGenerateService {
         String profile = collectProfile(request == null ? null : request.conversationId());
         SlideDeck deck = outlineService.generate(subject, deckTitle, profile);
         Map<Integer, byte[]> images = generateImages(deck);
+        // 跟随当前用户选择的明暗主题：前端传 true 深色 / false 浅色
+        Boolean preferDark = request == null ? null : request.preferDark();
 
         Courseware courseware = findReusableCourseware(userId,
                 request == null ? null : request.conversationId());
@@ -94,7 +96,7 @@ public class CoursewareGenerateService {
         Path base = Paths.get(storageRoot, "generate-tmp");
         Path tempFile = base.resolve(UUID.randomUUID().toString().replace("-", "") + ".pptx");
         try {
-            PptxSlideWriter.LayoutPlan plan = slideWriter.write(deck, images, tempFile, null);
+            PptxSlideWriter.LayoutPlan plan = slideWriter.write(deck, images, tempFile, null, preferDark);
             long size = Files.size(tempFile);
             if (reuse) {
                 updateExisting(courseware, tempFile, size);
@@ -185,7 +187,6 @@ public class CoursewareGenerateService {
                 && "pptx".equalsIgnoreCase(courseware.getFileType());
     }
 
-    /** 原地更新：写入新文件、换 filePath、重置解析状态并重新入队解析，旧文件清理。 */
     /**
      * 落盘语义大纲、每页标题与配图：
      * 讲稿栏读 outline.json 显示真实页标题，单页编辑/删除则读 deck.json 重建整份 pptx。
@@ -448,6 +449,7 @@ public class CoursewareGenerateService {
         }
     }
 
+    /** 原地更新：写入新文件、换 filePath、重置解析状态并重新入队解析，旧文件清理。 */
     private void updateExisting(Courseware courseware, Path tempFile, long size) throws IOException {
         String oldPath = courseware.getFilePath();
         String newPath = storageService.saveFile(courseId, tempFile);

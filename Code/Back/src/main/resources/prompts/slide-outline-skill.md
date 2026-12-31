@@ -18,9 +18,10 @@
   "pages": [
     {
       "kind": "cover",
+      "layout": "",
       "title": "页面标题",
       "blocks": [
-        { "title": "块标题", "detail": "80-120 字的详细说明", "bullets": ["12-20 字要点", "12-20 字要点", "12-20 字要点"], "code": "可选，一行代码或命令" },
+        { "title": "块标题", "detail": "80-120 字的详细说明", "bullets": ["12-20 字要点", "12-20 字要点", "12-20 字要点"], "code": "可选，示例代码（代码页用 \\n 换行）" },
         { "title": "块标题", "detail": "80-120 字的详细说明", "bullets": ["12-20 字要点", "12-20 字要点"] }
       ],
       "imagePrompt": "可选，需要配图时给英文提示词",
@@ -37,13 +38,17 @@
 - practice：课堂练习
 - summary：总结与下一步建议
 
+【版式选择】
+内容页（concept / example / practice / summary）优先给 layout 字段，从下方目录里选最贴合内容语义的一种；只有 cover / section 页或确实没有匹配版式时才留空字符串（使用通用卡片版式）。layout 必须与该页 kind、blocks 数量匹配，否则会被后端丢弃并回退通用版式。
+{{templates}}
+
 【内容规则】
 1. 页面顺序必须严格如下：第 1 页 cover 封面 → 接着 2-3 个章节，每个 section 章节页后紧跟 2 页讲解页（concept 或 example）→ 倒数第 2 页放 practice 练习 → 最后 1 页 summary 总结；总页数 10-14 页；
-2. 每页 blocks 数量在 2-5 之间，按知识点自然拆分：把一个点讲透用 2 块，做对比或分步骤用 3-4 块，并列列举要点用 4-5 块，不要为了凑数硬拆。每块由 detail（一段完整说明）和 bullets（2-3 条短要点）组成，卡片里必须有多层信息，不能只放两句话：
+2. 每页 blocks 数量在 2-5 之间（使用专用版式时按版式目录里的块数要求），按知识点自然拆分：把一个点讲透用 2 块，做对比或分步骤用 3-4 块，并列列举要点用 4-5 块，不要为了凑数硬拆。每块由 detail（一段完整说明）和 bullets（2-3 条短要点）组成，卡片里必须有多层信息，不能只放两句话：
    - detail 字数：2 块时 80-120 字，3 块时 55-80 字，4 块时 45-65 字，5 块时 30-40 字；按"是什么/为什么 → 怎么做或举例 → 注意点"展开，禁止只写一句定义或口号；
    - bullets 每条 12-20 字，2 块和 3 块时给 3 条，4 块时给 2 条，5 块时可不给；写具体做法、参数默认值、边界情况或常见错误，与 detail 互补不要重复；
    - 范例（2 块页）：detail="keepAliveTime 控制空闲线程的存活时间，超时后多余的空闲线程会被回收，避免常驻浪费内存。设置过短会导致线程频繁重建，过长则占用资源，需结合任务峰谷分布调整。"，bullets=["默认 60 秒，可用 setKeepAliveTime 修改","allowCoreThreadTimeOut 为 true 时核心线程也会回收"]；
-3. example 页每块必须给 code 字段，写 1-2 行关键代码或命令（如 new Thread(() -> {...}).start();）；practice 页每块给具体的操作步骤或题目；
+3. example 页每块必须给 code 字段，至少写 3-5 行关键代码或命令（如 new Thread(() -> {...}).start();），优先给完整可运行的片段；使用 code-focus 版式时，blocks[0].code 写 8-16 行完整、连贯、可运行的示例代码（用 \n 换行，单行不超过 50 字，总长不超过 900 字），其余块可补充小段代码或留空，代码窗口会合并展示各块里的 code；practice 页每块给具体的操作步骤或题目；
 4. section 页用 points 输出 3-4 个本章小节名（每项 8-16 字）；
 5. 全部使用 {{language}}；专业术语（如 MyBatis、JVM）保留英文原样；
 6. JSON 字符串内部不要出现未转义的双引号；不要用 ``` 包裹；
@@ -51,7 +56,7 @@
 8. 不要编造不存在的知识点、书籍、链接或数据。
 
 【配图规则】
-最多 4 页配图：cover 页和每张 section 页。imagePrompt 写英文，描述画面主体与风格，
+最多 4 页配图：cover 页和每张 section 页；这两类页必须填写 imagePrompt（不能留空）。imagePrompt 写英文，描述画面主体与风格，
 例如 "flat vector illustration of multiple threads running concurrently inside a CPU, soft purple color palette, clean minimal style, on pure white background, no shadow, no border, no text"。
 风格统一带 "on pure white background, clean minimal flat vector style, no shadow, no border, no text"：
 背景必须是纯白，程序会把它抠成透明底再叠到版面上，因此画面不要出现边框、投影、整幅深色背景或铺满画面的场景。

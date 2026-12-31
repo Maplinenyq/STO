@@ -141,6 +141,20 @@ scripts\stop.bat           :: 全量关闭：前后端 + 中间件 + Docker Desk
 
 `ClassroomTeachingTools` 以 Spring AI `@Tool` 暴露三个方法，由模型自行决定调用时机；`ClassroomToolSession` 通过 `ToolContext` 记录页码与调用次数，翻页时以 SSE `page` 事件推给前端，`stats` 事件回传调用统计。注意项目里「技能」一词有两层含义：`prompts/*-skill.md` 是**按场景注入的系统提示词模板**（模型不可选、不产生 tool call），而 `@Tool` 方法才是**可被模型调用的工具**。
 
+### 语义版式模板
+
+课件生成时强模型除了内容，还会从模板目录里选择一个 `layout`；`SlideTemplateRegistry` 维护模板 id、适用页类型、块数与代码约束，生成提示词中的版式目录也由它导出，`PptxSlideWriter` 按 id 分派渲染，做到「模型选版式、代码控视觉」。目前提供左右对比（`concept-compare`）、步骤流程（`process-steps`）、代码聚焦（`code-focus`）、数据卡片（`stats-cards`）、总结清单（`summary-takeaways`）五套语义版式；不满足约束或旧数据没有 `layout` 时自动回退到通用卡片版式。`layout` 随 `deck.json` 持久化，单页编辑保留原版式，新增页重新选择。
+
+课件背景使用预置设计图：`SlideBackgroundProvider` 按「主题 × 封面/内容」从 `src/main/resources/backgrounds/` 读取 1920×1080 背景图（当前 6 套主题各 2 张，共 12 张）；缺图时回退到 `PptxSlideWriter.renderBackground()` 的 Java2D 底纹。背景图由 `scripts/backgrounds/generate_backgrounds.py`（Pillow + numpy）离线生成，含柔和渐变、角落光斑、同心弧线、底部缓波流线与低对比点阵/斜纹纹理，可按脚本调整参数，或直接用设计稿替换同名文件；运行时只读取图片，不依赖 Python。
+
+### 主题明暗
+
+AI 生成课件时，前端把当前用户选择的明暗主题（`useTheme().isDark`，`light` / `dark` / 跟随系统解析后的结果）通过 `preferDark` 传给后端；`PptxSlideWriter` 在新课件没有历史 `layout.json` 时只会在对应明暗家族（3 套淡色 / 3 套深色）里挑选，单页编辑与重新渲染继续沿用 `layout.json` 中已保存的主题。不按课程主题关键词推断明暗，也不提供风格来源选择器。
+
+封面/章节页如果模型漏写 `imagePrompt`，后端会自动补英文通用配图提示词，保证每个大章节都有插画；万相生成失败仍按原逻辑降级为纯排版。
+
+课件卡片展示标题：列表、收藏、推荐、搜索、详情的 `Courseware` 响应会带上非落库字段 `aiTitle`，取自 `deck.json` 封面页的 AI 总结标题（缺少封面标题时回退顶层 title）；前端统一显示为 `《...》`，导入课件没有 `deck.json` 时仍显示去掉扩展名的文件名。用户重命名课件时同步更新 `deck.json` 的封面标题与顶层标题。
+
 ### 单页操作优化
 
 课堂页的编辑 / 删除 / 新增走 `SlideRenderService.renderIncremental()`：删除零渲染（仅重命名图片文件）、编辑仅覆盖单页、新增右移后仅渲染新页；删除在前端做乐观更新，新增先跳到目标页展示骨架，单页改动 READY 后由 MQ 异步 reindex（文本解析、分块、向量化、清旧切片、ES 索引），不阻塞交互、不重渲染整本课件。

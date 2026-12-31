@@ -38,7 +38,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * 把语义大纲渲染成 pptx：坐标、配色、字号都在这里统一，
  * 大模型只负责"讲什么"，不负责"摆在哪"，版面不会因为模型发挥而崩。
  *
- * v5 视觉：每次生成随机挑一套配色（亮色 / 暗色各 3 套）与一种背景底纹（5 种），
+ * v6 视觉：预置背景图（resources/backgrounds，按主题 × 封面/内容；缺失时回退 Java2D 底纹），
+ * 每次生成随机挑一套配色（亮色 / 暗色各 3 套），
  * 内容页按块数 2-5 随机排版（上下、左右、三栏、2×2、四列、通栏混排），
  * 卡片字号随卡片宽高自适应；配图只出现在封面与章节页，缺图自动降级纯排版。
  */
@@ -115,8 +116,9 @@ public class PptxSlideWriter {
     private int bg;
     private byte[] contentBg;
     private byte[] coverBg;
+    private final SlideBackgroundProvider backgroundProvider = new SlideBackgroundProvider();
 
-    /** 背景样式：配色之外再随机挑一种底纹，避免每份课件背景都一样。 */
+    /** Java2D 兜底底纹数量；存在预置背景图时不再使用。 */
     private static final int BACKGROUND_STYLES = 5;
 
     /** 主题、背景与每页排版变体：持久化后，编辑单页时其它页的配色和排版都不会变。 */
@@ -129,18 +131,37 @@ public class PptxSlideWriter {
     /** images：key 为页序号（0-based），value 为该页配图 PNG 字节；无图的页不放 key。 */
     public LayoutPlan write(SlideDeck deck, Map<Integer, byte[]> images, Path target, LayoutPlan plan)
             throws IOException {
-        // 有历史排版方案时沿用原主题与背景；首次生成才随机挑一套
-        int themeIndex = plan != null && plan.theme() >= 0 && plan.theme() < THEMES.size()
-                ? plan.theme()
-                : ThreadLocalRandom.current().nextInt(THEMES.size());
+        return write(deck, images, target, plan, null);
+    }
+
+    /**
+     * @param preferDark 新课件没有历史 plan 时按用户选择的明暗主题生成；null 表示不限制（随机全部主题）
+     */
+    public LayoutPlan write(SlideDeck deck, Map<Integer, byte[]> images, Path target, LayoutPlan plan,
+                            Boolean preferDark) throws IOException {
+        // 有历史排版方案时沿用原主题与背景；首次生成按明暗偏好挑一套
+        int themeIndex;
+        if (plan != null && plan.theme() >= 0 && plan.theme() < THEMES.size()) {
+            themeIndex = plan.theme();
+        } else if (preferDark != null) {
+            List<Integer> candidates = new java.util.ArrayList<>();
+            for (int i = 0; i < THEMES.size(); i++) {
+                if (THEMES.get(i).dark() == preferDark) {
+                    candidates.add(i);
+                }
+            }
+            themeIndex = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+        } else {
+            themeIndex = ThreadLocalRandom.current().nextInt(THEMES.size());
+        }
         int bgIndex = plan != null && plan.bg() >= 0 && plan.bg() < BACKGROUND_STYLES
                 ? plan.bg()
                 : ThreadLocalRandom.current().nextInt(BACKGROUND_STYLES);
         theme = THEMES.get(themeIndex);
         bg = bgIndex;
         List<Integer> variants = new java.util.ArrayList<>();
-        contentBg = renderBackground(false);
-        coverBg = renderBackground(true);
+        contentBg = loadBackground(themeIndex, false);
+        coverBg = loadBackground(themeIndex, true);
         try (XMLSlideShow ppt = new XMLSlideShow()) {
             ppt.setPageSize(new Dimension(PAGE_W, PAGE_H));
             int total = deck.pages().size();
@@ -175,6 +196,12 @@ public class PptxSlideWriter {
             coverBg = null;
         }
         return new LayoutPlan(themeIndex, bgIndex, variants);
+    }
+
+    /** 优先读预置背景资源，缺失时回退到 Java2D 动态绘制。 */
+    private byte[] loadBackground(int themeIndex, boolean cover) throws IOException {
+        byte[] preset = backgroundProvider.load(themeIndex, cover);
+        return preset != null && preset.length > 0 ? preset : renderBackground(cover);
     }
 
     /** Java 2D 画背景：按 bg 在几种底纹中选一种，颜色全部跟随主题。 */
@@ -290,7 +317,7 @@ public class PptxSlideWriter {
     private void paintBackground(XSLFSlide slide, boolean cover) throws IOException {
         byte[] data = cover ? coverBg : contentBg;
         XSLFPictureData pictureData =
-                slide.getSlideShow().addPicture(data, PictureData.PictureType.PNG);
+                slide.getSlideShow().addPicture(data, SlideBackgroundProvider.pictureType(data));
         XSLFPictureShape picture = slide.createPicture(pictureData);
         picture.setAnchor(new Rectangle2D.Double(0, 0, PAGE_W, PAGE_H));
     }
@@ -493,6 +520,20 @@ public class PptxSlideWriter {
         rect(slide, MARGIN + 2, 108, 48, 5, theme.primary());
 
         List<SlideBlock> blocks = page.blocks();
+        String layout = SlideTemplateRegistry.resolve(page.layout(), page.kind(), blocks);
+        if (!layout.isEmpty()) {
+            switch (layout) {
+                case SlideTemplateRegistry.COMPARE_TWO_COL -> compareTwoCol(slide, blocks);
+                case SlideTemplateRegistry.PROCESS_STEPS -> processSteps(slide, blocks);
+                case SlideTemplateRegistry.CODE_FOCUS -> codeFocus(slide, blocks);
+                case SlideTemplateRegistry.STAT_CARDS -> statCards(slide, blocks);
+                case SlideTemplateRegistry.SUMMARY_TAKEAWAYS -> summaryTakeaways(slide, blocks);
+                default -> {
+                    // 注册表只返回白名单 id，这里不会命中
+                }
+            }
+            return -1;
+        }
         boolean codeStyle = SlidePage.KIND_EXAMPLE.equals(page.kind());
         boolean practice = SlidePage.KIND_PRACTICE.equals(page.kind());
         if (blocks.size() >= 2) {
@@ -727,8 +768,332 @@ public class PptxSlideWriter {
             XSLFAutoShape codeBox = autoShape(slide, ShapeType.ROUND_RECT, x + padX, codeY,
                     w - padX * 2, codeH);
             codeBox.setFillColor(theme.codeBg());
-            text(slide, clamp(block.code(), narrow ? 34 : 52), x + padX + 12, codeY, w - padX * 2 - 24,
+            text(slide, clamp(block.code().replaceAll("\\s*\\r?\\n\\s*", " "), narrow ? 34 : 52),
+                    x + padX + 12, codeY, w - padX * 2 - 24,
                     codeH, narrow ? 9 : 11, false, theme.codeText(), TextAlign.LEFT);
+        }
+    }
+
+    /** 卡片底：阴影 + 圆角卡片 + 细描边，专用版式共用。 */
+    private void drawCard(XSLFSlide slide, double x, double y, double w, double h) {
+        XSLFAutoShape shadow = autoShape(slide, ShapeType.ROUND_RECT, x + 3, y + 4, w, h);
+        shadow.setFillColor(theme.shadow());
+        XSLFAutoShape card = autoShape(slide, ShapeType.ROUND_RECT, x, y, w, h);
+        card.setFillColor(theme.card());
+        card.setLineColor(theme.cardLine());
+        card.setLineWidth(1);
+    }
+
+    /** 左右对比：两块并列的大卡片，中间 VS 圆标，适合对照概念、做法或方案。 */
+    private void compareTwoCol(XSLFSlide slide, List<SlideBlock> blocks) {
+        double gap = 28;
+        double w = (PAGE_W - MARGIN * 2 - gap) / 2;
+        double y = 154;
+        double h = 306;
+        for (int i = 0; i < 2; i++) {
+            SlideBlock block = blocks.get(i);
+            double x = MARGIN + i * (w + gap);
+            drawCard(slide, x, y, w, h);
+            rect(slide, x + 22, y + 2, w - 44, 4, theme.primary());
+
+            double circle = 36;
+            XSLFAutoShape badge = autoShape(slide, ShapeType.ELLIPSE, x + 22, y + 22, circle, circle);
+            badge.setFillColor(i == 0 ? theme.primary() : theme.primaryLight());
+            text(slide, i == 0 ? "A" : "B", x + 22, y + 22, circle, circle, 15, true,
+                    i == 0 ? circleText() : theme.primary(), TextAlign.CENTER);
+            text(slide, clamp(block.title(), 16), x + 70, y + 20, w - 92, 40, 16.5, true,
+                    theme.text(), TextAlign.LEFT);
+            rect(slide, x + 22, y + 72, w - 44, 1.5, theme.cardLine());
+
+            int bulletCount = Math.min(block.bullets().size(), 2);
+            double bulletLine = 22;
+            double bulletH = bulletCount * bulletLine;
+            double detailTop = y + 86;
+            double detailH = h - (detailTop - y) - 18 - (bulletCount > 0 ? bulletH + 8 : 0);
+            text(slide, clamp(block.detail(), 170), x + 22, detailTop, w - 44, detailH, 12, false,
+                    theme.text(), TextAlign.LEFT, 132);
+            if (bulletCount > 0) {
+                double by = y + h - 18 - bulletH;
+                for (int j = 0; j < bulletCount; j++) {
+                    XSLFAutoShape dot = autoShape(slide, ShapeType.ELLIPSE, x + 24, by + 8, 5, 5);
+                    dot.setFillColor(theme.primarySoft());
+                    text(slide, clamp(block.bullets().get(j), 34), x + 38, by, w - 60, bulletLine, 10.5,
+                            false, theme.text(), TextAlign.LEFT);
+                    by += bulletLine;
+                }
+            }
+        }
+        double cx = PAGE_W / 2.0;
+        double cy = y + h / 2.0;
+        XSLFAutoShape outer = autoShape(slide, ShapeType.ELLIPSE, cx - 28, cy - 28, 56, 56);
+        outer.setFillColor(theme.card());
+        outer.setLineColor(theme.cardLine());
+        outer.setLineWidth(1);
+        XSLFAutoShape inner = autoShape(slide, ShapeType.ELLIPSE, cx - 21, cy - 21, 42, 42);
+        inner.setFillColor(theme.primary());
+        text(slide, "VS", cx - 21, cy - 21, 42, 42, 12.5, true, Color.WHITE, TextAlign.CENTER);
+    }
+
+    /** 步骤流程：3-4 步横向节点卡片，5 步改为竖向时间线，强调先后顺序。 */
+    private void processSteps(XSLFSlide slide, List<SlideBlock> blocks) {
+        int n = blocks.size();
+        if (n >= 5) {
+            verticalSteps(slide, blocks);
+            return;
+        }
+        double gap = 22;
+        double w = (PAGE_W - MARGIN * 2 - gap * (n - 1)) / n;
+        double lineY = 198;
+        double firstCx = MARGIN + w / 2;
+        double lastCx = MARGIN + (n - 1) * (w + gap) + w / 2;
+        rect(slide, firstCx, lineY - 1.5, lastCx - firstCx, 3, theme.track());
+        double cardY = 238;
+        double cardH = 226;
+        for (int i = 0; i < n; i++) {
+            SlideBlock block = blocks.get(i);
+            double x = MARGIN + i * (w + gap);
+            double cx = x + w / 2;
+
+            double outerSize = 48;
+            XSLFAutoShape ring = autoShape(slide, ShapeType.ELLIPSE, cx - outerSize / 2,
+                    lineY - outerSize / 2, outerSize, outerSize);
+            ring.setFillColor(theme.card());
+            ring.setLineColor(theme.cardLine());
+            ring.setLineWidth(1);
+            double size = 38;
+            XSLFAutoShape circle = autoShape(slide, ShapeType.ELLIPSE, cx - size / 2,
+                    lineY - size / 2, size, size);
+            circle.setFillColor(theme.primary());
+            text(slide, String.valueOf(i + 1), cx - size / 2, lineY - size / 2, size, size, 15, true,
+                    circleText(), TextAlign.CENTER);
+
+            drawCard(slide, x, cardY, w, cardH);
+            double titleSize = n == 3 ? 15 : 13.5;
+            text(slide, clamp(block.title(), n == 3 ? 18 : 14), x + 16, cardY + 16, w - 32, 40, titleSize,
+                    true, theme.text(), TextAlign.LEFT);
+            rect(slide, x + 16, cardY + 58, 30, 3, theme.primary());
+
+            int bulletCount = n == 3 ? Math.min(block.bullets().size(), 2)
+                    : Math.min(block.bullets().size(), 1);
+            double bulletLine = 20;
+            double bulletH = bulletCount * bulletLine;
+            double detailTop = cardY + 70;
+            double detailH = cardH - (detailTop - cardY) - 16 - (bulletCount > 0 ? bulletH + 6 : 0);
+            text(slide, clamp(block.detail(), n == 3 ? 150 : 100), x + 16, detailTop, w - 32, detailH,
+                    n == 3 ? 11.5 : 10.5, false, theme.text(), TextAlign.LEFT, 128);
+            if (bulletCount > 0) {
+                double by = cardY + cardH - 16 - bulletH;
+                for (int j = 0; j < bulletCount; j++) {
+                    XSLFAutoShape dot = autoShape(slide, ShapeType.ELLIPSE, x + 18, by + 7.5, 4.5, 4.5);
+                    dot.setFillColor(theme.primarySoft());
+                    text(slide, clamp(block.bullets().get(j), n == 3 ? 30 : 22), x + 28, by, w - 44,
+                            bulletLine, n == 3 ? 9.5 : 9, false, theme.text(), TextAlign.LEFT);
+                    by += bulletLine;
+                }
+            }
+        }
+    }
+
+    /** 5 步流程的竖向时间线：编号节点 + 标题 + 一行说明，用细分隔线分行。 */
+    private void verticalSteps(XSLFSlide slide, List<SlideBlock> blocks) {
+        int n = blocks.size();
+        double top = 156;
+        double bottom = 466;
+        double rowH = (bottom - top) / n;
+        double lineX = MARGIN + 20;
+        rect(slide, lineX, top + 18, 2, rowH * (n - 1), theme.track());
+        for (int i = 0; i < n; i++) {
+            SlideBlock block = blocks.get(i);
+            double rowTop = top + i * rowH;
+            double size = 28;
+            XSLFAutoShape circle = autoShape(slide, ShapeType.ELLIPSE, lineX + 1 - size / 2,
+                    rowTop + 8, size, size);
+            circle.setFillColor(theme.primary());
+            text(slide, String.valueOf(i + 1), lineX + 1 - size / 2, rowTop + 8, size, size, 12, true,
+                    circleText(), TextAlign.CENTER);
+            double textX = lineX + 32;
+            double textW = PAGE_W - MARGIN - textX;
+            text(slide, clamp(block.title(), 20), textX, rowTop + 2, textW, 24, 14, true, theme.text(),
+                    TextAlign.LEFT);
+            text(slide, clamp(block.detail(), 56), textX, rowTop + 26, textW, rowH - 32, 10.5, false,
+                    theme.muted(), TextAlign.LEFT, 118);
+            if (i < n - 1) {
+                rect(slide, textX, rowTop + rowH - 5, textW, 1, theme.cardLine());
+            }
+        }
+    }
+
+    /** 代码聚焦：左侧深色代码窗口（带行号），右侧 2-3 条讲解卡片。 */
+    private void codeFocus(XSLFSlide slide, List<SlideBlock> blocks) {
+        SlideBlock primary = blocks.stream().filter(SlideBlock::hasCode).findFirst().orElse(blocks.get(0));
+        double x = MARGIN;
+        double y = 154;
+        double w = 474;
+        double h = 306;
+        XSLFAutoShape shadow = autoShape(slide, ShapeType.ROUND_RECT, x + 4, y + 5, w, h);
+        shadow.setFillColor(theme.shadow());
+        XSLFAutoShape panel = autoShape(slide, ShapeType.ROUND_RECT, x, y, w, h);
+        panel.setFillColor(new Color(0x1E, 0x1B, 0x2E));
+        Color[] dotColors = {new Color(0xFF, 0x5F, 0x57), new Color(0xFE, 0xBC, 0x2E),
+                new Color(0x28, 0xC8, 0x40)};
+        for (int i = 0; i < 3; i++) {
+            XSLFAutoShape dot = autoShape(slide, ShapeType.ELLIPSE, x + 20 + i * 18, y + 18, 10, 10);
+            dot.setFillColor(dotColors[i]);
+        }
+        text(slide, clamp(primary.title(), 30), x + 86, y + 10, w - 104, 26, 10.5, false,
+                new Color(0xB8, 0xB3, 0xD4), TextAlign.LEFT);
+
+        StringBuilder codeBuilder = new StringBuilder();
+        for (SlideBlock block : blocks) {
+            if (!block.hasCode()) {
+                continue;
+            }
+            if (codeBuilder.length() > 0) {
+                codeBuilder.append("\n\n");
+            }
+            codeBuilder.append(block.code());
+        }
+        String code = codeBuilder.toString();
+        String[] lines = code.split("\\R", -1);
+        if (lines.length > 18) {
+            lines = java.util.Arrays.copyOf(lines, 18);
+            lines[17] = "…";
+            code = String.join("\n", lines);
+        }
+        int maxLen = 0;
+        for (String line : lines) {
+            maxLen = Math.max(maxLen, line.length());
+        }
+        // 长行会折行导致行号错位：按最长行与行数共同收敛字号
+        double fitSize = (w - 52) / (Math.max(1, maxLen + 4) * 0.64);
+        double baseSize = lines.length > 14 ? 9.4 : lines.length > 11 ? 10.2 : lines.length > 8 ? 11.2 : 12.5;
+        double codeSize = Math.max(8.5, Math.min(baseSize, fitSize));
+        codeText(slide, code, x + 22, y + 52, w - 44, h - 68, codeSize);
+
+        double rx = x + w + 24;
+        double rw = PAGE_W - MARGIN - rx;
+        double gap = 12;
+        double rowH = (h - gap * (blocks.size() - 1)) / blocks.size();
+        for (int i = 0; i < blocks.size(); i++) {
+            SlideBlock block = blocks.get(i);
+            double ry = y + i * (rowH + gap);
+            drawCard(slide, rx, ry, rw, rowH);
+            rect(slide, rx + 1, ry + 14, 4, rowH - 28, theme.primary());
+            double titleSize = rowH >= 130 ? 14 : rowH >= 90 ? 13 : 11.5;
+            text(slide, clamp(block.title(), 18), rx + 18, ry + 12, rw - 32, 26, titleSize, true,
+                    theme.primary(), TextAlign.LEFT);
+            String detail = block.detail();
+            if (detail.isBlank() && block.hasBullets()) {
+                detail = String.join("；", block.bullets());
+            }
+            double detailTop = ry + 40;
+            double detailH = rowH - 52;
+            double detailSize = rowH >= 130 ? 11.5 : rowH >= 90 ? 10.5 : 9.5;
+            text(slide, clamp(detail, rowH >= 130 ? 150 : rowH >= 90 ? 95 : 60), rx + 18, detailTop,
+                    rw - 32, detailH, detailSize, false, theme.text(), TextAlign.LEFT, 125);
+        }
+    }
+
+    /** 多行代码：每行一个段落并附行号，等宽字体，顶部对齐。 */
+    private void codeText(XSLFSlide slide, String code, double x, double y, double w, double h, double size) {
+        XSLFTextBox textBox = box(slide, x, y, w, h);
+        textBox.setVerticalAlignment(VerticalAlignment.TOP);
+        String[] lines = code.split("\\R", -1);
+        // 行数多时压缩行距，保证 18 行以内都能完整放进代码窗口
+        double lineSpacing = Math.min(132d, Math.max(104d, (h / Math.max(1, lines.length)) / (size * 1.2) * 100));
+        for (int i = 0; i < lines.length; i++) {
+            XSLFTextParagraph paragraph = textBox.addNewTextParagraph();
+            paragraph.setTextAlign(TextAlign.LEFT);
+            paragraph.setLineSpacing(lineSpacing);
+            XSLFTextRun no = paragraph.addNewTextRun();
+            no.setText(String.format("%02d  ", i + 1));
+            no.setFontSize(size - 1.5);
+            no.setFontFamily(CODE_FONT);
+            no.setFontColor(new Color(0x7C, 0x76, 0x99));
+            XSLFTextRun run = paragraph.addNewTextRun();
+            run.setText(lines[i]);
+            run.setFontSize(size);
+            run.setFontFamily(CODE_FONT);
+            run.setFontColor(new Color(0xEF, 0xEB, 0xFF));
+        }
+    }
+
+    /** 数据卡片：2-4 个指标/关键词大数字卡片，突出一个核心值 + 解释。 */
+    private void statCards(XSLFSlide slide, List<SlideBlock> blocks) {
+        int n = blocks.size();
+        double gap = 20;
+        double w = (PAGE_W - MARGIN * 2 - gap * (n - 1)) / n;
+        double y = 166;
+        double h = 286;
+        for (int i = 0; i < n; i++) {
+            SlideBlock block = blocks.get(i);
+            double x = MARGIN + i * (w + gap);
+            drawCard(slide, x, y, w, h);
+            rect(slide, x + 22, y + 22, 34, 4, theme.primary());
+            String value = clamp(block.title(), 12);
+            double valueSize = n == 2 ? 40 : n == 3 ? 34 : 29;
+            if (value.length() > 6) {
+                valueSize *= 0.72;
+            }
+            if (value.length() > 9) {
+                valueSize *= 0.82;
+            }
+            text(slide, value, x + 22, y + 40, w - 44, 70, valueSize, true, theme.primary(), TextAlign.LEFT);
+            int bulletCount = n <= 3 ? Math.min(block.bullets().size(), 2) : Math.min(block.bullets().size(), 1);
+            double bulletLine = 20;
+            double bulletH = bulletCount * bulletLine;
+            double detailTop = y + 120;
+            double detailH = h - (detailTop - y) - 18 - (bulletCount > 0 ? bulletH + 8 : 0);
+            double detailSize = n == 2 ? 12.5 : n == 3 ? 11.5 : 10.5;
+            text(slide, clamp(block.detail(), n == 2 ? 140 : n == 3 ? 100 : 70), x + 22, detailTop, w - 44,
+                    detailH, detailSize, false, theme.text(), TextAlign.LEFT, 128);
+            if (bulletCount > 0) {
+                double by = y + h - 18 - bulletH;
+                for (int j = 0; j < bulletCount; j++) {
+                    XSLFAutoShape dot = autoShape(slide, ShapeType.ELLIPSE, x + 24, by + 7.5, 4.5, 4.5);
+                    dot.setFillColor(theme.primarySoft());
+                    text(slide, clamp(block.bullets().get(j), n == 2 ? 32 : n == 3 ? 24 : 18), x + 36, by,
+                            w - 58, bulletLine, n == 2 ? 10 : 9, false, theme.text(), TextAlign.LEFT);
+                    by += bulletLine;
+                }
+            }
+        }
+    }
+
+    /** 总结清单：3-5 条横排结论条，编号 + 结论 + 一句补充。 */
+    private void summaryTakeaways(XSLFSlide slide, List<SlideBlock> blocks) {
+        int n = blocks.size();
+        double gap = 10;
+        double top = 156;
+        double bottom = 466;
+        double rowH = (bottom - top - gap * (n - 1)) / n;
+        for (int i = 0; i < n; i++) {
+            SlideBlock block = blocks.get(i);
+            double y = top + i * (rowH + gap);
+            drawCard(slide, MARGIN, y, PAGE_W - MARGIN * 2, rowH);
+            rect(slide, MARGIN + 2, y + 12, 4, rowH - 24, theme.primary());
+            double circle = Math.min(30, rowH - 14);
+            double cx = MARGIN + 18;
+            double cy = y + (rowH - circle) / 2;
+            XSLFAutoShape badge = autoShape(slide, ShapeType.ELLIPSE, cx, cy, circle, circle);
+            badge.setFillColor(theme.primaryLight());
+            text(slide, String.valueOf(i + 1), cx, cy, circle, circle, circle >= 26 ? 12 : 10, true,
+                    theme.primary(), TextAlign.CENTER);
+            double textX = cx + circle + 14;
+            double textW = PAGE_W - MARGIN - textX - 18;
+            double titleSize = rowH >= 90 ? 15 : rowH >= 65 ? 13.5 : 12;
+            double titleY = y + (rowH >= 80 ? 14 : 7);
+            text(slide, clamp(block.title(), 24), textX, titleY, textW, titleSize + 10, titleSize, true,
+                    theme.text(), TextAlign.LEFT);
+            if (!block.detail().isBlank()) {
+                double detailY = titleY + titleSize + 12;
+                double detailH = y + rowH - detailY - 6;
+                if (detailH > 8) {
+                    double detailSize = rowH >= 90 ? 11.5 : rowH >= 65 ? 10.5 : 9.5;
+                    text(slide, clamp(block.detail(), rowH >= 90 ? 90 : rowH >= 65 ? 60 : 40), textX, detailY,
+                            textW, detailH, detailSize, false, theme.muted(), TextAlign.LEFT, 118);
+                }
+            }
         }
     }
 

@@ -12,7 +12,8 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * 课件切片：正文 + 向量都放在 MongoDB，向量召回在应用层做余弦计算。
+ * 课件切片归档：正文 + 向量都放在 MongoDB，作为 ES 索引回填的 source of truth；
+ * 仅在 sto.vector.engine=mongo 的旧版引擎下用于应用层余弦召回。
  */
 @Data
 @NoArgsConstructor

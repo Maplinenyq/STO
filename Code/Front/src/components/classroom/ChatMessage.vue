@@ -76,7 +76,7 @@
               @click="emit('pick-course', c)"
             >
               <span class="rec-cover">
-                <img v-if="covers[c.id]" :src="covers[c.id]" :alt="stripExt(c.fileName)" />
+                <img v-if="covers[c.id]" :src="covers[c.id]" :alt="coursewareTitle(c, { bracket: false })" />
                 <span v-else class="rec-cover-fallback">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="4" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
@@ -85,7 +85,7 @@
                 </span>
                 <span class="rec-cover-chip">{{ $t('common.pages', { n: c.slideCount }) }}</span>
               </span>
-              <span class="rec-course-name">{{ stripExt(c.fileName) }}</span>
+              <span class="rec-course-name">{{ coursewareTitle(c) }}</span>
             </button>
           </div>
         </div>
@@ -140,6 +140,7 @@
 import { useI18n } from 'vue-i18n'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
 import QAvatar from '@/components/QAvatar.vue'
+import { coursewareTitle } from '@/utils/courseware'
 
 defineProps({
   m: { type: Object, required: true },
@@ -160,10 +161,6 @@ const emit = defineEmits([
   'switch-class'
 ])
 const { t } = useI18n()
-
-function stripExt(name) {
-  return String(name || '').replace(/\.[^.]+$/, '')
-}
 
 function teacherTagList(item) {
   const tags = String(item?.tags || '')

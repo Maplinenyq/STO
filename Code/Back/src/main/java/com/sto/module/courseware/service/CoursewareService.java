@@ -41,6 +41,7 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
     private final CoursewareSearchService searchService;
     private final SlideRenderService slideRenderService;
     private final CoursewareFolderService folderService;
+    private final CoursewareTitleService titleService;
 
     public Courseware upload(Long courseId, MultipartFile file, Long folderId) {
         Course course = courseMapper.selectById(courseId);
@@ -76,21 +77,25 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
     }
 
     public List<Courseware> listByFolder(Long courseId, Long folderId) {
-        return list(Wrappers.<Courseware>lambdaQuery()
+        List<Courseware> coursewares = list(Wrappers.<Courseware>lambdaQuery()
                 .eq(Courseware::getCourseId, courseId)
                 .isNull(folderId == null, Courseware::getFolderId)
                 .eq(folderId != null, Courseware::getFolderId, folderId)
                 .orderByDesc(Courseware::getPinned)
                 .orderByDesc(Courseware::getId));
+        titleService.enrich(coursewares);
+        return coursewares;
     }
 
     /** 首页推荐：随机抽取已生成页图的课件（LIMIT 参数为内部计算后的整数，无注入风险）。 */
     public List<Courseware> recommend(int size) {
         int limit = Math.min(Math.max(size, 1), 50);
-        return list(Wrappers.<Courseware>lambdaQuery()
+        List<Courseware> coursewares = list(Wrappers.<Courseware>lambdaQuery()
                 .eq(Courseware::getStatus, "READY")
                 .gt(Courseware::getSlideCount, 0)
                 .last("ORDER BY RAND() LIMIT " + limit));
+        titleService.enrich(coursewares);
+        return coursewares;
     }
 
     public Courseware getRequired(Long id) {
@@ -106,10 +111,12 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
         String key = DETAIL_KEY + id;
         Courseware cached = cache.get(key, new TypeReference<Courseware>() {});
         if (cached != null) {
+            titleService.enrich(cached);
             return cached;
         }
         Courseware courseware = getRequired(id);
         cache.put(key, courseware, DETAIL_TTL);
+        titleService.enrich(courseware);
         return courseware;
     }
 
@@ -130,6 +137,7 @@ public class CoursewareService extends ServiceImpl<CoursewareMapper, Courseware>
         String extension = StringUtils.getFilenameExtension(courseware.getFileName());
         courseware.setFileName(extension == null ? newName : newName + "." + extension);
         updateById(courseware);
+        titleService.syncDeckTitle(id, newName.replaceFirst("\\.[^.]+$", ""));
         searchService.index(courseware);
         evictDetail(id);
         return courseware;

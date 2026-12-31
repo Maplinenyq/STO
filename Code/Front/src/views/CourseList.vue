@@ -217,7 +217,7 @@
               </template>
               <template v-else>
                 <span v-if="entry.data.pinned" class="pin-tag">{{ $t('course.pinnedTag') }}</span>
-                <h3 class="card-title">{{ stripExt(entry.data.fileName) }}</h3>
+                <h3 class="card-title">{{ coursewareTitle(entry.data) }}</h3>
                 <p class="card-sub">
                   <svg class="sub-icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.6" />
@@ -411,6 +411,7 @@ import {
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user'
+import { coursewareTitle } from '@/utils/courseware'
 
 const route = useRoute()
 const router = useRouter()
@@ -476,7 +477,7 @@ const fileDeleteTarget = ref(null)
 const fileDeleting = ref(false)
 const fileDeleteDescription = computed(() =>
   fileDeleteTarget.value
-    ? t('course.deleteCoursewareConfirm', { name: stripExt(fileDeleteTarget.value.fileName) })
+    ? t('course.deleteCoursewareConfirm', { name: coursewareTitle(fileDeleteTarget.value) })
     : ''
 )
 
@@ -521,7 +522,6 @@ const pagedItems = computed(() => {
   return allEntries.value.slice(start, start + pageSize)
 })
 
-const stripExt = (name) => (name || '').replace(/\.[^.]+$/, '')
 const formatDate = (value) => {
   if (!value) return ''
   const d = new Date(value)
@@ -740,7 +740,7 @@ async function submitDelete() {
 function onFileCommand(command, item) {
   if (command === 'rename') {
     fileRenameTarget.value = item
-    fileRenameValue.value = stripExt(item.fileName)
+    fileRenameValue.value = coursewareTitle(item, { bracket: false })
     fileRenameDialog.value = true
   } else if (command === 'pin') {
     toggleFilePin(item)

@@ -167,17 +167,20 @@ import { ElMessage } from 'element-plus'
 import ayouAvatar from '@/assets/ayou-avatar.jpg'
 import { bindPrepContext, generateCourseware, getCourseware, getPrepConversation, getTeacher, getTeacherList, getTeacherPreference, prepTitle, recommendCoursewares, rollbackPrepConversation, searchCoursewares, setTeacherPreference } from '@/api'
 import { useUserStore } from '@/stores/user'
+import { useTheme } from '@/composables/useTheme'
 import ModeSwitch from '@/components/classroom/ModeSwitch.vue'
 import ChatMessage from '@/components/classroom/ChatMessage.vue'
 import ChatComposer from '@/components/classroom/ChatComposer.vue'
 import DeckPreview from '@/components/classroom/DeckPreview.vue'
 import ScriptPanel from '@/components/classroom/ScriptPanel.vue'
 import TeacherStage from '@/components/classroom/TeacherStage.vue'
+import { coursewareTitle } from '@/utils/courseware'
 
 const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
 const userStore = useUserStore()
+const { isDark } = useTheme()
 
 // 当前学生选择的教师；未选择时回退到默认数字教师
 const teacher = ref(null)
@@ -223,6 +226,7 @@ const streamsPrep = computed(() => isPrepMode.value || isSearchMode.value)
 // 从课件进入的备课：先对话确认是否解析课件，再生成上课内容
 const isCoursewarePrep = computed(() => isPrepMode.value && route.params.id !== 'new')
 const coursewareName = computed(() => cw.value?.fileName || String(route.query.title || ''))
+
 // 底部统计：技能 / 知识库调用次数
 const skillCalls = ref(0)
 const kbCalls = ref(0)
@@ -240,8 +244,9 @@ const title = computed(() => {
   if (isSearchMode.value) {
     return String(route.query.title || t('classroom.defaultTitle')).replace(/\.[^.]+$/, '')
   }
-  const name = cw.value?.fileName || String(route.query.title || t('classroom.defaultTitle'))
-  return name.replace(/\.[^.]+$/, '')
+  const cwTitle = cw.value ? coursewareTitle(cw.value) : ''
+  if (cwTitle) return cwTitle
+  return String(route.query.title || t('classroom.defaultTitle')).replace(/\.[^.]+$/, '')
 })
 // 用户输入的原始主题（不经过 AI 概括）：生成课件时用它，避免短标题把主题泛化
 const rawTopic = computed(() => {
@@ -722,7 +727,8 @@ async function startGenerate(trigger) {
     const res = await generateCourseware({
       conversationId: prepConversationId,
       topic: trigger?.generateTopic || rawTopic.value,
-      title: aiTitle.value || title.value
+      title: aiTitle.value || title.value,
+      preferDark: isDark.value
     })
     const id = res?.data?.id
     if (!id) throw new Error('no courseware id')

@@ -43,6 +43,10 @@ public class Courseware {
 
     private String errorMsg;
 
+    /** AI 生成的展示标题（来自 deck.json，不落库，列表/详情返回前由后端补齐）。 */
+    @TableField(exist = false)
+    private String aiTitle;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 

@@ -97,15 +97,19 @@ public class SlideOutlineService {
                 .replace("{{title}}", safe(title))
                 .replace("{{profile}}", safe(profile))
                 .replace("{{difficulty}}", difficultyOf(profile))
-                .replace("{{language}}", AppLocale.languageName());
+                .replace("{{language}}", AppLocale.languageName())
+                .replace("{{templates}}", SlideTemplateRegistry.promptCatalog());
         int pages = 10 + ThreadLocalRandom.current().nextInt(5);
         String style = STYLES.get(ThreadLocalRandom.current().nextInt(STYLES.size()));
         String rhythm = RHYTHMS.get(ThreadLocalRandom.current().nextInt(RHYTHMS.size()));
-        return base + "\n\n【本次生成偏好（在满足上面所有规则的前提下遵循）】\n"
-                + "- 讲解主线：" + style + "\n"
-                + "- 信息密度：" + rhythm + "\n"
-                + "- 本次总页数：" + pages + " 页\n"
-                + "- 页面标题与章节名换一种说法，不要每次都用「核心概念」「动手示例」这类通用标题，要贴合本次主题的具体内容。";
+        StringBuilder prompt = new StringBuilder(base)
+                .append("\n\n【本次生成偏好（在满足上面所有规则的前提下遵循）】\n")
+                .append("- 讲解主线：").append(style).append("\n")
+                .append("- 信息密度：").append(rhythm).append("\n")
+                .append("- 本次总页数：").append(pages).append(" 页\n")
+                .append("- 内容页优先使用版式目录里最贴合的 layout；没有把握时留空，不要硬套。\n")
+                .append("- 页面标题与章节名换一种说法，不要每次都用「核心概念」「动手示例」这类通用标题，要贴合本次主题的具体内容。");
+        return prompt.toString();
     }
 
     private SlideDeck parse(String raw) {
@@ -157,8 +161,10 @@ public class SlideOutlineService {
                     break;
                 }
             }
+            List<SlideBlock> blocks = sanitizeBlocks(page.blocks());
+            String layout = SlideTemplateRegistry.resolve(page.layout(), page.kind(), blocks);
             pages.add(new SlidePage(page.kind(), page.title().trim(), points,
-                    sanitizeBlocks(page.blocks()), sanitizeImagePrompt(page), page.note()));
+                    blocks, sanitizeImagePrompt(page), page.note(), layout));
             if (pages.size() >= MAX_PAGES) {
                 break;
             }
@@ -194,8 +200,8 @@ public class SlideOutlineService {
                 continue;
             }
             String code = block.code() == null ? "" : block.code().trim();
-            if (code.length() > 120) {
-                code = code.substring(0, 120);
+            if (code.length() > 1000) {
+                code = code.substring(0, 1000);
             }
             List<String> bullets = block.bullets() == null ? List.of() : block.bullets().stream()
                     .filter(b -> b != null && !b.isBlank())
@@ -215,7 +221,23 @@ public class SlideOutlineService {
     private String sanitizeImagePrompt(SlidePage page) {
         boolean allowed = SlidePage.KIND_COVER.equals(page.kind())
                 || SlidePage.KIND_SECTION.equals(page.kind());
-        return allowed ? clamp(page.imagePrompt(), 300) : "";
+        if (!allowed) {
+            return "";
+        }
+        String prompt = clamp(page.imagePrompt(), 300);
+        if (!prompt.isBlank()) {
+            return prompt;
+        }
+        // 模型偶尔漏写 cover/section 的配图提示词，这里补一个通用提示词，保证每章都有插画
+        String subject = safe(page.title());
+        if (subject.isBlank()) {
+            subject = SlidePage.KIND_COVER.equals(page.kind()) ? "a course cover" : "a course chapter";
+        }
+        if (subject.length() > 60) {
+            subject = subject.substring(0, 60);
+        }
+        return "flat vector illustration representing " + subject
+                + ", clean minimal style, soft color palette, on pure white background, no shadow, no border, no text";
     }
 
     /** 按学生要求改写单页：只返回一页 JSON，其余页保持不动。 */
@@ -233,18 +255,22 @@ public class SlideOutlineService {
                 学生的修改要求：%s
 
                 只输出修改后的单个页面 JSON 对象，字段与当前页完全一致，不要输出数组、markdown 代码块或解释文字。
-                要求：kind 保持不变；除学生要求修改的部分外，其余内容尽量保持原样；
+                要求：kind 与 layout 保持不变（当前页 layout 为空就继续留空）；除学生要求修改的部分外，其余内容尽量保持原样；
                 每块 detail 80-120 字、bullets 2-3 条（每条 12-20 字，块数多时可减少）；
                 全部使用中文，专业术语保留英文，不要编造不存在的知识点。
                 """.formatted(topic, pageJson, instruction);
         SlidePage revised = parsePage(call(prompt, 1, 0.7));
+        String kind = isBlank(revised.kind()) ? current.kind() : revised.kind();
+        List<SlideBlock> blocks = sanitizeBlocks(revised.blocks());
+        String layout = SlideTemplateRegistry.resolve(current.layout(), kind, blocks);
         return new SlidePage(
-                isBlank(revised.kind()) ? current.kind() : revised.kind(),
+                kind,
                 clamp(revised.title(), 30),
                 revised.points().stream().limit(MAX_POINTS).toList(),
-                sanitizeBlocks(revised.blocks()),
+                blocks,
                 sanitizeImagePrompt(revised),
-                revised.note());
+                revised.note(),
+                layout);
     }
 
     /**
@@ -275,9 +301,12 @@ public class SlideOutlineService {
                 要求：新页是当前页的延伸、举例、练习或深入补充，内容必须与当前页语义相关且不与已有页重复；
                 kind 只能从 concept / example / practice 中选，不要用 cover / section / summary；
                 blocks 2-4 块，每块 detail 80-120 字、bullets 2-3 条（每条 12-20 字）；
+                layout 可选，从下方版式目录里按内容选择（只能选 kind 允许的），没有把握时留空；
                 imagePrompt 留空字符串；全部使用中文，专业术语保留英文，不要编造不存在的知识点。
+
+                %s
                 """.formatted(deck.title(), titles, toJson(prev), toJson(current), toJson(next),
-                hint == null ? "" : hint.trim());
+                hint == null ? "" : hint.trim(), SlideTemplateRegistry.promptCatalog());
         SlidePage created = parsePage(call(prompt, 1, 0.8));
         String title = clamp(created.title(), 30);
         if (title.isBlank()) {
@@ -292,7 +321,9 @@ public class SlideOutlineService {
         List<String> points = created.points() == null ? List.of()
                 : created.points().stream().limit(MAX_POINTS).toList();
         // 新增页不触发万相配图，避免为一张图同步阻塞几十秒
-        return new SlidePage(kind, title, points, sanitizeBlocks(created.blocks()), "", created.note());
+        List<SlideBlock> blocks = sanitizeBlocks(created.blocks());
+        String layout = SlideTemplateRegistry.resolve(created.layout(), kind, blocks);
+        return new SlidePage(kind, title, points, blocks, "", created.note(), layout);
     }
 
     private String toJson(SlidePage page) {
@@ -353,7 +384,10 @@ public class SlideOutlineService {
 
     private SlidePage cover(String topic, String title) {
         String subject = isBlank(title) ? (isBlank(topic) ? "STO 智能课堂" : topic.trim()) : title.trim();
-        return new SlidePage(SlidePage.KIND_COVER, subject, List.of("由 STO 小枫助教智能生成"), List.of(), null, null);
+        String imagePrompt = "flat vector illustration representing " + clamp(subject, 40)
+                + ", clean minimal style, soft color palette, on pure white background, no shadow, no border, no text";
+        return new SlidePage(SlidePage.KIND_COVER, subject, List.of("由 STO 小枫助教智能生成"), List.of(),
+                imagePrompt, null);
     }
 
     private String defaultTitle(String title, String topic) {

@@ -17,7 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 混合召回：Mongo 向量召回 + ES 关键词召回，用 RRF 融合。
+ * 混合召回：向量召回（默认 ES dense_vector kNN，engine=mongo 时回退应用层余弦扫描）
+ * + ES 关键词召回，用 RRF 融合。
  */
 @Slf4j
 @Service

@@ -24,6 +24,7 @@ public class CoursewareFavoriteService extends ServiceImpl<CoursewareFavoriteMap
 
     private final CoursewareMapper coursewareMapper;
     private final CoursewareFolderMapper folderMapper;
+    private final CoursewareTitleService titleService;
 
     /** 收藏（幂等）：已收藏时不重复插入，folderId 为用户的个人文件夹。 */
     public void add(Long userId, Long coursewareId, Long folderId) {
@@ -57,9 +58,11 @@ public class CoursewareFavoriteService extends ServiceImpl<CoursewareFavoriteMap
             return List.of();
         }
         List<Long> ids = favorites.stream().map(CoursewareFavorite::getCoursewareId).toList();
-        Map<Long, Courseware> byId = coursewareMapper.selectBatchIds(ids).stream()
+        Map<Long, Courseware> byId = coursewareMapper.selectByIds(ids).stream()
                 .collect(Collectors.toMap(Courseware::getId, c -> c));
-        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        List<Courseware> result = ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        titleService.enrich(result);
+        return result;
     }
 
     /** 把收藏移动到个人文件夹（folderId 为 null 表示移回根目录），只影响自己的收藏，不动原课件。 */

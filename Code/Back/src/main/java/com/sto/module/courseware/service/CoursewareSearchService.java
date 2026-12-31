@@ -33,6 +33,7 @@ public class CoursewareSearchService {
     private static final String FIELD_FILE_NAME_NGRAM = "fileName.ngram";
 
     private final ElasticsearchClient elasticsearchClient;
+    private final CoursewareTitleService titleService;
 
     @Value("${sto.search.index:courseware}")
     private String indexName;
@@ -102,6 +103,7 @@ public class CoursewareSearchService {
                     .map(Hit::source)
                     .filter(Objects::nonNull)
                     .toList();
+            records.forEach(record -> record.setAiTitle(titleService.aiTitle(record.getId())));
             long total = response.hits().total() == null
                     ? records.size()
                     : response.hits().total().value();
@@ -122,6 +124,7 @@ public class CoursewareSearchService {
                 courseware.getViewCount() == null ? 0 : courseware.getViewCount(),
                 Boolean.TRUE.equals(courseware.getPinned()) ? 1 : 0,
                 courseware.getStatus(),
-                courseware.getCreatedAt() == null ? null : courseware.getCreatedAt().toString());
+                courseware.getCreatedAt() == null ? null : courseware.getCreatedAt().toString(),
+                null);
     }
 }

@@ -6,6 +6,7 @@ import com.sto.module.chat.dto.PrepConversationDto;
 import com.sto.module.chat.dto.PrepMessageDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -255,18 +256,22 @@ public class PrepConversationService {
                 if (!"assistant".equals(message.role())) {
                     continue;
                 }
-                int totalSkills = (message.skills() == null ? 0 : message.skills()) + Math.max(0, skills);
-                int totalSeconds = Math.max(seconds,
-                        message.durationSeconds() == null ? 0 : message.durationSeconds());
-                StoredMessage updated = new StoredMessage(message.role(), message.content(),
-                        message.createdAt(), message.suggestions(), totalSkills,
-                        message.knowledge() == null ? 0 : message.knowledge(), totalSeconds);
+                StoredMessage updated = getUpdated(skills, seconds, message);
                 redisTemplate.opsForList().set(key, size - i, objectMapper.writeValueAsString(updated));
                 return;
             }
         } catch (Exception e) {
             log.warn("补记备课消息统计失败 {}: {}", conversationId, e.getMessage());
         }
+    }
+
+    private static @NonNull StoredMessage getUpdated(int skills, int seconds, StoredMessage message) {
+        int totalSkills = (message.skills() == null ? 0 : message.skills()) + Math.max(0, skills);
+        int totalSeconds = Math.max(seconds,
+                message.durationSeconds() == null ? 0 : message.durationSeconds());
+        return new StoredMessage(message.role(), message.content(),
+                message.createdAt(), message.suggestions(), totalSkills,
+                message.knowledge() == null ? 0 : message.knowledge(), totalSeconds);
     }
 
     /**

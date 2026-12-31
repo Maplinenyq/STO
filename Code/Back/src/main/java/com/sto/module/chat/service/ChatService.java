@@ -306,7 +306,7 @@ public class ChatService {
                                ClassroomToolSession session) {
     }
 
-    private static final Pattern ACTION_PATTERN = Pattern.compile("\\[\\[actions:([^\\]]*)\\]\\]");
+    private static final Pattern ACTION_PATTERN = Pattern.compile("\\[\\[actions:([^]]*)]]");
     private static final Set<String> HELP_ACTIONS = Set.of("courseware", "teacher", "prep");
 
     /**

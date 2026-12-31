@@ -32,4 +32,7 @@ public class CoursewareSearchDoc {
     private String status;
 
     private String createdAt;
+
+    /** 展示用 AI 标题，不参与检索；查询结果返回前从 deck.json 补齐。 */
+    private String aiTitle;
 }

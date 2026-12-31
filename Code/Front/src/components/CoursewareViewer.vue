@@ -85,6 +85,7 @@ import BaseDialog from '@/components/BaseDialog.vue'
 import QAvatar from '@/components/QAvatar.vue'
 import { recordCoursewareView } from '@/api'
 import { useUserStore } from '@/stores/user'
+import { coursewareTitle } from '@/utils/courseware'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -119,7 +120,7 @@ let loadingTimer = null
 
 const subtitle = computed(() => {
   if (!props.courseware) return ''
-  return (props.courseware.fileName || '').replace(/\.[^.]+$/, '')
+  return coursewareTitle(props.courseware)
 })
 
 function showSlide(url, target) {
