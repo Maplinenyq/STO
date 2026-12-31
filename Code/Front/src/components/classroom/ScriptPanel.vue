@@ -36,7 +36,7 @@
     </header>
     <div class="script-track">
       <Transition :name="'script-' + scriptDir">
-        <div v-if="modelValue === 'edit'" key="edit-view" class="script-view" @wheel="onScriptWheel">
+        <div v-if="modelValue === 'edit'" ref="viewRef" key="edit-view" class="script-view" @wheel="onScriptWheel">
           <template v-if="preparing">
             <div v-for="n in 3" :key="'sk' + n" class="script-card script-skeleton">
               <span class="sk-line sk-idx"></span>
@@ -88,38 +88,83 @@
             </button>
           </template>
         </div>
-        <!-- 讲稿模式：生成课堂讲解的能力还没做，先用统一占位 -->
-        <div v-else key="script-view" class="script-view" @wheel="onScriptWheel">
-          <div class="script-empty">
-            <span class="se-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-                <path d="M10.2 8.6v6.8l5.6-3.4-5.6-3.4Z" fill="currentColor" />
-              </svg>
-            </span>
-            <p class="se-title">{{ $t('classroom.scriptPendingTitle') }}</p>
-            <p class="se-sub">{{ $t('classroom.scriptPendingSub') }}</p>
-          </div>
-        </div>
+        <!-- 讲课流程：按讲解段展示聚光与讲稿节点，点击节点跳页 -->
+        <LectureFlow
+          v-else
+          key="script-view"
+          embedded
+          :beats="beats"
+          :active-beat-id="activeBeatId"
+          :loading="lectureLoading"
+          :opening-text="openingText"
+          @select-beat="emit('select-beat', $event)"
+        />
       </Transition>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import LectureFlow from '@/components/classroom/LectureFlow.vue'
 
 const props = defineProps({
   // edit：编辑课件；script：课件讲稿
   modelValue: { type: String, default: 'edit' },
   cards: { type: Array, default: () => [] },
+  beats: { type: Array, default: () => [] },
+  activeBeatId: { type: String, default: '' },
+  lectureLoading: { type: Boolean, default: false },
+  openingText: { type: String, default: '' },
   pageNo: { type: Number, default: 1 },
   preparing: { type: Boolean, default: false }
 })
-const emit = defineEmits(['update:modelValue', 'go-page', 'edit-page', 'add-page', 'delete-page'])
+const emit = defineEmits(['update:modelValue', 'go-page', 'edit-page', 'add-page', 'delete-page', 'select-beat'])
 
 // 滑块往右切到讲稿 = next，往左回编辑课件 = prev；两个视图据此对向滑动
 const scriptDir = computed(() => (props.modelValue === 'script' ? 'next' : 'prev'))
+
+const viewRef = ref(null)
+
+// 当前页卡片如果不在可视区域内，横向滚动到中间，保证上面 PPT 翻到第 12 页时下面也能看到对应卡片
+function scrollActiveIntoView(behavior = 'smooth') {
+  const scroller = viewRef.value
+  if (!scroller) return
+  const active = scroller.querySelector('.script-card.active')
+  if (!active) return
+  const scrollerRect = scroller.getBoundingClientRect()
+  const activeRect = active.getBoundingClientRect()
+  const padding = 8
+  const activeLeft = scroller.scrollLeft + activeRect.left - scrollerRect.left
+  const activeRight = activeLeft + activeRect.width
+  const viewLeft = scroller.scrollLeft
+  const viewRight = viewLeft + scroller.clientWidth
+  if (activeLeft >= viewLeft + padding && activeRight <= viewRight - padding) {
+    return
+  }
+  const target = activeLeft - (scroller.clientWidth - activeRect.width) / 2
+  const max = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
+  const reduce = typeof window !== 'undefined' && window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  scroller.scrollTo({
+    left: Math.min(max, Math.max(0, target)),
+    behavior: reduce || behavior === 'auto' ? 'auto' : behavior
+  })
+}
+
+watch(
+  () => [props.pageNo, props.cards, props.modelValue],
+  async () => {
+    if (props.modelValue !== 'edit') return
+    await nextTick()
+    scrollActiveIntoView()
+  }
+)
+
+onMounted(async () => {
+  await nextTick()
+  scrollActiveIntoView('auto')
+})
 
 // 讲稿卡片横向排列：鼠标在卡片区滚轮时转成横向滚动
 function onScriptWheel(e) {

@@ -23,7 +23,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CoursewareTitleService {
 
-    /** deck.json 里用于展示的标题信息：标题优先取封面页标题，副标题取 subtitle。 */
+    /** deck.json 里用于展示的标题信息：优先取卡片专用短标题，旧数据回退封面标题与 subtitle。 */
     public record DeckMeta(String title, String subtitle) {
     }
 
@@ -58,8 +58,12 @@ public class CoursewareTitleService {
                 title = node.path("title").asText("").trim();
             }
             String subtitle = node.path("subtitle").asText("").trim();
-            return new DeckMeta(title.isEmpty() ? null : title,
-                    subtitle.isEmpty() ? null : subtitle);
+            String cardTitle = node.path("cardTitle").asText("").trim();
+            String cardSubtitle = node.path("cardSubtitle").asText("").trim();
+            String displayTitle = cardTitle.isEmpty() ? title : cardTitle;
+            String displaySubtitle = cardSubtitle.isEmpty() ? subtitle : cardSubtitle;
+            return new DeckMeta(displayTitle.isEmpty() ? null : displayTitle,
+                    displaySubtitle.isEmpty() ? null : displaySubtitle);
         } catch (Exception e) {
             log.debug("读取课件 {} AI 标题失败: {}", coursewareId, e.getMessage());
             return null;
@@ -110,6 +114,7 @@ public class CoursewareTitleService {
             JsonNode root = objectMapper.readTree(file.toFile());
             if (root instanceof ObjectNode node) {
                 node.put("title", title);
+                node.put("cardTitle", title);
                 JsonNode pages = node.path("pages");
                 if (pages.isArray()) {
                     for (JsonNode page : pages) {

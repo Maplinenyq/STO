@@ -145,7 +145,7 @@ scripts\stop.bat           :: 全量关闭：前后端 + 中间件 + Docker Desk
 
 课件生成时强模型除了内容，还会从模板目录里选择一个 `layout`；`SlideTemplateRegistry` 维护模板 id、适用页类型、块数与代码约束，生成提示词中的版式目录也由它导出，`PptxSlideWriter` 按 id 分派渲染，做到「模型选版式、代码控视觉」。目前提供左右对比（`concept-compare`）、步骤流程（`process-steps`）、代码聚焦（`code-focus`）、数据卡片（`stats-cards`）、总结清单（`summary-takeaways`）五套语义版式；不满足约束或旧数据没有 `layout` 时自动回退到通用卡片版式。`layout` 随 `deck.json` 持久化，单页编辑保留原版式，新增页重新选择。
 
-生成后还会做一次内容质检：如果发现页面 block 的 detail 过短或 bullets 缺失（尤其是 `code-focus` 页只写了代码没有讲解），会把这几页交回模型补全一次，保持 kind / layout / block 数量与代码不变；补全失败则保留原大纲。标题也做了长度约束：顶层课程标题、封面标题与副标题都要求简短点题。
+生成后还会做一次内容质检：如果发现页面 block 的 detail 过短或 bullets 缺失（尤其是 `code-focus` 页只写了代码没有讲解），会把这几页交回模型补全一次，保持 kind / layout / block 数量与代码不变；补全失败则保留原大纲。
 
 课件背景使用预置设计图：`SlideBackgroundProvider` 按「主题 × 封面/内容」从 `src/main/resources/backgrounds/` 读取 1920×1080 背景图（当前 6 套主题各 2 张，共 12 张）；缺图时回退到 `PptxSlideWriter.renderBackground()` 的 Java2D 底纹。背景图由 `scripts/backgrounds/generate_backgrounds.py`（Pillow + numpy）离线生成，含柔和渐变、角落光斑、同心弧线、底部缓波流线与低对比点阵/斜纹纹理，可按脚本调整参数，或直接用设计稿替换同名文件；运行时只读取图片，不依赖 Python。
 
@@ -155,15 +155,23 @@ AI 生成课件时，前端把当前用户选择的明暗主题（`useTheme().is
 
 封面/章节页如果模型漏写 `imagePrompt`，后端会自动补英文通用配图提示词，保证每个大章节都有插画；万相生成失败仍按原逻辑降级为纯排版。
 
-课件卡片展示标题：列表、收藏、推荐、搜索、详情的 `Courseware` 响应会带上非落库字段 `aiTitle`（取自 `deck.json` 封面页的 AI 总结标题，缺少时回退顶层 title）和 `aiSubtitle`（`deck.json` 的 subtitle）；前端统一显示为 `《AI 主标题》AI 副标题`，导入课件没有 `deck.json` 时仍显示去掉扩展名的文件名。用户重命名课件时同步更新 `deck.json` 的封面标题与顶层标题。
+课件卡片展示标题：生成课件时模型额外产出只用于管理页卡片的短标题 `cardTitle`（6-12 字）和 `cardSubtitle`（不超过 16 字）；`Courseware` 响应会带上非落库字段 `aiTitle` / `aiSubtitle`（优先取这两个字段，旧数据缺少时回退封面页标题与顶层 subtitle），前端统一显示为 `《短标题》短副标题`，不改动 PPT 内课程标题、封面标题与章节标题；导入课件没有 `deck.json` 时仍显示去掉扩展名的文件名。用户重命名课件时同步更新 `deck.json` 的封面标题、顶层标题与 `cardTitle`。
 
 ### 单页操作优化
 
 课堂页的编辑 / 删除 / 新增走 `SlideRenderService.renderIncremental()`：删除零渲染（仅重命名图片文件）、编辑仅覆盖单页、新增右移后仅渲染新页；删除在前端做乐观更新，新增先跳到目标页展示骨架，单页改动 READY 后由 MQ 异步 reindex（文本解析、分块、向量化、清旧切片、ES 索引），不阻塞交互、不重渲染整本课件。
 
+### 课堂流程编排（第一版）
+
+课堂页下方的讲稿占位已替换为可视化讲课流程：每一页对应一个讲解段，包含「聚光」和「讲稿」两个节点，讲稿直接取 `deck.json` 中该页的 `note`（为空时用 blocks / points 兜底）。流程 JSON 存在课件目录的 `lecture.json`，可通过 `GET /api/coursewares/{id}/lecture` 获取；页级编辑、新增或删除后会失效并按最新 `deck.json` 重建。第一版不接真实 TTS，语音节点统一标记 `voiceStatus=none` 并显示「未配音」，点击节点只跳转到对应页，当前页对应的流程组会自动高亮并滚动到可视区；编辑模式的「讲课流程」和上课模式 PPT 下方都使用同一个 `LectureFlow` 组件。开场白由当前教师的本地化开场白动态插在最前，不写入课件流程数据。
+
+### 课堂会话与课件绑定
+
+`PrepConversationService` 在 Redis 里维护「课件 → 归属会话」索引（`sto:prep:courseware-owner:{coursewareId}`）；历史数据没有索引时，会按会话更新时间补找并校验会话是否仍绑定该课件。课堂生成只覆盖**本会话独占的 AI 课件**：必须存在 `deck.json` 且课件归属当前会话；否则新建课件并绑定到当前会话，避免两个历史对话互相覆盖，也避免导入课件在「解析」时被 AI 生成内容替换。会话换绑或删除时会同步释放旧课件归属；Redis 会话元信息里的 `coursewareId` 仍是「一个会话只有一个课件」的唯一来源。预览弹窗通过 `GET /api/coursewares/{id}/prep-status` 获取 `parsed` 与当前用户可恢复的所属会话：已 `READY` 的课件在按钮左侧显示「已解析」，点击按钮时若课件属于当前用户的某个会话，直接回到该会话加载对应课件，不再新建对话；关联课件已被删除的历史会话会给出明确提示。
+
 ### 前端动效
 
-编辑 ↔ 上课两个视图、编辑课件 ↔ 课件讲稿切换统一 `0.45s cubic-bezier(0.4, 0, 0.2, 1)` 对向水平滑动（位移 ±56px，跟随滑块方向），课件卡片切换 `slide-fade` 左右滑动，消息级微动效 0.28s；`prefers-reduced-motion` 下全部禁用。
+编辑 ↔ 上课两个视图、编辑课件 ↔ 讲课流程切换统一 `0.45s cubic-bezier(0.4, 0, 0.2, 1)` 对向水平滑动（位移 ±56px，跟随滑块方向），课件卡片切换 `slide-fade` 左右滑动，消息级微动效 0.28s；`prefers-reduced-motion` 下全部禁用。
 
 ## 开发调试
 
@@ -195,13 +203,16 @@ cd Code/Back && ./mvnw -Dtest=RetrievalEvalTest -Drag.eval=true test
 | 课程 / 教师 | `/api/courses`、`/api/teachers` |
 | 课件 | `/api/coursewares`（上传 / 生成 / 列表 / 收藏 / 文件夹 / 搜索） |
 | 单页 | `/api/coursewares/{id}/slides/{pageNo}` 的 `edit` / `insert` / `DELETE` |
+| 课堂流程 | `/api/coursewares/{id}/lecture`（逐页聚光 / 讲稿节点） |
+| 预览状态 | `/api/coursewares/{id}/prep-status`（是否已解析 + 所属课堂会话） |
 | 语音 | `/api/speech/transcribe` |
 
 完整接口见 Swagger UI。
 
 ## 已知边界与后续规划
 
-- 上课模式 PPT 下方目前是「和教师互动」占位卡，互动功能待实现。
+- 课堂流程第一版只做流程可视化与跳页：按页生成（每页一个聚光节点 + 一个讲稿节点，首组为教师开场白），不接 TTS、不做元素级聚光，也不支持拖拽增删节点；导入的 PPTX/PDF 若没有 `deck.json` / `outline.json` 会显示空流程。
+- 历史遗留会话中，指向已删除课件的绑定无法自动恢复（进入时提示「关联课件已不存在」）；历史上已经共用同一份课件的多条会话不会自动拆分，但之后在非归属会话中重新生成会新建自己的课件，不再覆盖原课件。
 - `CoursewareTextDoc` 原文接口（`GET /api/coursewares/{id}/text`）预留给后续「课堂解析给数字人念」。
 - XXL-JOB 依赖与容器已就绪，`application.yml` 默认 `xxl.job.enabled=false`（一键启动脚本会注入 `true` 以注册执行器），但当前无 `@XxlJob` handler，预留给「学期解析」定时任务。
 - RAG 阶段 2（DashScope rerank）、阶段 3 原文补读路径 / TTS 播报尚未实现。

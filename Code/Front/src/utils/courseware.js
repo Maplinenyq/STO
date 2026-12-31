@@ -5,7 +5,10 @@ export const stripExt = (name) => String(name || '').replace(/\.[^.]+$/, '')
  * 统一显示为《主标题》副标题；不带副标题时仅显示《主标题》。
  * 导入课件没有 aiTitle 时回退去掉扩展名的文件名。
  */
-export function coursewareTitle(item, { bracket = true, withSubtitle = true } = {}) {
+export function coursewareTitle(item, {
+  bracket = true,
+  withSubtitle = true
+} = {}) {
   const aiTitle = String(item?.aiTitle || '').trim().replace(/^《+|》+$/g, '').trim()
   if (aiTitle) {
     const title = bracket ? `《${aiTitle}》` : aiTitle

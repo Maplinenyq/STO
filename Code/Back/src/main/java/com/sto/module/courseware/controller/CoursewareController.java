@@ -10,17 +10,22 @@ import com.sto.module.courseware.dto.CoursewareGenerateRequest;
 import com.sto.module.courseware.dto.CoursewareImportResult;
 import com.sto.module.courseware.dto.CoursewareMoveRequest;
 import com.sto.module.courseware.dto.CoursewarePinRequest;
+import com.sto.module.courseware.dto.CoursewarePrepStatus;
 import com.sto.module.courseware.dto.CoursewareRenameRequest;
 import com.sto.module.courseware.dto.CoursewareSearchResult;
 import com.sto.module.courseware.entity.Courseware;
 import com.sto.module.courseware.entity.CoursewareFolder;
+import com.sto.module.courseware.entity.CoursewareStatus;
 import com.sto.module.courseware.generate.CoursewareGenerateService;
+import com.sto.module.courseware.lecture.LectureFlow;
+import com.sto.module.courseware.lecture.LectureFlowService;
 import com.sto.module.courseware.render.SlideRenderService;
 import com.sto.module.courseware.service.CoursewareFolderService;
 import com.sto.module.courseware.service.CoursewareFavoriteService;
 import com.sto.module.courseware.service.CoursewareImportService;
 import com.sto.module.courseware.service.CoursewareSearchService;
 import com.sto.module.courseware.service.CoursewareService;
+import com.sto.module.chat.service.PrepConversationService;
 import com.sto.security.LoginUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
@@ -60,6 +65,8 @@ public class CoursewareController {
     private final CoursewareSearchService searchService;
     private final CoursewareFavoriteService favoriteService;
     private final CoursewareGenerateService generateService;
+    private final LectureFlowService lectureFlowService;
+    private final PrepConversationService prepConversationService;
     private final ObjectMapper objectMapper;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -260,5 +267,23 @@ public class CoursewareController {
         List<Map<String, Object>> pages = objectMapper.readValue(file.toFile(), new TypeReference<>() {
         });
         return Result.ok(pages);
+    }
+
+    /** 课堂流程编排：按页返回聚光节点与讲稿节点，第一版直接用 deck.json 的逐页 note。 */
+    @GetMapping("/{id}/lecture")
+    public Result<LectureFlow> lecture(@PathVariable Long id) {
+        coursewareService.getRequired(id);
+        return Result.ok(lectureFlowService.getFlow(id));
+    }
+
+    /** 课件预览弹窗：是否已解析完成，以及当前用户可回到的所属课堂会话。 */
+    @GetMapping("/{id}/prep-status")
+    public Result<CoursewarePrepStatus> prepStatus(@PathVariable Long id,
+                                                   @AuthenticationPrincipal LoginUser loginUser) {
+        Courseware courseware = coursewareService.getRequired(id);
+        boolean parsed = CoursewareStatus.READY.equals(courseware.getStatus())
+                && courseware.getSlideCount() != null && courseware.getSlideCount() > 0;
+        String conversationId = prepConversationService.ownedConversationId(loginUser.getUserId(), id);
+        return Result.ok(new CoursewarePrepStatus(id, parsed, conversationId));
     }
 }

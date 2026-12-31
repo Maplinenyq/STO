@@ -27,6 +27,18 @@
         </div>
 
         <div class="viewer-actions">
+          <span v-if="parseState" class="parse-badge" :class="parseState">
+            <svg v-if="parseState === 'parsed'" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m4.2 10.4 3.8 3.8 7.8-8.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <svg v-else-if="parseState === 'failed'" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M10 3.2 17.2 16H2.8L10 3.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+              <path d="M10 8v3.6M10 14h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+            <span v-else class="parse-spinner" aria-hidden="true"></span>
+            {{ parseLabel }}
+          </span>
+
           <button
             v-if="showFavorite"
             class="fav-toggle"
@@ -83,7 +95,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import BaseDialog from '@/components/BaseDialog.vue'
 import QAvatar from '@/components/QAvatar.vue'
-import { recordCoursewareView } from '@/api'
+import { getCoursewarePrepStatus, recordCoursewareView } from '@/api'
 import { useUserStore } from '@/stores/user'
 import { coursewareTitle } from '@/utils/courseware'
 
@@ -103,6 +115,8 @@ const userStore = useUserStore()
 
 const pageNo = ref(1)
 const imgLoading = ref(false)
+const prepStatus = ref(null)
+let prepRequestSeq = 0
 
 // 双图层交替：新页在另一层滑入盖住旧页，只动 transform/opacity，GPU 合成不重排
 const layers = reactive([
@@ -122,6 +136,39 @@ const subtitle = computed(() => {
   if (!props.courseware) return ''
   return coursewareTitle(props.courseware)
 })
+
+const parseState = computed(() => {
+  const cw = props.courseware
+  if (!cw) return ''
+  if (cw.status === 'READY' && (cw.slideCount || 0) > 0) return 'parsed'
+  if (cw.status === 'PENDING' || cw.status === 'PARSING') return 'parsing'
+  if (cw.status === 'FAILED') return 'failed'
+  if (prepStatus.value?.parsed) return 'parsed'
+  return ''
+})
+
+const parseLabel = computed(() => {
+  if (parseState.value === 'parsed') return t('viewer.parsed')
+  if (parseState.value === 'parsing') return t('viewer.parsing')
+  if (parseState.value === 'failed') return t('viewer.parseFailedShort')
+  return ''
+})
+
+// 查一下课件是否已被某个历史会话解析/使用；有的话点按钮直接回原会话，不再新开一条
+async function loadPrepStatus() {
+  const cw = props.courseware
+  if (!cw || !cw.id || !props.modelValue) return
+  const seq = ++prepRequestSeq
+  prepStatus.value = null
+  try {
+    const res = await getCoursewarePrepStatus(cw.id)
+    if (seq === prepRequestSeq && props.courseware?.id === cw.id) {
+      prepStatus.value = res?.data || null
+    }
+  } catch (e) {
+    if (seq === prepRequestSeq) prepStatus.value = null
+  }
+}
 
 function showSlide(url, target) {
   clearTimeout(hideTimer)
@@ -246,11 +293,22 @@ function reportView() {
     })
 }
 
-function startClass() {
+async function startClass() {
   const cw = props.courseware
   if (!cw || !cw.id) return
-  // 先关闭预览弹窗，进入课堂页的编辑模式：由阿优助教确认是否开始解析课件
+  if (!prepStatus.value) await loadPrepStatus()
+  const conversationId = prepStatus.value?.conversationId
+  // 先关闭预览弹窗，进入课堂页的编辑模式：已解析过的课件回到它所属的会话
   emit('update:modelValue', false)
+  if (conversationId) {
+    router.push({
+      name: 'classroom',
+      params: { id: 'new' },
+      query: { mode: 'prep', title: subtitle.value || cw.fileName || '', conversationId }
+    })
+    return
+  }
+  // 没有关联会话时才作为新课件进入，由阿优助教确认是否开始解析
   router.push({
     name: 'classroom',
     params: { id: cw.id },
@@ -263,11 +321,14 @@ watch(
   (open) => {
     if (!open) {
       releaseSlides()
+      prepStatus.value = null
+      prepRequestSeq += 1
       return
     }
     resetViewer()
     loadSlide()
     reportView()
+    loadPrepStatus()
   }
 )
 
@@ -278,6 +339,7 @@ watch(
     resetViewer()
     loadSlide()
     reportView()
+    loadPrepStatus()
   }
 )
 
@@ -357,6 +419,55 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+}
+.parse-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: var(--sto-font);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.parse-badge svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.parse-badge.parsed {
+  color: #0e9b78;
+  background: rgba(16, 168, 132, 0.1);
+  border-color: rgba(16, 168, 132, 0.24);
+}
+.parse-badge.parsing {
+  color: #7c6bb0;
+  background: rgba(109, 74, 255, 0.08);
+  border-color: rgba(109, 74, 255, 0.18);
+}
+.parse-badge.failed {
+  color: #c05a5a;
+  background: rgba(226, 87, 87, 0.1);
+  border-color: rgba(226, 87, 87, 0.22);
+}
+.parse-spinner {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: parse-spin 0.8s linear infinite;
+}
+@keyframes parse-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 /* 收藏按钮：放在“智能解析并开始上课”左侧 */
 .fav-toggle {
@@ -544,6 +655,24 @@ html[data-theme='dark'] .fav-toggle.done {
   border-color: rgba(124, 92, 255, 0.5);
 }
 
+html[data-theme='dark'] .parse-badge.parsed {
+  color: #6fe0c0;
+  background: rgba(52, 211, 173, 0.14);
+  border-color: rgba(52, 211, 173, 0.3);
+}
+
+html[data-theme='dark'] .parse-badge.parsing {
+  color: #b9a5ff;
+  background: rgba(124, 92, 255, 0.16);
+  border-color: rgba(124, 92, 255, 0.32);
+}
+
+html[data-theme='dark'] .parse-badge.failed {
+  color: #f09696;
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.28);
+}
+
 html[data-theme='dark'] .start-class-btn {
   background: linear-gradient(135deg, #8a6bff 0%, #6d4aff 100%) padding-box;
   border-color: transparent;
@@ -571,5 +700,11 @@ html[data-theme='dark'] .slide-layer {
 
 html[data-theme='dark'] .slide-loading {
   background: rgba(19, 28, 49, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parse-spinner {
+    animation: none;
+  }
 }
 </style>

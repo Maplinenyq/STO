@@ -188,6 +188,11 @@ public class SlideRenderService {
         return slideDir(coursewareId).resolve("images");
     }
 
+    /** 课堂讲解流程（聚光、语音节点），由 deck 的讲者备注生成。 */
+    public Path lecturePath(Long coursewareId) {
+        return slideDir(coursewareId).resolve("lecture.json");
+    }
+
     /** 删除课件时清理已渲染的页图目录。 */
     public void deleteSlides(Long coursewareId) {
         Path slideDir = slideDir(coursewareId);

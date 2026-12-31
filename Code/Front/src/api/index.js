@@ -30,6 +30,10 @@ export const importCoursewares = (courseId, folderId) =>
 export const listCoursewares = (courseId, folderId) =>
   request.get('/coursewares', { params: { courseId, ...(folderId ? { folderId } : {}) } })
 export const getCourseware = (id) => request.get(`/coursewares/${id}`)
+// 课件预览状态：是否已解析完成，以及可恢复的所属课堂会话
+export const getCoursewarePrepStatus = (id) => request.get(`/coursewares/${id}/prep-status`)
+// 课堂流程编排（聚光 / 讲稿节点）
+export const getLectureFlow = (id) => request.get(`/coursewares/${id}/lecture`)
 // AI 生成课件：后端同步生成 pptx，页图由解析管线异步渲染，需要较长超时
 export const generateCourseware = (data) =>
   request.post('/coursewares/generate', data, { timeout: 180000 })

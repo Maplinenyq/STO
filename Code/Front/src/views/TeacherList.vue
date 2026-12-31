@@ -55,8 +55,8 @@
                 :init-delay="index * 150"
                 class="card-live2d"
               />
-              <img v-else-if="teacher.avatarUrl" :src="teacher.avatarUrl" :alt="teacher.name" class="avatar" />
-              <div v-else class="avatar avatar-fallback">{{ (teacher.name || $t('teacher.avatarFallback')).slice(0, 1) }}</div>
+              <img v-else-if="teacher.avatarUrl" :src="teacher.avatarUrl" :alt="teacherName(teacher)" class="avatar" />
+              <div v-else class="avatar avatar-fallback">{{ (teacherName(teacher) || $t('teacher.avatarFallback')).slice(0, 1) }}</div>
               <span class="model-badge" :class="teacher.modelType">
                 {{ teacher.modelType === 'live2d' ? 'Live2D' : $t('teacher.modelBadgeImage') }}
               </span>
@@ -65,11 +65,11 @@
 
             <div class="card-meta">
               <div class="name-row">
-                <h3 class="card-title">{{ teacher.name }}</h3>
+                <h3 class="card-title">{{ teacherName(teacher) }}</h3>
               </div>
-              <p class="greeting">{{ teacher.greeting || $t('teacher.greetingFallback') }}</p>
-              <div v-if="parseTags(teacher.tags).length" class="tag-row">
-                <span v-for="tag in parseTags(teacher.tags)" :key="tag" class="tag">{{ tag }}</span>
+              <p class="greeting">{{ teacherGreeting(teacher) || $t('teacher.greetingFallback') }}</p>
+              <div v-if="teacherTags(teacher).length" class="tag-row">
+                <span v-for="tag in teacherTags(teacher)" :key="tag" class="tag">{{ tag }}</span>
               </div>
 
               <div class="card-actions">
@@ -206,9 +206,10 @@ import {
   updateTeacher
 } from '@/api'
 import { useUserStore } from '@/stores/user'
+import { localizeTeacherGreeting, localizeTeacherName, localizeTeacherTags } from '@/utils/teacherText'
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const userStore = useUserStore()
 const isAdmin = computed(() => userStore.isAdmin)
 
@@ -226,10 +227,26 @@ const choosing = ref(false)
 const filteredTeachers = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
   if (!kw) return teachers.value
-  return teachers.value.filter((t) =>
-    [t.name, t.tags].some((value) => (value || '').toLowerCase().includes(kw))
-  )
+  return teachers.value.filter((item) => [
+    item.name,
+    localizeTeacherName(item.name, locale.value),
+    item.tags,
+    localizeTeacherTags(item.tags, locale.value).join(','),
+    localizeTeacherGreeting(item.greeting, locale.value)
+  ].some((value) => (value || '').toLowerCase().includes(kw)))
 })
+
+function teacherGreeting(teacher) {
+  return localizeTeacherGreeting(teacher?.greeting, locale.value)
+}
+
+function teacherName(teacher) {
+  return localizeTeacherName(teacher?.name, locale.value)
+}
+
+function teacherTags(teacher) {
+  return localizeTeacherTags(teacher?.tags, locale.value)
+}
 
 // 卡片分页：每页 8 个，不足一页时 BasePagination 自动隐藏
 const page = ref(1)
@@ -402,7 +419,7 @@ async function choose(teacher) {
   try {
     await setTeacherPreference(teacher.id)
     selectedId.value = teacher.id
-    ElMessage.success(t('teacher.msgChosen', { name: teacher.name }))
+    ElMessage.success(t('teacher.msgChosen', { name: teacherName(teacher) }))
   } catch (e) {
     // 拦截器已提示
   } finally {
@@ -690,6 +707,7 @@ onBeforeUnmount(() => {
   background: rgba(214, 69, 69, 0.82);
 }
 .card-meta {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -734,7 +752,8 @@ onBeforeUnmount(() => {
 .card-actions {
   display: flex;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: auto;
+  padding-top: 4px;
 }
 .mini-btn {
   flex: 1;

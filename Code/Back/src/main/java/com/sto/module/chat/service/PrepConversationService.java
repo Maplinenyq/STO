@@ -31,6 +31,8 @@ public class PrepConversationService {
     private static final String CONV_KEY = "sto:prep:conv:";
     private static final String MSG_KEY = "sto:prep:msgs:";
     private static final String USER_KEY = "sto:prep:user:";
+    /** 课件 → 正在使用它的会话：一个课件只归一个会话，生成时不能覆盖其他会话的课件。 */
+    private static final String OWNER_KEY = "sto:prep:courseware-owner:";
     private static final Duration TTL = Duration.ofDays(30);
     private static final int TITLE_MAX = 30;
 
@@ -162,6 +164,11 @@ public class PrepConversationService {
                 if (!userId.equals(meta.userId())) {
                     return;
                 }
+                // 会话换绑课件时，先解除本会话对旧课件的归属，避免旧课件被两个会话同时占用
+                if (coursewareId != null && meta.coursewareId() != null
+                        && !coursewareId.equals(meta.coursewareId())) {
+                    releaseOwner(meta.coursewareId(), conversationId);
+                }
                 meta = new Meta(meta.conversationId(), meta.userId(), meta.title(), meta.topic(),
                         coursewareId != null ? coursewareId : meta.coursewareId(),
                         teacherId != null ? teacherId : meta.teacherId(),
@@ -169,6 +176,13 @@ public class PrepConversationService {
                         meta.createdAt(), now);
             }
             writeJson(CONV_KEY + conversationId, meta);
+            if (meta.coursewareId() != null) {
+                // 只在课件还没有归属会话时认领，已有归属时保持原会话，防止后来者抢占
+                String owner = ownerConversationId(meta.coursewareId());
+                if (owner == null) {
+                    redisTemplate.opsForValue().set(OWNER_KEY + meta.coursewareId(), conversationId, TTL);
+                }
+            }
             redisTemplate.opsForZSet().add(USER_KEY + userId, conversationId, now.toEpochMilli());
             redisTemplate.expire(USER_KEY + userId, TTL);
         } catch (Exception e) {
@@ -224,6 +238,9 @@ public class PrepConversationService {
         try {
             redisTemplate.delete(List.of(CONV_KEY + conversationId, MSG_KEY + conversationId));
             redisTemplate.opsForZSet().remove(USER_KEY + userId, conversationId);
+            if (meta.coursewareId() != null) {
+                releaseOwner(meta.coursewareId(), conversationId);
+            }
             return true;
         } catch (Exception e) {
             log.warn("备课会话删除失败 {}: {}", conversationId, e.getMessage());
@@ -302,6 +319,89 @@ public class PrepConversationService {
         } catch (Exception e) {
             log.warn("备课会话元信息读取失败 {}: {}", conversationId, e.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * 查出课件归属的会话：优先读归属索引，索引缺失（历史数据）时按会话更新时间补找。
+     * 索引可能因会话删除或异常残留，读取时会校验会话是否仍绑定该课件。
+     */
+    public String ownerConversationId(Long coursewareId) {
+        if (coursewareId == null) {
+            return null;
+        }
+        String key = OWNER_KEY + coursewareId;
+        try {
+            String owner = redisTemplate.opsForValue().get(key);
+            if (owner != null) {
+                Meta meta = readMeta(owner);
+                if (meta != null && coursewareId.equals(meta.coursewareId())) {
+                    return owner;
+                }
+                redisTemplate.delete(key);
+            }
+            owner = scanOwner(coursewareId);
+            if (owner != null) {
+                redisTemplate.opsForValue().set(key, owner, TTL);
+            }
+            return owner;
+        } catch (Exception e) {
+            log.warn("读取课件 {} 的归属会话失败: {}", coursewareId, e.getMessage());
+            return null;
+        }
+    }
+
+    /** 只返回当前用户自己的归属会话；他人的会话不能从预览弹窗直接进入。 */
+    public String ownedConversationId(Long userId, Long coursewareId) {
+        String owner = ownerConversationId(coursewareId);
+        if (owner == null || userId == null) {
+            return null;
+        }
+        Meta meta = readMeta(owner);
+        if (meta != null && userId.equals(meta.userId()) && coursewareId.equals(meta.coursewareId())) {
+            return owner;
+        }
+        return null;
+    }
+
+    public boolean isOwner(String conversationId, Long coursewareId) {
+        return conversationId != null && coursewareId != null
+                && conversationId.equals(ownerConversationId(coursewareId));
+    }
+
+    private String scanOwner(Long coursewareId) {
+        Set<String> userKeys = redisTemplate.keys(USER_KEY + "*");
+        if (userKeys == null || userKeys.isEmpty()) {
+            return null;
+        }
+        String best = null;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        for (String userKey : userKeys) {
+            Set<String> ids = redisTemplate.opsForZSet().reverseRange(userKey, 0, 49);
+            if (ids == null) {
+                continue;
+            }
+            for (String id : ids) {
+                Meta meta = readMeta(id);
+                if (meta == null || !coursewareId.equals(meta.coursewareId())) {
+                    continue;
+                }
+                Double score = redisTemplate.opsForZSet().score(userKey, id);
+                double value = score == null ? 0 : score;
+                if (value > bestScore) {
+                    bestScore = value;
+                    best = id;
+                }
+            }
+        }
+        return best;
+    }
+
+    private void releaseOwner(Long coursewareId, String conversationId) {
+        String key = OWNER_KEY + coursewareId;
+        String owner = redisTemplate.opsForValue().get(key);
+        if (conversationId.equals(owner)) {
+            redisTemplate.delete(key);
         }
     }
 

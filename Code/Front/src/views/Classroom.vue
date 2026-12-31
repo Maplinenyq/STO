@@ -130,27 +130,30 @@
               v-if="mode === 'edit'"
               key="edit-right"
               v-model="scriptMode"
-          :cards="scriptCards"
-          :page-no="pageNo"
-          :preparing="deckPreparing"
-          @go-page="goPage"
-          @edit-page="editSlidePage"
-          @add-page="insertSlidePage"
-          @delete-page="deleteSlidePage"
-        />
+              :cards="scriptCards"
+              :page-no="pageNo"
+              :preparing="deckPreparing"
+              :beats="lectureBeats"
+              :active-beat-id="activeBeatId"
+              :lecture-loading="lectureLoading"
+              :opening-text="teacherGreeting"
+              @go-page="goPage"
+              @edit-page="editSlidePage"
+              @add-page="insertSlidePage"
+              @delete-page="deleteSlidePage"
+              @select-beat="selectLectureBeat"
+            />
 
-        <!-- 上课模式：教师与学生互动聊天 -->
-            <!-- 上课模式：PPT 下方先占位，后续替换为「和教师互动」 -->
-            <div v-else key="class-right" class="interaction-placeholder">
-              <span class="ip-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                  <path d="M4 5.5h16v10H9l-5 4V5.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-                  <path d="M8.5 9.5h7M8.5 12.5h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                </svg>
-              </span>
-              <p class="ip-title">{{ $t('classroom.interactionPendingTitle') }}</p>
-              <p class="ip-sub">{{ $t('classroom.interactionPendingSub') }}</p>
-            </div>
+            <!-- 上课模式：PPT 下方展示讲课流程，点击节点跳转对应页 -->
+            <LectureFlow
+              v-else
+              key="class-right"
+              :beats="lectureBeats"
+              :active-beat-id="activeBeatId"
+              :loading="lectureLoading"
+              :opening-text="teacherGreeting"
+              @select-beat="selectLectureBeat"
+            />
           </Transition>
         </div>
       </section>
@@ -165,16 +168,18 @@ import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/BaseDialog.vue'
 import { ElMessage } from 'element-plus'
 import ayouAvatar from '@/assets/ayou-avatar.jpg'
-import { bindPrepContext, generateCourseware, getCourseware, getPrepConversation, getTeacher, getTeacherList, getTeacherPreference, prepTitle, recommendCoursewares, rollbackPrepConversation, searchCoursewares, setTeacherPreference } from '@/api'
+import { bindPrepContext, generateCourseware, getCourseware, getLectureFlow, getPrepConversation, getTeacher, getTeacherList, getTeacherPreference, prepTitle, recommendCoursewares, rollbackPrepConversation, searchCoursewares, setTeacherPreference } from '@/api'
 import { useUserStore } from '@/stores/user'
 import { useTheme } from '@/composables/useTheme'
 import ModeSwitch from '@/components/classroom/ModeSwitch.vue'
 import ChatMessage from '@/components/classroom/ChatMessage.vue'
 import ChatComposer from '@/components/classroom/ChatComposer.vue'
 import DeckPreview from '@/components/classroom/DeckPreview.vue'
+import LectureFlow from '@/components/classroom/LectureFlow.vue'
 import ScriptPanel from '@/components/classroom/ScriptPanel.vue'
 import TeacherStage from '@/components/classroom/TeacherStage.vue'
 import { coursewareTitle } from '@/utils/courseware'
+import { localizeTeacherGreeting, localizeTeacherName, localizeTeacherTags } from '@/utils/teacherText'
 
 const route = useRoute()
 const router = useRouter()
@@ -184,14 +189,15 @@ const { isDark } = useTheme()
 
 // 当前学生选择的教师；未选择时回退到默认数字教师
 const teacher = ref(null)
-const teacherName = computed(() => teacher.value?.name || '小枫')
+const teacherName = computed(() => localizeTeacherName(teacher.value?.name || '小枫', locale.value))
 const teacherAvatar = computed(() => teacher.value?.avatarUrl || '')
 // 编辑模式头部是备课助教阿优，与上课时的数字教师不是同一位
 const chatAvatar = ayouAvatar
 const isLive2D = computed(() => (teacher.value?.modelType || 'live2d') === 'live2d')
 const modelUrl = computed(() => teacher.value?.live2dModel || '/live2d/shizuku/shizuku.model.json')
 const teacherGreeting = computed(
-  () => teacher.value?.greeting || t('classroom.greetingDefault', { name: teacherName.value })
+  () => localizeTeacherGreeting(teacher.value?.greeting, locale.value)
+    || t('classroom.greetingDefault', { name: teacherName.value })
 )
 
 async function loadTeacherPreference() {
@@ -361,8 +367,44 @@ const PAGE_NOTES = computed(() => [
 ])
 
 const slideTitles = ref([])
+// 课堂流程：按页 note 生成的讲解段，页面切换时自动高亮对应组
+const lecture = ref({ beats: [] })
+const lectureLoading = ref(false)
+let lectureRequestSeq = 0
+const lectureBeats = computed(() => Array.isArray(lecture.value?.beats) ? lecture.value.beats : [])
+const activeBeatId = computed(() => {
+  const beat = lectureBeats.value.find((item) => Number(item.page) === pageNo.value)
+  return beat?.id || ''
+})
 // 右侧下方卡片：编辑课件 / 课件讲稿 两种模式
 const scriptMode = ref('edit')
+
+async function loadLecture(coursewareId) {
+  if (!coursewareId) {
+    lectureRequestSeq += 1
+    lecture.value = { beats: [] }
+    lectureLoading.value = false
+    return
+  }
+  const seq = ++lectureRequestSeq
+  lectureLoading.value = true
+  try {
+    const res = await getLectureFlow(coursewareId)
+    if (seq !== lectureRequestSeq) return
+    lecture.value = res?.data || { beats: [] }
+  } catch (e) {
+    if (seq === lectureRequestSeq) {
+      lecture.value = { beats: [] }
+    }
+  } finally {
+    if (seq === lectureRequestSeq) lectureLoading.value = false
+  }
+}
+
+function selectLectureBeat(beat) {
+  const page = Number(beat?.page)
+  if (Number.isFinite(page) && page > 0) goPage(page)
+}
 // 正在生成课件：右侧上下两块都铺过场动画，不再显示静态占位
 const deckPreparing = ref(false)
 // 正在被 AI 改写的那一页；生成期间该页显示骨架动画，其余页保持原样
@@ -871,8 +913,8 @@ function buildTeacherOptions() {
   return pool
     .filter((item) => item?.name)
     .map((item) => {
-      const tags = String(item.tags || '').replace(/[,，]/g, '、').trim()
-      return `- ${item.name}：${tags || '风格温和'}`
+      const tags = localizeTeacherTags(item.tags, locale.value).join('、').trim()
+      return `- ${localizeTeacherName(item.name, locale.value)}：${tags || '风格温和'}`
     })
     .join('\n')
 }
@@ -894,6 +936,7 @@ function applyCourseware(data) {
   deckPreparing.value = false
   slideTitles.value = []
   loadOutline(data.id)
+  loadLecture(data.id)
 }
 
 // 拉取每页标题，供右侧讲稿栏显示真实页标题
@@ -940,6 +983,9 @@ async function clearGeneratedCourseware() {
   total.value = 0
   pageNo.value = 1
   slideTitles.value = []
+  lectureRequestSeq += 1
+  lecture.value = { beats: [] }
+  lectureLoading.value = false
 }
 
 // 把这一轮的工具调用次数与耗时回写到会话，历史回放时仍能看到
@@ -977,6 +1023,7 @@ async function waitCoursewareReady(id, fromPage = 1) {
         cw.value = detail
         showPage(pageNo.value)
         loadOutline(id)
+        loadLecture(id)
         return true
       }
       if (detail?.status === 'FAILED') return false
@@ -1288,13 +1335,13 @@ async function pickRecommendTeacher(item) {
 function showTeacherReady(item) {
   const existing = messages.value.find((m) => m.switchButton)
   if (existing) {
-    existing.text = t('classroom.teacherReady', { name: item.name })
+    existing.text = t('classroom.teacherReady', { name: localizeTeacherName(item.name, locale.value) })
   } else {
     messages.value.push({
       id: ++uid,
       role: 'assistant',
       page: pageNo.value,
-      text: t('classroom.teacherReady', { name: item.name }),
+      text: t('classroom.teacherReady', { name: localizeTeacherName(item.name, locale.value) }),
       options: [],
       streaming: false,
       switchButton: true
@@ -1401,7 +1448,8 @@ async function loadPrepConversation() {
         const cwRes = await getCourseware(data.coursewareId)
         applyCourseware(cwRes.data)
       } catch (e) {
-        // 课件已删除时忽略
+        // 课件已删除时明确提示，避免历史会话点进来后右侧无声空白
+        ElMessage.warning(t('classroom.coursewareMissing'))
       }
     }
     scrollToBottom()
@@ -1449,6 +1497,8 @@ onMounted(async () => {
       const res = await getCourseware(route.params.id)
       cw.value = res.data
       total.value = res.data?.slideCount || 0
+      loadOutline(route.params.id)
+      loadLecture(route.params.id)
       if (!total.value) ElMessage.warning(t('classroom.parsing'))
     } catch (e) {
       // 详情失败时仍保留聊天界面
@@ -1574,46 +1624,6 @@ onBeforeUnmount(() => {
   left: 0;
   width: 100%;
   height: 100%;
-}
-
-/* 上课模式 PPT 下方占位：后续替换为「和教师互动」 */
-.interaction-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 14px 16px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(22, 35, 59, 0.06);
-  box-shadow: 0 18px 48px rgba(22, 35, 59, 0.07);
-}
-.ip-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 2px;
-  border-radius: 12px;
-  background: rgba(124, 92, 255, 0.1);
-  color: var(--sto-primary);
-}
-.ip-icon svg {
-  width: 20px;
-  height: 20px;
-}
-.ip-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--sto-text-secondary);
-}
-.ip-sub {
-  margin: 0;
-  font-size: 11px;
-  color: var(--sto-text-faint);
 }
 
 /* ===== 模式切换：两个视图一左一右对向滑动，节奏跟随滑块方向 ===== */
@@ -1889,10 +1899,5 @@ html[data-theme='dark'] .slide-edit-input:focus {
 }
 html[data-theme='dark'] .slide-edit-input::placeholder {
   color: var(--sto-text-faint);
-}
-html[data-theme='dark'] .interaction-placeholder {
-  background: rgba(20, 29, 48, 0.92);
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
 }
 </style>

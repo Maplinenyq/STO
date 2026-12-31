@@ -11,6 +11,7 @@ export default defineConfig({
     }
   },
   server: {
+    host: '0.0.0.0',
     port: 5173,
     proxy: {
       // 后端 SpringBoot 服务（开题报告约定：REST 接口 + SSE 长连接）

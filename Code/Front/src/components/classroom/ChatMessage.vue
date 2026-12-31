@@ -113,7 +113,7 @@
               />
               <QAvatar v-else class="rec-avatar" :size="30" variant="teacher" />
               <span class="rec-main">
-                <span class="rec-name">{{ item.name }}</span>
+                <span class="rec-name">{{ teacherName(item) }}</span>
                 <span class="rec-tag-row">
                   <span v-for="tag in teacherTagList(item)" :key="tag" class="rec-tag">{{ tag }}</span>
                 </span>
@@ -141,6 +141,7 @@ import { useI18n } from 'vue-i18n'
 import Live2DTeacher from '@/components/Live2DTeacher.vue'
 import QAvatar from '@/components/QAvatar.vue'
 import { coursewareTitle } from '@/utils/courseware'
+import { localizeTeacherName, localizeTeacherTags } from '@/utils/teacherText'
 
 defineProps({
   m: { type: Object, required: true },
@@ -160,15 +161,15 @@ const emit = defineEmits([
   'pick-teacher',
   'switch-class'
 ])
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 function teacherTagList(item) {
-  const tags = String(item?.tags || '')
-    .split(/[,，]/)
-    .map((tag) => tag.trim())
-    .filter(Boolean)
-    .slice(0, 2)
+  const tags = localizeTeacherTags(item?.tags, locale.value).slice(0, 2)
   return tags.length ? tags : [t('classroom.onlineStatus')]
+}
+
+function teacherName(item) {
+  return localizeTeacherName(item?.name, locale.value)
 }
 
 // 与教师管理页一致：全身校服模型裁半身，胸像模型完整展示

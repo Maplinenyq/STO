@@ -28,7 +28,8 @@ class CoursewareTitleServiceTest {
         SlideRenderService renderService = renderService();
         ObjectMapper mapper = new ObjectMapper();
         Files.createDirectories(renderService.deckPath(7L).getParent());
-        Files.writeString(renderService.deckPath(7L), "{\"title\":\"pinia\",\"subtitle\":\"状态管理的艺术实践\",\"pages\":["
+        Files.writeString(renderService.deckPath(7L), "{\"title\":\"pinia\",\"subtitle\":\"状态管理的艺术实践\","
+                + "\"cardTitle\":\"Pinia 状态管理\",\"cardSubtitle\":\"核心概念与实战\",\"pages\":["
                 + "{\"kind\":\"cover\",\"title\":\"Pinia：状态管理的艺术\"},"
                 + "{\"kind\":\"concept\",\"title\":\"核心概念\"}]}");
         CoursewareTitleService service = new CoursewareTitleService(renderService, mapper);
@@ -36,14 +37,14 @@ class CoursewareTitleServiceTest {
         Courseware courseware = new Courseware();
         courseware.setId(7L);
         service.enrich(courseware);
-        assertThat(courseware.getAiTitle()).isEqualTo("Pinia：状态管理的艺术");
-        assertThat(courseware.getAiSubtitle()).isEqualTo("状态管理的艺术实践");
+        assertThat(courseware.getAiTitle()).isEqualTo("Pinia 状态管理");
+        assertThat(courseware.getAiSubtitle()).isEqualTo("核心概念与实战");
         assertThat(service.aiTitle(999L)).isNull();
-        assertThat(service.aiSubtitle(7L)).isEqualTo("状态管理的艺术实践");
+        assertThat(service.aiSubtitle(7L)).isEqualTo("核心概念与实战");
 
         service.syncDeckTitle(7L, "Pinia 深入浅出");
         assertThat(service.aiTitle(7L)).isEqualTo("Pinia 深入浅出");
-        assertThat(service.aiSubtitle(7L)).isEqualTo("状态管理的艺术实践");
+        assertThat(service.aiSubtitle(7L)).isEqualTo("核心概念与实战");
         assertThat(Files.readString(renderService.deckPath(7L))).contains("\"title\":\"Pinia 深入浅出\"");
     }
 }

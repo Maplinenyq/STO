@@ -3,6 +3,8 @@ package com.sto.module.courseware.generate;
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sto.common.api.ErrorCode;
 import com.sto.common.exception.BusinessException;
 import com.sto.common.i18n.AppLocale;
@@ -28,7 +30,7 @@ import java.util.stream.Collectors;
 @Service
 public class SlideOutlineService {
 
-    private static final int MAX_PAGES = 14;
+    private static final int MAX_PAGES = 12;
     private static final int MAX_POINTS = 6;
 
     /** 每份课件随机挑一种讲解思路与信息密度，避免每次生成结构千篇一律。 */
@@ -66,7 +68,8 @@ public class SlideOutlineService {
                 String raw = call(prompt, attempt, attempt == 1 ? temperature : 0.4);
                 SlideDeck deck = parse(raw);
                 if (deck != null && !deck.pages().isEmpty()) {
-                    return repairSparsePages(normalize(deck, topic, title), topic, title);
+                    return dropEmptyContentPages(
+                            repairSparsePages(normalize(deck, topic, title), topic, title));
                 }
             } catch (Exception e) {
                 log.warn("课件大纲第 {} 次生成失败: {}", attempt, e.getMessage());
@@ -101,7 +104,7 @@ public class SlideOutlineService {
                 .replace("{{difficulty}}", difficultyOf(profile))
                 .replace("{{language}}", AppLocale.languageName())
                 .replace("{{templates}}", SlideTemplateRegistry.promptCatalog());
-        int pages = 10 + ThreadLocalRandom.current().nextInt(5);
+        int pages = 10 + ThreadLocalRandom.current().nextInt(3);
         String style = STYLES.get(ThreadLocalRandom.current().nextInt(STYLES.size()));
         String rhythm = RHYTHMS.get(ThreadLocalRandom.current().nextInt(RHYTHMS.size()));
         StringBuilder prompt = new StringBuilder(base)
@@ -120,7 +123,12 @@ public class SlideOutlineService {
             return null;
         }
         try {
-            return objectMapper.readValue(json, SlideDeck.class);
+            JsonNode root = objectMapper.readTree(json);
+            JsonNode pages = root.path("pages");
+            if (pages.isArray()) {
+                pages.forEach(this::normalizePagePoints);
+            }
+            return objectMapper.treeToValue(root, SlideDeck.class);
         } catch (Exception e) {
             log.warn("课件大纲 JSON 解析失败: {}", e.getMessage());
             return null;
@@ -165,11 +173,7 @@ public class SlideOutlineService {
             }
             List<SlideBlock> blocks = sanitizeBlocks(page.blocks());
             String layout = SlideTemplateRegistry.resolve(page.layout(), page.kind(), blocks);
-            String pageTitle = page.title().trim();
-            if (SlidePage.KIND_COVER.equals(page.kind()) && pageTitle.length() > 20) {
-                pageTitle = pageTitle.substring(0, 20);
-            }
-            pages.add(new SlidePage(page.kind(), pageTitle, points,
+            pages.add(new SlidePage(page.kind(), page.title().trim(), points,
                     blocks, sanitizeImagePrompt(page), page.note(), layout));
             if (pages.size() >= MAX_PAGES) {
                 break;
@@ -181,15 +185,15 @@ public class SlideOutlineService {
         if (!SlidePage.KIND_COVER.equals(pages.get(0).kind())) {
             pages.add(0, cover(topic, title));
         }
+        if (pages.size() > MAX_PAGES) {
+            pages = new ArrayList<>(pages.subList(0, MAX_PAGES));
+        }
         String deckTitle = isBlank(deck.title()) ? defaultTitle(title, topic) : deck.title().trim();
         String subtitle = isBlank(deck.subtitle()) ? "由 STO 小枫助教智能生成" : deck.subtitle().trim();
-        if (deckTitle.length() > 16) {
-            deckTitle = deckTitle.substring(0, 16);
-        }
-        if (subtitle.length() > 28) {
-            subtitle = subtitle.substring(0, 28);
-        }
-        return new SlideDeck(deckTitle, subtitle, pages);
+        String cardTitle = isBlank(deck.cardTitle()) ? defaultCardTitle(deckTitle) : deck.cardTitle();
+        String cardSubtitle = isBlank(deck.cardSubtitle()) ? defaultCardSubtitle(subtitle) : deck.cardSubtitle();
+        return new SlideDeck(deckTitle, subtitle, pages,
+                clamp(cardTitle, 16), clamp(cardSubtitle, 20));
     }
 
     /**
@@ -202,22 +206,29 @@ public class SlideOutlineService {
         }
         List<SlideBlock> blocks = page.blocks();
         if (blocks.isEmpty()) {
-            return false;
+            return true;
         }
         String layout = page.layout() == null ? "" : page.layout();
         int minDetail = switch (layout) {
-            case SlideTemplateRegistry.COMPARE_TWO_COL -> 50;
-            case SlideTemplateRegistry.PROCESS_STEPS -> 35;
-            case SlideTemplateRegistry.STAT_CARDS -> 30;
-            case SlideTemplateRegistry.SUMMARY_TAKEAWAYS -> 25;
-            case SlideTemplateRegistry.CODE_FOCUS -> 30;
-            default -> blocks.size() >= 5 ? 25 : 30;
+            case SlideTemplateRegistry.COMPARE_TWO_COL -> 60;
+            case SlideTemplateRegistry.PROCESS_STEPS -> 40;
+            case SlideTemplateRegistry.STAT_CARDS -> 45;
+            case SlideTemplateRegistry.SUMMARY_TAKEAWAYS -> 32;
+            case SlideTemplateRegistry.CODE_FOCUS -> 40;
+            default -> switch (blocks.size()) {
+                case 2 -> 60;
+                case 3 -> 45;
+                case 4 -> 35;
+                default -> blocks.size() >= 5 ? 22 : 30;
+            };
         };
         int minBullets = switch (layout) {
             case SlideTemplateRegistry.COMPARE_TWO_COL -> 2;
-            case SlideTemplateRegistry.CODE_FOCUS, SlideTemplateRegistry.STAT_CARDS -> 1;
-            case SlideTemplateRegistry.PROCESS_STEPS, SlideTemplateRegistry.SUMMARY_TAKEAWAYS -> 0;
-            default -> blocks.size() <= 4 ? 1 : 0;
+            case SlideTemplateRegistry.CODE_FOCUS -> 2;
+            case SlideTemplateRegistry.STAT_CARDS -> blocks.size() <= 3 ? 2 : 1;
+            case SlideTemplateRegistry.PROCESS_STEPS -> blocks.size() <= 4 ? 2 : 0;
+            case SlideTemplateRegistry.SUMMARY_TAKEAWAYS -> 0;
+            default -> blocks.size() <= 3 ? 2 : blocks.size() == 4 ? 1 : 0;
         };
         for (SlideBlock block : blocks) {
             if (block.detail().length() < minDetail) {
@@ -260,7 +271,9 @@ public class SlideOutlineService {
             int merged = 0;
             for (int k = 0; k < indexes.size(); k++) {
                 SlidePage original = pages.get(indexes.get(k));
-                SlidePage repaired = objectMapper.treeToValue(batch.get(k), SlidePage.class);
+                JsonNode pageNode = batch.get(k);
+                normalizePagePoints(pageNode);
+                SlidePage repaired = objectMapper.treeToValue(pageNode, SlidePage.class);
                 SlidePage combined = mergeRepairedPage(original, repaired);
                 if (combined != null) {
                     pages.set(indexes.get(k), combined);
@@ -268,7 +281,8 @@ public class SlideOutlineService {
                 }
             }
             log.info("课件大纲内容补全完成：{}/{} 页", merged, indexes.size());
-            return new SlideDeck(deck.title(), deck.subtitle(), pages);
+            return new SlideDeck(deck.title(), deck.subtitle(), pages,
+                    deck.cardTitle(), deck.cardSubtitle());
         } catch (Exception e) {
             log.warn("课件内容补全失败，保留原大纲: {}", e.getMessage());
             return deck;
@@ -276,7 +290,21 @@ public class SlideOutlineService {
     }
 
     private SlidePage mergeRepairedPage(SlidePage original, SlidePage repaired) {
-        if (repaired == null || repaired.blocks().size() != original.blocks().size()) {
+        if (repaired == null) {
+            return null;
+        }
+        if (original.blocks().isEmpty()) {
+            List<SlideBlock> blocks = sanitizeBlocks(repaired.blocks());
+            if (blocks.size() < 2) {
+                return null;
+            }
+            String requestedLayout = original.layout() == null || original.layout().isBlank()
+                    ? repaired.layout() : original.layout();
+            String layout = SlideTemplateRegistry.resolve(requestedLayout, original.kind(), blocks);
+            return new SlidePage(original.kind(), original.title(), original.points(), blocks,
+                    original.imagePrompt(), original.note(), layout);
+        }
+        if (repaired.blocks().size() != original.blocks().size()) {
             return null;
         }
         List<SlideBlock> blocks = new ArrayList<>();
@@ -312,8 +340,9 @@ public class SlideOutlineService {
                 %s
 
                 要求：
-                1. 只补内容，保持每页的 kind、layout、title、blocks 数量以及每个 block 的 title、code 不变
-                   （stats-cards 版式的 block title 过长时可以缩短到 10 字以内，保留原意）。
+                1. 如果原页面 blocks 为空，请根据页面标题和 kind 补写 2-4 个 blocks（每个 block 都要有 title、detail、bullets；
+                   kind=example 时写可运行的代码片段，layout 可按版式目录选择或留空）；否则保持每页的 kind、layout、title、
+                   blocks 数量以及每个 block 的 title、code 不变（stats-cards 版式的 block title 过长时可以缩短到 10 字以内，保留原意）。
                 2. 每个 block 的 detail 必须充实具体、不能为空或一句话：
                    - 2 块：80-120 字；3 块：55-80 字；4 块：45-65 字；5 块：30-40 字；
                    - concept-compare 每块 detail 70-110 字；process-steps 每块 45-80 字；
@@ -404,6 +433,7 @@ public class SlideOutlineService {
                 只输出修改后的单个页面 JSON 对象，字段与当前页完全一致，不要输出数组、markdown 代码块或解释文字。
                 要求：kind 与 layout 保持不变（当前页 layout 为空就继续留空）；除学生要求修改的部分外，其余内容尽量保持原样；
                 每块 detail 80-120 字、bullets 2-3 条（每条 12-20 字，块数多时可减少）；
+                points 必须是字符串数组，blocks 必须是对象数组，不要把对象放进 points；
                 全部使用中文，专业术语保留英文，不要编造不存在的知识点。
                 """.formatted(topic, pageJson, instruction);
         SlidePage revised = parsePage(call(prompt, 1, 0.7));
@@ -486,10 +516,61 @@ public class SlideOutlineService {
 
     private SlidePage parsePage(String raw) {
         try {
-            return objectMapper.readValue(cleanJson(raw), SlidePage.class);
+            JsonNode node = objectMapper.readTree(cleanJson(raw));
+            normalizePagePoints(node);
+            return objectMapper.treeToValue(node, SlidePage.class);
         } catch (Exception e) {
             throw new IllegalStateException("页面解析失败", e);
         }
+    }
+
+    /** 模型偶尔把对象塞进 points 数组：只保留字符串（或对象里的文本字段），避免整页反序列化失败。 */
+    private void normalizePagePoints(JsonNode pageNode) {
+        if (!(pageNode instanceof ObjectNode page)) {
+            return;
+        }
+        JsonNode points = page.path("points");
+        if (points.isArray()) {
+            ArrayNode cleaned = objectMapper.createArrayNode();
+            for (JsonNode point : points) {
+                if (point.isTextual()) {
+                    String text = point.asText().trim();
+                    if (!text.isEmpty()) {
+                        cleaned.add(text);
+                    }
+                } else if (point.isObject()) {
+                    String text = "";
+                    for (String key : List.of("text", "content", "title", "point", "name", "value", "detail")) {
+                        String value = point.path(key).asText("").trim();
+                        if (!value.isEmpty()) {
+                            text = value;
+                            break;
+                        }
+                    }
+                    if (!text.isEmpty()) {
+                        cleaned.add(text);
+                    }
+                }
+            }
+            page.set("points", cleaned);
+        } else if (!points.isMissingNode() && !points.isNull()) {
+            page.set("points", objectMapper.createArrayNode());
+        }
+    }
+
+    /** 补全后仍完全空白的内容页没有渲染意义，直接移除，避免出现只有标题的空白页。 */
+    private SlideDeck dropEmptyContentPages(SlideDeck deck) {
+        List<SlidePage> pages = deck.pages().stream()
+                .filter(page -> SlidePage.KIND_COVER.equals(page.kind())
+                        || SlidePage.KIND_SECTION.equals(page.kind())
+                        || !page.blocks().isEmpty()
+                        || !page.points().isEmpty())
+                .toList();
+        if (pages.size() == deck.pages().size()) {
+            return deck;
+        }
+        log.warn("移除 {} 个补全后仍无内容的内容页", deck.pages().size() - pages.size());
+        return new SlideDeck(deck.title(), deck.subtitle(), pages, deck.cardTitle(), deck.cardSubtitle());
     }
 
     private String clamp(String text, int max) {
@@ -545,6 +626,17 @@ public class SlideOutlineService {
             return topic.trim().length() > 20 ? topic.trim().substring(0, 20) : topic.trim();
         }
         return "STO 智能课堂";
+    }
+
+    /** 模型漏写卡片短标题时的兜底：基于课程标题截短，不影响 PPT 实际标题。 */
+    private String defaultCardTitle(String deckTitle) {
+        String value = safe(deckTitle);
+        return value.length() <= 14 ? value : value.substring(0, 14);
+    }
+
+    private String defaultCardSubtitle(String subtitle) {
+        String value = safe(subtitle);
+        return value.length() <= 16 ? value : value.substring(0, 16);
     }
 
     /** 按学生背景给一个可执行的难度指令，避免模型忽略背景信息。 */

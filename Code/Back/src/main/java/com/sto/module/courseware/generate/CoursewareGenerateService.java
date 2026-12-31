@@ -8,6 +8,7 @@ import com.sto.module.chat.service.PrepConversationService;
 import com.sto.module.courseware.dto.CoursewareGenerateRequest;
 import com.sto.module.courseware.entity.Courseware;
 import com.sto.module.courseware.entity.CoursewareStatus;
+import com.sto.module.courseware.lecture.LectureFlowService;
 import com.sto.module.courseware.mq.CoursewareParseMessage;
 import com.sto.module.courseware.mq.CoursewareParseProducer;
 import com.sto.module.courseware.render.SlideRenderService;
@@ -61,6 +62,7 @@ public class CoursewareGenerateService {
     private final CoursewareFavoriteService favoriteService;
     private final CoursewareParseProducer producer;
     private final PrepConversationService prepConversationService;
+    private final LectureFlowService lectureFlowService;
 
     @Value("${sto.courseware.default-import-course-id:1}")
     private Long courseId;
@@ -173,8 +175,15 @@ public class CoursewareGenerateService {
             if (courseware == null) {
                 return null;
             }
-            // 只覆盖本会话此前 AI 生成并绑定的课件；用户手动选中的课件不允许被生成覆盖
-            return detail.coursewareId() != null && isGeneratedInConversation(courseware) ? courseware : null;
+            // 只覆盖本会话独占的 AI 生成课件：
+            // 1) 课件必须有自己的语义大纲（导入课件没有 deck.json，不能被重新生成覆盖）
+            // 2) 课件必须归本会话所有，其他会话（含历史遗留的共用绑定）一律新建一份，避免互相覆盖
+            if (!isGeneratedInConversation(courseware)
+                    || !Files.exists(slideRenderService.deckPath(courseware.getId()))
+                    || !prepConversationService.isOwner(conversationId, courseware.getId())) {
+                return null;
+            }
+            return courseware;
         } catch (Exception e) {
             log.warn("查询会话绑定课件失败: {}", e.getMessage());
             return null;
@@ -194,6 +203,8 @@ public class CoursewareGenerateService {
     private void saveDeck(Long coursewareId, SlideDeck deck, Map<Integer, byte[]> images,
                           PptxSlideWriter.LayoutPlan plan) {
         try {
+            // 页集合或讲者备注变化后，旧课堂流程与音频缓存都需要重新生成
+            lectureFlowService.invalidate(coursewareId);
             Path outline = slideRenderService.outlinePath(coursewareId);
             Files.createDirectories(outline.getParent());
             objectMapper.writeValue(slideRenderService.deckPath(coursewareId).toFile(), deck);
@@ -351,7 +362,8 @@ public class CoursewareGenerateService {
         SlidePage revised = outlineService.revisePage(current, instruction.trim(), deck.title());
         List<SlidePage> pages = new ArrayList<>(deck.pages());
         pages.set(pageNo - 1, revised);
-        SlideDeck updated = new SlideDeck(deck.title(), deck.subtitle(), pages);
+        SlideDeck updated = new SlideDeck(deck.title(), deck.subtitle(), pages,
+                deck.cardTitle(), deck.cardSubtitle());
 
         Map<Integer, byte[]> images = loadImages(coursewareId, deck.pages().size());
         if (!revised.imagePrompt().isBlank()) {
@@ -385,7 +397,8 @@ public class CoursewareGenerateService {
         }
         List<SlidePage> pages = new ArrayList<>(deck.pages());
         pages.remove(pageNo - 1);
-        SlideDeck updated = new SlideDeck(deck.title(), deck.subtitle(), pages);
+        SlideDeck updated = new SlideDeck(deck.title(), deck.subtitle(), pages,
+                deck.cardTitle(), deck.cardSubtitle());
 
         Map<Integer, byte[]> old = loadImages(coursewareId, deck.pages().size());
         Map<Integer, byte[]> images = new HashMap<>();
@@ -427,7 +440,8 @@ public class CoursewareGenerateService {
         List<SlidePage> pages = new ArrayList<>(deck.pages());
         // 0-based 下标 pageNo 即「当前页之后」
         pages.add(pageNo, newPage);
-        SlideDeck updated = new SlideDeck(deck.title(), deck.subtitle(), pages);
+        SlideDeck updated = new SlideDeck(deck.title(), deck.subtitle(), pages,
+                deck.cardTitle(), deck.cardSubtitle());
 
         // 后续页配图整体右移，避免新页之后的配图错位
         Map<Integer, byte[]> old = loadImages(coursewareId, deck.pages().size());
